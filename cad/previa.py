@@ -23,7 +23,7 @@ from humanoide import carenagem, esqueleto, render  # noqa: E402
 from humanoide import parametros as P  # noqa: E402
 
 FOCO = (0, 0, 455)
-PASSO = ((0, -28, 0, 22, 4, 0), (0, 18, 0, 10, -6, 0))     # perna esquerda, perna direita
+PASSO = ((0, -28, 0, 22, 0, 4), (0, 18, 0, 10, 0, -6))     # perna esquerda, perna direita
 BRACOS_PASSO = ((18, 4, 0, 12), (-18, 4, 0, 25))           # braço esquerdo, braço direito
 
 

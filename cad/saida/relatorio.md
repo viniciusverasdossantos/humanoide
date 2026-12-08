@@ -7,18 +7,18 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 | Medida | Modelo | Especificação |
 |---|---|---|
 | Altura total (mm) | 900 | 900 |
-| Largura total, braços em repouso (mm) | 361 | — |
-| Profundidade total (mm) | 172 | — |
-| Mais para trás / mais para a frente (mm) | -62 / 110 | — |
+| Largura total, braços em repouso (mm) | 366 | — |
+| Profundidade total (mm) | 201 | — |
+| Mais para trás / mais para a frente (mm) | -91 / 110 | — |
 | Massa total (kg) | 15.62 | 15.62 |
 
 ### Centro de massa, em pé
 
 | Eixo | Posição (mm) | Referência |
 |---|---|---|
-| X (frente) | +2 | apoio dos pés vai de -50 a +110; centro em +30 |
+| X (frente) | -3 | apoio dos pés vai de -50 a +110; centro em +30 |
 | Y (lado) | -0 | 0 = simétrico |
-| Z (altura) | 482 | 54% da altura |
+| Z (altura) | 493 | 55% da altura |
 
 ### Interferência entre atuadores, bateria e computador
 
@@ -47,20 +47,21 @@ Colisão entre peças de elos diferentes da perna, e da perna com a pelve, o tro
 | Giro de 30° para dentro, com a perna aberta 10° | livre |
 | Joelho a 120° | livre |
 | Pé 45° para cima, borda de fora 20° para cima | livre |
-| Pé 45° para cima, borda de dentro 20° para cima | livre |
+| Perna aberta 20°, pé 45° para cima, borda de dentro 20° para cima | livre |
 | Pé 35° para baixo, borda de fora 20° para cima | livre |
-| Pé 35° para baixo, borda de dentro 20° para cima | livre |
+| Perna aberta 20°, pé 35° para baixo, borda de dentro 20° para cima | livre |
+| Balanço para o lado: as duas pernas inclinadas 20°, pés planos no chão | livre |
 | Agachado: coxas 75° à frente, joelhos a 120°, pés 45° para cima | livre |
 | Passo largo: uma perna 40° à frente com joelho a 30°, a outra 30° para trás | livre |
 | Passo para o lado virando: abre 20°, coxa 60° à frente, giro 20° para fora, joelho a 90° | livre |
 | Perna aberta 30°, 30° para trás, giro 30° para fora | livre |
 | Perna aberta 30°, coxa 100° à frente, giro 30° para dentro, joelho a 60° | livre |
 
-Com a outra perna parada em pé, uma perna fecha 2° antes de encostar nela. Com os dois pés no chão, lado a lado, uma perna gira 18° para dentro antes de a ponta do pé encostar no outro pé.
+Com a outra perna parada em pé, uma perna fecha 2° antes de encostar nela. Com os dois pés no chão, lado a lado, uma perna gira 29° para dentro antes de a ponta do pé encostar no outro pé. Com a perna na vertical, a borda de dentro do pé sobe menos que o limite da junta, porque a sola vai para cima do outro pé: o ângulo livre, com os sapatos, está em carenagem-poses.md.
 
 ### Braços
 
-Pendurado reto, o braço não encosta em nada do esqueleto; o repouso do modelo é 3° de abertura do ombro, como na imagem de referência.
+Pendurado reto, o braço entra na pelve. Esticado para baixo, ele fica livre a partir de 2° de abertura do ombro; o repouso do modelo é 6°.
 
 Em repouso, nenhuma colisão dos braços com o tronco, a pelve e as pernas.
 
@@ -71,10 +72,10 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 | Conjunto | Peças | Chapas maciças (g) | Estimativa da especificação (g) |
 |---|---|---|---|
 | Quadril e coxa | 3 | 337 | 400 |
-| Canela e tornozelo | 2 | 176 | 300 |
-| Pé | 2 | 161 | 200 |
-| Ombro e braço | 3 | 179 | 150 |
-| Antebraço | 1 | 276 | 150 |
+| Canela e tornozelo | 4 | 178 | 300 |
+| Pé | 2 | 156 | 200 |
+| Ombro e braço | 3 | 167 | 150 |
+| Antebraço | 1 | 219 | 150 |
 | Garra | 3 | 121 | 120 |
 
 ## Bancada de teste

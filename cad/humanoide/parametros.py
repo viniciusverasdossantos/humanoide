@@ -55,8 +55,16 @@ X_QUADRIL_LADO = -38.0   # face de fixação desse atuador (saída para trás)
 Y_GIRO_COXA = Y_QUADRIL   # eixo do giro, na linha da perna (passa pelo joelho e pelo tornozelo)
 Z_GIRO_COXA = 355.0      # face de fixação do atuador de giro (saída para baixo)
 RAIO_LOBO_PELVE = 46.0   # a pelve envolve cada atuador lateral com este raio
-BATERIA = (71.0, 106.0, 85.0)        # 10S2P de células 21700 deitadas
-MINI_PC = (40.0, 90.0, 90.0)         # limite de tamanho que cabe no tronco
+# A bateria fica de comprido, da frente para trás, para a cintura ser fina:
+# 71 mm de largura no lugar de 106. Com isso o mini PC não cabe mais atrás
+# dela e sobe para as costas do peito, como uma mochila.
+BATERIA = (106.0, 71.0, 85.0)        # 10S2P de células 21700 deitadas (x, y, z)
+MINI_PC = (40.0, 90.0, 90.0)         # limite de tamanho (x, y, z)
+MINI_PC_X = -47.0                    # face da frente do mini PC, 2 mm atrás da bateria
+MINI_PC_Z = 650.0                    # face de baixo
+CINTURA_LARGURA = 80.0               # tronco estrutural na altura da bateria
+CINTURA_X = (-50.0, 64.0)
+Z_ALARGA = 684.0                     # daqui para cima o tronco tem a largura dos ombros
 
 # cabeça em forma de ovo: mais larga em cima, afinando para o queixo
 CABECA_RX, CABECA_RY = 62.0, 55.0    # meia profundidade e meia largura no ponto mais largo
@@ -69,9 +77,12 @@ GOLA_RAIO = 31.0
 GOLA_CENTRO = (5.0, 0.0, 772.0)
 Z_PESCOCO = GOLA_CENTRO[2] - GOLA_RAIO   # 741: fundo da gola
 
-# tornozelo: o atuador lateral fica deitado sobre o pé, com o eixo abaixo do
-# eixo da frente, para o sapato ficar baixo
-Z_TORNOZELO_LADO = 40.0
+# tornozelo: o pé inclina para o lado em volta de um pino, logo acima do
+# atuador da frente (57 mm de diâmetro, eixo a 60 mm do chão). O atuador que
+# faz esse movimento fica na panturrilha e puxa o pé por uma biela
+Z_TORNOZELO_LADO = mm(dim.Z_TORNOZELO_LADO)   # altura do pino
+Z_ATUADOR_TORNOZELO = 166.0                  # eixo do atuador lateral, na panturrilha
+BRACO_BIELA = mm(dim.BRACO_BIELA)
 
 # impressora
 VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)

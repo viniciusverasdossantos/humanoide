@@ -5,7 +5,7 @@ trava. Aqui cada peça vira uma malha de triângulos, as malhas são giradas jun
 por junta e o teste é se os triângulos de duas peças se cruzam. É mais rápido e
 aguenta as cascas, mas só enxerga superfícies que se cruzam: não mede folga.
 
-Pernas: as 17 poses de esqueleto.POSES, cada junta nos dois limites e algumas
+Pernas: as poses de esqueleto.POSES, cada junta nos dois limites e algumas
 combinações com o joelho todo dobrado, sem os braços (em repouso eles ficam no
 caminho da perna aberta). Braços: do repouso aos limites, mais o cotovelo e o
 giro do braço passo a passo, contando também esqueleto contra esqueleto.
@@ -20,13 +20,14 @@ from pathlib import Path
 import numpy as np
 import pyvista as pv
 import vtk
+from build123d import Axis, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from humanoide import carenagem, esqueleto  # noqa: E402
 
 SOLIDAS = ("atuador", "estrutura", "casca", "borracha", "visor")
-CASCAS = ("Casca", "Sapato", "Cintura", "Juntas", "Visor", "Discos")
+CASCAS = ("Casca", "Sapato", "Cintura", "Juntas", "Visor", "Discos", "Tampa")
 EIXOS = {
     "perna_e": esqueleto._eixos(esqueleto.JUNTAS_PERNA, 1),
     "perna_d": esqueleto._eixos(esqueleto.JUNTAS_PERNA, -1),
@@ -62,6 +63,14 @@ def posar(itens, angulos):
             padrao = (esqueleto.REPOUSO_BRACO if q.grupo.startswith("braco")
                       else esqueleto.PARADA)
             ang = angulos.get(q.grupo) or padrao
+            if q.movida and ang[q.movida[0]]:      # manivela e biela do tornozelo
+                ponto, direcao, pino = esqueleto.eixo_proprio(q.movida, q.grupo)
+                eixo = Axis(Vector(*ponto), Vector(*direcao))
+                if pino is None:
+                    pontos = girar(pontos, eixo, ang[q.movida[0]])
+                else:
+                    antes = np.array([pino])
+                    pontos = pontos + (girar(antes, eixo, ang[q.movida[0]]) - antes)
             for j in range(q.elo, 0, -1):
                 if ang[j - 1]:
                     pontos = girar(pontos, EIXOS[q.grupo][j - 1], ang[j - 1])
@@ -70,7 +79,10 @@ def posar(itens, angulos):
 
 
 def corpo(q):
-    """Peças do mesmo corpo rígido não se testam entre si."""
+    """Peças do mesmo corpo rígido não se testam entre si. As de mecanismo
+    (manivela e biela do tornozelo) se mexem dentro do elo: cada uma é um corpo."""
+    if q.movida:
+        return (q.grupo, q.elo, q.nome)
     return ("tronco", 0) if q.elo == 0 or q.grupo == "tronco" else (q.grupo, q.elo)
 
 
@@ -116,8 +128,12 @@ def poses_das_pernas():
                 pose[i] = graus
                 # quando a perna fecha, a outra abre junto
                 outra = (-graus, 0, 0, 0, 0, 0) if i == 0 and graus < 0 else None
-                yield (f"{esqueleto.JUNTAS_PERNA[i][0]} a {graus:+d}°",
-                       {"perna_e": tuple(pose), "perna_d": outra})
+                nome = f"{esqueleto.JUNTAS_PERNA[i][0]} a {graus:+d}°"
+                if i == 4 and graus < 0:
+                    # a borda de dentro do pé só sobe tanto com a perna aberta
+                    pose[0] = -graus
+                    nome += f", com a perna aberta {-graus}°"
+                yield nome, {"perna_e": tuple(pose), "perna_d": outra}
     yield "Joelho a 60°", {"perna_e": (0, 0, 0, 60, 0, 0)}
     yield "Coxa 50° à frente, joelho a 90°", {"perna_e": (0, -50, 0, 90, 0, 0)}
     yield "Giro 30° para fora, joelho a 120°", {"perna_e": (0, 0, 30, 120, 0, 0)}
@@ -158,6 +174,7 @@ def tabela(titulo, itens, poses, membro, com_esqueleto):
         novas = [f"{a} × {b}" for a, b in novas if "(dir.)" not in a + b] or \
                 [f"{a} × {b}" for a, b in novas]
         print(f"| {nome} | {'; '.join(novas) if novas else 'livre'} |", flush=True)
+    return base
 
 
 def main():
@@ -165,7 +182,14 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")       # para gravar o relatório num arquivo
     print("# Cascas com as juntas dobradas")
     itens = malhas()
-    tabela("Pernas", itens, poses_das_pernas(), "perna", False)
+    base = tabela("Pernas", itens, poses_das_pernas(), "perna", False)
+    livre = 0
+    for graus in range(1, 21):
+        if colisoes(itens, {"perna_e": (0, 0, 0, 0, -graus, 0)}, "perna", False) - base:
+            break
+        livre = graus
+    print(f"\nCom a perna na vertical e o outro pé parado no chão, o pé inclina {livre}° com a "
+          "borda de dentro para cima antes de o sapato encostar no outro.")
     tabela("Braços", itens, poses_dos_bracos(), "braco", True)
     return 0
 

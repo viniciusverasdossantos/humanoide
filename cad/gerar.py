@@ -131,7 +131,10 @@ def relatorio_esqueleto(zero):
     r.append(f"\nCom a outra perna parada em pé, uma perna fecha "
              f"{esqueleto.fechamento_maximo(zero)}° antes de encostar nela. Com os dois pés "
              f"no chão, lado a lado, uma perna gira {esqueleto.giro_para_dentro_maximo(zero)}° "
-             "para dentro antes de a ponta do pé encostar no outro pé.")
+             "para dentro antes de a ponta do pé encostar no outro pé. Com a perna na "
+             "vertical, a borda de dentro do pé sobe menos que o limite da junta, porque "
+             "a sola vai para cima do outro pé: o ângulo livre, com os sapatos, está em "
+             "carenagem-poses.md.")
 
     r.append("\n### Braços\n")
     repouso = esqueleto.REPOUSO_BRACO[1]

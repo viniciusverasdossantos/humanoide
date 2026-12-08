@@ -66,7 +66,7 @@ def main():
          lambda c: list(c) + [0, 0]),
         ("Joelho e tornozelo (joelho, pé para cima ou para baixo, pé inclinado)",
          itertools.product((0, 60, 120), (-45, -30, -15, 0, 15, 35), (-20, -10, 0, 10, 20)),
-         lambda c: [0, 0, 0] + list(c)),
+         lambda c: [0, 0, 0, c[0], c[2], c[1]]),
     )
     for titulo, grade, montar_pose in grades:
         total, ruins = 0, []

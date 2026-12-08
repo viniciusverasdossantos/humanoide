@@ -14,10 +14,11 @@ Quadril (versão 2): a ordem das juntas, da pelve para a perna, é
 lado -> frente -> giro. O atuador lateral fica deitado dentro da pelve, o da
 frente fica no eixo do quadril e o de giro fica dentro da coxa.
 """
+import math
 from dataclasses import dataclass, replace
 
-from build123d import (Axis, Box, CenterOf, Cylinder, Plane, Polygon, Pos,
-                       Sphere, Vector, extrude, fillet, mirror, scale)
+from build123d import (Axis, Box, CenterOf, Circle, Cylinder, Plane, Polygon, Pos,
+                       Rectangle, Sphere, Vector, extrude, fillet, make_hull, mirror, scale)
 
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
@@ -39,6 +40,11 @@ class Peca:
     impressa: bool = False    # chapa de estrutura com volume realista
     elo: int = 0              # juntas entre a peça e o tronco (JUNTAS_PERNA, JUNTAS_BRACO)
     posada: bool = False      # já passou por posar(): não pode ser posada de novo
+    # Peça de mecanismo, que se mexe dentro do elo dela: (junta, ponto do eixo,
+    # direção do eixo, pino). Com pino None ela gira em volta desse eixo o
+    # ângulo da junta; com um ponto, ela anda junto com esse ponto, sem girar
+    # (a biela de um paralelogramo). Medidas do lado esquerdo.
+    movida: tuple = None
 
 
 # ------------------------------------------------------------------ utilitários
@@ -63,6 +69,38 @@ def disco(origem, eixo, d, esp=ESP):
 
 def furo(origem, eixo, d, comprimento=60.0):
     return colocar(Cylinder(d / 2, comprimento), origem, eixo)
+
+
+def circulos_pe():
+    """Contorno do pé visto de cima: três círculos (calcanhar, planta e bico),
+    com o centro na linha do pé, e as retas que encostam neles. O bico é mais
+    estreito que a planta. Devolve (x do centro, raio) de cada um."""
+    tras, frente = -P.PE_CALCANHAR, P.PE_COMPRIMENTO - P.PE_CALCANHAR
+    return ((tras + 37.0, 37.0), (45.0, P.PE_LARGURA / 2), (frente - 36.0, 36.0))
+
+
+def contorno_pe(folga=0.0):
+    """Desenho do contorno do pé esquerdo no chão, aumentado de `folga`."""
+    yp = P.Y_QUADRIL + P.PE_PARA_FORA
+    arestas = [e for x, r in circulos_pe() for e in (Pos(x, yp) * Circle(r + folga)).edges()]
+    return make_hull(arestas)
+
+
+def meia_largura_pe(x, folga=0.0):
+    """Meia largura do contorno do pé na posição x (0 fora dele)."""
+    cs = [(c, r + folga) for c, r in circulos_pe()]
+    maior = 0.0
+    for c, r in cs:
+        if abs(x - c) < r:
+            maior = max(maior, math.sqrt(r * r - (x - c) ** 2))
+    for (c1, r1), (c2, r2) in zip(cs, cs[1:]):
+        seno = (r1 - r2) / (c2 - c1)
+        cosseno = math.sqrt(1 - seno * seno)
+        x1, x2 = c1 + r1 * seno, c2 + r2 * seno
+        if x1 <= x <= x2:
+            u = (x - x1) / (x2 - x1)
+            maior = max(maior, (r1 + (r2 - r1) * u) * cosseno)
+    return maior
 
 
 def caixa(x, y, z, raio=0.0, so_vertical=True):
@@ -122,18 +160,21 @@ def pino(a, face, eixo, ate):
 # Juntas da perna esquerda, da pelve para o pé: (nome, ponto do eixo, direção).
 # O elo N de uma peça é o número de juntas entre ela e a pelve.
 # Ângulo positivo: lado = abre a perna; frente e joelho = leva para trás;
-# giro = ponta do pé para fora; tornozelo frente = ponta do pé para baixo;
-# tornozelo lado = borda de fora do pé para cima.
+# giro = ponta do pé para fora; tornozelo lado = borda de fora do pé para cima;
+# tornozelo frente = ponta do pé para baixo. No tornozelo a junta lateral vem
+# antes: é um pino logo acima do atuador da frente. O atuador dela fica na
+# panturrilha e inclina o pé por uma manivela e uma biela, que formam um
+# paralelogramo com o pino: o pé inclina o mesmo ângulo que o atuador gira.
 JUNTAS_PERNA = [
     ("Quadril, lado", (0, P.Y_QUADRIL, P.Z_QUADRIL_LADO), (1, 0, 0)),
     ("Quadril, frente", (0, P.Y_QUADRIL, P.Z_QUADRIL), (0, 1, 0)),
     ("Quadril, giro", (0, P.Y_GIRO_COXA, 0), (0, 0, 1)),
     ("Joelho", (0, P.Y_QUADRIL, P.Z_JOELHO), (0, 1, 0)),
-    ("Tornozelo, frente", (0, P.Y_QUADRIL, P.Z_TORNOZELO), (0, 1, 0)),
     ("Tornozelo, lado", (0, P.Y_QUADRIL, P.Z_TORNOZELO_LADO), (1, 0, 0)),
+    ("Tornozelo, frente", (0, P.Y_QUADRIL, P.Z_TORNOZELO), (0, 1, 0)),
 ]
 # Limites de movimento da especificação, em graus, na mesma ordem e sinal.
-LIMITES_PERNA = [(-20, 30), (-100, 30), (-30, 30), (0, 120), (-45, 35), (-20, 20)]
+LIMITES_PERNA = [(-20, 30), (-100, 30), (-30, 30), (0, 120), (-20, 20), (-45, 35)]
 
 
 def perna():
@@ -144,9 +185,12 @@ def perna():
     zq, zj, zt = P.Z_QUADRIL, P.Z_JOELHO, P.Z_TORNOZELO
     z_lado, x_lado = P.Z_QUADRIL_LADO, P.X_QUADRIL_LADO
     y_giro, z_giro = P.Y_GIRO_COXA, P.Z_GIRO_COXA
-    x_tl = 50.0               # face do atuador lateral do tornozelo (saída para trás)
-    z_tl = P.Z_TORNOZELO_LADO  # eixo dele, 20 mm abaixo do eixo da frente
-    y_fora = yf + ESP + FOLGA  # chapas externas: elo da coxa, coxa, suporte do tornozelo
+    x_tl = -24.0              # face do atuador lateral do tornozelo (saída para trás)
+    za = P.Z_ATUADOR_TORNOZELO  # eixo dele, na panturrilha
+    zp = P.Z_TORNOZELO_LADO   # pino em que o pé inclina para o lado
+    rb = P.BRACO_BIELA        # a biela fica a esta distância dos dois eixos, do lado de fora
+    x_or = 21.0               # orelhas do berço: de 21 a 29 mm do meio, na frente e atrás
+    y_fora = yf + ESP + FOLGA  # chapas externas: elo da coxa, coxa, chapa do pé
 
     p = []
     p += atuador("Quadril, lado", RS06, (x_lado, yq, z_lado), (-1, 0, 0), g,
@@ -156,12 +200,17 @@ def perna():
     p += atuador("Giro do quadril", RS00, (0, y_giro, z_giro), (0, 0, -1), g,
                  ref=(-1, 0, 0), elo_corpo=2, elo_flange=3)
     p += atuador("Joelho", RS06, (0, yf, zj), (0, 1, 0), g, elo_corpo=4, elo_flange=3)
+    # tornozelo: o atuador lateral fica deitado na panturrilha, de frente para
+    # trás, com o plugue para cima. O flange dele gira a manivela. O da frente
+    # fica no lugar do osso do tornozelo, preso ao berço, e gira o pé; o
+    # plugue dele aponta para baixo, para dentro do sapato.
+    eixo_manivela = (4, (0, yq, za), (1, 0, 0), None)
+    lateral = atuador("Tornozelo, lado", RS00, (x_tl, yq, za), (-1, 0, 0), g,
+                      ref=(0, 0, 1), elo_corpo=4, elo_flange=4)
+    lateral[1].movida = eixo_manivela
+    p += lateral
     p += atuador("Tornozelo, frente", RS00, (0, yf, zt), (0, 1, 0), g,
-                 elo_corpo=4, elo_flange=5)
-    # plugue para o lado de fora do pé, onde a sola sobra: para cima ele
-    # obrigava o bico do sapato a ser 12 mm mais alto
-    p += atuador("Tornozelo, lado", RS00, (x_tl, yq, z_tl), (-1, 0, 0), g,
-                 ref=(0, 1, 0), elo_corpo=6, elo_flange=5)
+                 ref=(0, 0, -1), elo_corpo=5, elo_flange=6)
 
     # elo do quadril: desce por trás, do atuador lateral (na pelve) ao da frente.
     # Abaixo do eixo do quadril ele não passa de 10 mm, para a coxa poder ir
@@ -196,40 +245,88 @@ def perna():
     s += pino(RS06, (0, yf, zj), (0, 1, 0), y_fora - yf)
     p.append(Peca("Coxa", s, "estrutura", g, chave_massa="coxa", impressa=True, elo=3))
 
-    # canela: segura o atuador do joelho e o da frente do tornozelo. Perto do
-    # tornozelo ela é estreita e fica para trás, para o pé poder subir 45°.
-    perfil = Polygon((-25, zt), (8, zt), (8, zt + 75), (25, zt + 100), (25, zj), (-25, zj),
-                     align=None)
+    # canela: a chapa de fora desce do joelho até logo acima do atuador
+    # lateral do tornozelo. Dali uma chapa atravessada, atrás, segura esse
+    # atuador pela face e desce até a haste do tornozelo, que termina no olhal
+    # do pino, entre as duas orelhas do berço.
+    z_ch = za + RS00.d_corpo / 2 + 1.5
+    # atrás, a chapa de fora para em x = -30: mais que isso, ela encosta na
+    # casca da coxa com o joelho a 120°
+    perfil = Polygon((-30, z_ch), (8, z_ch), (25, z_ch + 30), (25, zj), (-30, zj), align=None)
     s = extrude(Plane.XZ.offset(-yf) * perfil, amount=-ESP)
     s += disco((0, yf, zj), (0, 1, 0), 96)
-    s += disco((0, yf, zt), (0, 1, 0), 60)
     s -= furo((0, yf, zj), (0, 1, 0), RS06.d_ressalto + 0.4)
-    s -= furo((0, yf, zt), (0, 1, 0), RS00.d_flange + 2)
+    s += disco((x_tl - ESP, yq, za), (1, 0, 0), RS00.d_corpo)
+    s += caixa((x_tl - ESP, x_tl), (yq - 22, yq + 10), (za, z_ch + 18))
+    s += caixa((x_tl - ESP, x_tl), (yq - 22, yf + ESP), (z_ch, z_ch + 18))
+    z_haste = za - RS00.d_corpo / 2 - 1.0     # 1 mm abaixo do atuador
+    s += caixa((x_tl - ESP, x_tl), (yq - 14, yq + 14), (z_haste, za))
+    # a manivela fica no mesmo plano da chapa, presa direto no flange: a chapa
+    # é aberta no meio e do lado de fora, onde ela balança. Dos 6 parafusos da
+    # carcaça ficam os 4 que não caem nessa abertura
+    cantos = [(Pos(yq + rb * math.cos(math.radians(a)), za + rb * math.sin(math.radians(a)))
+               * Circle(9.5)).edges() for a in (-22, 0, 22)]
+    abertura = make_hull((Pos(yq, za) * Circle(19)).edges() + [e for c in cantos for e in c])
+    s -= extrude(Plane.YZ.offset(x_tl - ESP - 1) * abertura, amount=ESP + 2)
+    # haste do tornozelo: maciça, de 32 x 24 mm, passa entre as orelhas do
+    # berço; 18 mm acima do pino, onde as orelhas não chegam mais, ela abre
+    # para trás até a chapa do atuador
+    haste = Polygon((-16, zp), (16, zp), (16, zp + 24), (10, z_haste), (x_tl - ESP, z_haste),
+                    (-16, zp + 18), align=None)
+    s += extrude(Plane.XZ.offset(-(yq - 12)) * haste, amount=-24)
+    s += colocar(Cylinder(11.0, 2 * (x_or - FOLGA)), (0, yq, zp), (1, 0, 0))
     p.append(Peca("Canela", s, "estrutura", g, chave_massa="canela", impressa=True, elo=4))
 
-    # suporte do tornozelo: do atuador da frente para o lateral. Embaixo ele
-    # para 30 mm acima do chão, para não bater no pé quando o pé inclina.
-    x1 = x_tl - ESP - FOLGA
-    s = pino(RS00, (0, yf, zt), (0, 1, 0), y_fora - yf)
-    s += disco((0, y_fora, zt), (0, 1, 0), 44)
-    s += caixa((0, x1), (y_fora, y_fora + ESP), (30, zt + 22))
-    s += caixa((x1 - ESP, x1), (yq, y_fora + ESP), (30, z_tl + 22))
-    s += disco((x1 - ESP, yq, z_tl), (1, 0, 0), 44)
-    s += pino(RS00, (x_tl, yq, z_tl), (-1, 0, 0), x_tl - x1)
-    p.append(Peca("Suporte do tornozelo", s, "estrutura", g,
-                  chave_massa="canela", impressa=True, elo=5))
+    # manivela: presa no flange do atuador lateral, com o furo da biela a rb
+    # do eixo, para o lado de fora
+    desenho = make_hull((Pos(yq, za) * Circle(18)).edges()
+                        + (Pos(yq + rb, za) * Circle(8.5)).edges())
+    s = extrude(Plane.YZ.offset(x_tl - ESP) * desenho, amount=ESP - RS00.h_flange)
+    p.append(Peca("Manivela do tornozelo", s, "estrutura", g, chave_massa="canela",
+                  impressa=True, elo=4, movida=eixo_manivela))
 
-    # pé
-    xp = (-P.PE_CALCANHAR, P.PE_COMPRIMENTO - P.PE_CALCANHAR)
-    yp = (yq + P.PE_PARA_FORA - P.PE_LARGURA / 2, yq + P.PE_PARA_FORA + P.PE_LARGURA / 2)
-    p.append(Peca("Sola", caixa(xp, yp, (0, 3), raio=18), "borracha", g,
+    # biela: haste com um terminal rotular em cada ponta, atrás da manivela e
+    # da orelha de trás do berço. Fica de pé, por fora e por trás da canela
+    x_b = x_tl - ESP - 4.0    # meio das rótulas (8 mm de largura), encostadas nas duas peças
+    s = Pos(x_b, yq + rb, (za + zp) / 2) * Cylinder(3.0, za - zp)
+    for z in (za, zp):
+        s += colocar(Cylinder(9.0, 6.0), (x_b, yq + rb, z), (1, 0, 0))     # cabeça do terminal
+        s += colocar(Cylinder(4.0, 7.6), (x_b, yq + rb, z), (1, 0, 0))     # rótula
+    p.append(Peca("Biela do tornozelo", s, "estrutura", g, chave_massa="canela", elo=4,
+                  movida=(4, (0, yq, za), (1, 0, 0), (x_b, yq + rb, za))))
+
+    # berço do tornozelo: segura o atuador da frente pela face, do lado de
+    # fora, e tem duas orelhas, uma na frente e outra atrás desse atuador, que
+    # sobem até o pino. A de trás leva a ponta de baixo da biela
+    chapa = make_hull((Pos(0, zt) * Circle(RS00.d_corpo / 2 + 2)).edges()
+                      + (Pos(0, zp - 14) * Rectangle(2 * (x_or + ESP), 16)).edges())
+    s = extrude(Plane.XZ.offset(-yf) * chapa, amount=-ESP)
+    s -= furo((0, yf, zt), (0, 1, 0), RS00.d_flange + 2)
+    orelha = make_hull((Pos(yq, zp) * Circle(15)).edges()
+                       + (Pos(yq + rb, zp) * Circle(8.5)).edges()
+                       + (Pos(yf, zp - 14) * Rectangle(2 * ESP, 16)).edges())
+    s += extrude(Plane.YZ.offset(x_or) * orelha, amount=ESP)
+    s += extrude(Plane.YZ.offset(-x_or - ESP) * orelha, amount=ESP)
+    # calço na orelha de trás, para a biela ficar de pé
+    s += colocar(Cylinder(6.0, -x_or - ESP - (x_b + 4.0), align=BAIXO),
+                 (-x_or - ESP, yq + rb, zp), (-1, 0, 0))
+    p.append(Peca("Berço do tornozelo", s, "estrutura", g, chave_massa="canela",
+                  impressa=True, elo=5))
+
+    # pé: a chapa e, em pé sobre ela, por fora do berço, a chapa presa ao
+    # flange do atuador da frente
+    p.append(Peca("Sola", extrude(contorno_pe(), 3), "borracha", g,
                   chave_massa="pe", elo=6))
-    s = caixa(xp, yp, (3, 9), raio=18)
-    s += caixa((x_tl - ESP, x_tl), (yq - 30, yq + 30), (9, z_tl))
-    s += disco((x_tl - ESP, yq, z_tl), (1, 0, 0), RS00.d_corpo + 4)
-    s -= furo((x_tl, yq, z_tl), (1, 0, 0), RS00.d_flange + 2)
+    s = Pos(0, 0, 3) * extrude(contorno_pe(), 6)
+    em_pe = make_hull((Pos(0, zt) * Circle(22)).edges()
+                      + (Pos(0, 14) * Rectangle(48, 10)).edges())
+    s += extrude(Plane.XZ.offset(-y_fora) * em_pe, amount=-ESP)
+    s += pino(RS00, (0, yf, zt), (0, 1, 0), y_fora - yf)
     p.append(Peca("Pé", s, "casca", g, chave_massa="pe", impressa=True, elo=6))
     return p
+
+
+# ------------------------------------------------------------------------ braço    return p
 
 
 # ------------------------------------------------------------------------ braço
@@ -241,10 +338,12 @@ JUNTAS_BRACO = [
     ("Braço, giro", (0, P.Y_OMBRO, 0), (0, 0, 1)),
     ("Cotovelo", (0, P.Y_OMBRO, P.Z_COTOVELO), (0, -1, 0)),
 ]
-# Pendurado reto (zero das juntas), o cotovelo passa a 0,5 mm da casca da pelve.
-# O braço descansa um pouco aberto, como na imagem de referência; ali a menor
-# folga é de 5 mm.
-REPOUSO_BRACO = (0, 3, 0, 0)
+# Pendurado reto (zero das juntas), o cotovelo entra na casca da pelve; o braço
+# fica livre a partir de 2° de abertura. Ele descansa um pouco aberto e com o
+# cotovelo dobrado, como na imagem de referência; ali a menor folga para a
+# pelve é de 13 mm.
+REPOUSO_BRACO = (0, 6, 0, 12)
+DESVIO_COTOVELO = 6.0     # quanto o atuador do cotovelo fica para dentro da linha do braço
 
 
 def braco():
@@ -256,25 +355,28 @@ def braco():
     zs, zc, zp = P.Z_OMBRO, P.Z_COTOVELO, P.Z_PUNHO
     comp = a.l_corpo + a.l_tampa          # da face de fixação ao fundo da tampa
     raio = a.d_corpo / 2
-    d_chapa = a.d_corpo + 8               # disco de chapa em volta de cada atuador
+    d_chapa = a.d_corpo + 4               # disco de chapa em volta de cada atuador
     y_op = P.TRONCO_LARGURA / 2 - ESP     # face do atuador da frente do ombro
     x_ol = -comp / 2                      # face do atuador lateral do ombro (saída para trás)
     # face do atuador de giro do braço (saída para baixo); os 16 mm acima dele
     # são para o plugue do atuador lateral do ombro, que aponta para baixo
     z_gb = int(zs - raio - 16 - comp)
-    y_cot = ys + comp / 2                 # face do atuador do cotovelo
+    # face do atuador do cotovelo. O conjunto do cotovelo (atuador, chapa do
+    # garfo e chapa do antebraço) fica centrado embaixo do braço, e não só o
+    # atuador: assim ele não sobra para fora
+    y_cot = ys + comp / 2 - DESVIO_COTOVELO
 
     p = []
     # plugues: o da frente do ombro para trás (para cima ele ficaria no lugar da
-    # gola do pescoço), o do ombro lateral para baixo, os do giro e do cotovelo
-    # para trás
+    # gola do pescoço), o do ombro lateral para baixo, o do giro para trás e o
+    # do cotovelo para cima, onde a gola do braço o esconde
     p += atuador("Ombro, frente", a, (0, y_op, zs), (0, 1, 0), g, ref=(-1, 0, 0),
                  elo_corpo=0, elo_flange=1)
     p += atuador("Ombro, lado", a, (x_ol, ys, zs), (-1, 0, 0), g, ref=(0, 0, -1),
                  elo_corpo=1, elo_flange=2)
     p += atuador("Giro do braço", a, (0, ys, z_gb), (0, 0, -1), g, ref=(-1, 0, 0),
                  elo_corpo=2, elo_flange=3)
-    p += atuador("Cotovelo", a, (0, y_cot, zc), (0, 1, 0), g, ref=(-1, 0, 0),
+    p += atuador("Cotovelo", a, (0, y_cot, zc), (0, 1, 0), g, ref=(0, 0, 1),
                  elo_corpo=3, elo_flange=4)
 
     # suporte do ombro: do atuador da frente para o lateral
@@ -304,7 +406,7 @@ def braco():
     # garfo do cotovelo: do giro do braço para o cotovelo
     zg = z_gb - ESP - FOLGA
     s = pino(a, (0, ys, z_gb), (0, 0, -1), z_gb - zg)
-    s += disco((0, ys, zg - ESP), (0, 0, 1), 44)
+    s += disco((0, ys, zg - ESP), (0, 0, 1), 40)    # 40 e não 44: o plugue do cotovelo sobe ao lado
     s += caixa((-20, 20), (ys, y_cot + ESP), (zg - ESP, zg))
     s += caixa((-20, 20), (y_cot, y_cot + ESP), (zc, zg))
     s += disco((0, y_cot, zc), (0, 1, 0), d_chapa)
@@ -317,8 +419,10 @@ def braco():
     z_servo = zp + 14.0
     s = pino(a, (0, y_cot, zc), (0, 1, 0), yab - y_cot)
     s += disco((0, yab, zc), (0, 1, 0), 44)
-    s += caixa((-20, 20), (yab, yab + ESP), (zc - 115, zc))
-    s += caixa((-20, 20), (ys + 17, yab + ESP), (zc - 115, zc - 55))
+    # a chapa de fora só desce 40 mm do eixo; dali uma ombreira volta para o
+    # centro, e o resto do antebraço fica na linha do braço e pode ser fino
+    s += caixa((-20, 20), (yab, yab + ESP), (zc - 40, zc))
+    s += caixa((-20, 12), (ys + 17, yab + ESP), (zc - 66, zc - 36))   # recuada na frente, para o cotovelo dobrar 120°
     # o corpo do antebraço para 60 mm abaixo do eixo: mais alto, o canto da
     # frente dele bate no disco de baixo do braço com o cotovelo perto de 115°
     s += caixa((-28, 28), (ys - 17, ys + 17), (z_servo, zc - 60), raio=6)
@@ -381,7 +485,14 @@ def tronco():
 
     p.append(Peca("Pelve", pelve(), "casca", g, chave_massa="pelve"))
 
-    s = caixa(P.TRONCO_X, (-lt, lt), P.TRONCO_Z, raio=22, so_vertical=False)
+    # em cima, a largura dos ombros; na altura da bateria, só a largura dela;
+    # atrás, a caixa do mini PC
+    lc = P.CINTURA_LARGURA / 2
+    cx, cy, cz = P.MINI_PC
+    s = caixa(P.TRONCO_X, (-lt, lt), (P.Z_ALARGA, P.TRONCO_Z[1]), raio=22, so_vertical=False)
+    s += caixa(P.CINTURA_X, (-lc, lc), (P.TRONCO_Z[0], P.Z_ALARGA + 22), raio=14)
+    s += caixa((P.MINI_PC_X - cx - 4, P.TRONCO_X[0] + 10), (-cy / 2 - 4, cy / 2 + 4),
+               (P.MINI_PC_Z - 4, P.MINI_PC_Z + cz + 4), raio=8)
     for lado in (1, -1):
         s -= furo((0, lado * lt, P.Z_OMBRO), (0, 1, 0), RS00.d_flange + 3, 20)
     s -= Pos(*P.GOLA_CENTRO) * Sphere(P.GOLA_RAIO)
@@ -390,10 +501,9 @@ def tronco():
 
     bx, by, bz = P.BATERIA
     z0 = P.TRONCO_Z[0] + 4
-    s = caixa((P.TRONCO_X[1] - 7 - bx, P.TRONCO_X[1] - 7), (-by / 2, by / 2), (z0, z0 + bz))
+    s = caixa((P.TRONCO_X[1] - 5 - bx, P.TRONCO_X[1] - 5), (-by / 2, by / 2), (z0, z0 + bz))
     p.append(Peca("Bateria 10S", s, "bateria", g, massa=P.dim.MASSA["bateria"], envelope=s))
-    cx, cy, cz = P.MINI_PC
-    s = caixa((P.TRONCO_X[0] + 4, P.TRONCO_X[0] + 4 + cx), (-cy / 2, cy / 2), (z0, z0 + cz))
+    s = caixa((P.MINI_PC_X - cx, P.MINI_PC_X), (-cy / 2, cy / 2), (P.MINI_PC_Z, P.MINI_PC_Z + cz))
     p.append(Peca("Mini PC", s, "eletronica", g, massa=P.dim.MASSA["eletronica"], envelope=s))
 
     # pescoço e cabeça
@@ -569,14 +679,22 @@ POSES = [
     # giro_para_dentro_maximo()
     ("Giro de 30° para dentro, com a perna aberta 10°", (10, 0, -30, 0, 0, 0), None),
     ("Joelho a 120°", (0, 0, 0, 120, 0, 0), None),
-    ("Pé 45° para cima, borda de fora 20° para cima", (0, 0, 0, 0, -45, 20), None),
-    ("Pé 45° para cima, borda de dentro 20° para cima", (0, 0, 0, 0, -45, -20), None),
-    ("Pé 35° para baixo, borda de fora 20° para cima", (0, 0, 0, 0, 35, 20), None),
-    ("Pé 35° para baixo, borda de dentro 20° para cima", (0, 0, 0, 0, 35, -20), None),
+    ("Pé 45° para cima, borda de fora 20° para cima", (0, 0, 0, 0, 20, -45), None),
+    # o pino em que o pé inclina fica 103 mm acima do chão: a borda de dentro só
+    # sobe com a perna aberta, senão a sola vai para cima do outro pé. O
+    # ângulo livre com a perna na vertical sai de cad/conferir_carenagem.py,
+    # porque quem encosta primeiro é o sapato
+    ("Perna aberta 20°, pé 45° para cima, borda de dentro 20° para cima",
+     (20, 0, 0, 0, -20, -45), None),
+    ("Pé 35° para baixo, borda de fora 20° para cima", (0, 0, 0, 0, 20, 35), None),
+    ("Perna aberta 20°, pé 35° para baixo, borda de dentro 20° para cima",
+     (20, 0, 0, 0, -20, 35), None),
+    ("Balanço para o lado: as duas pernas inclinadas 20°, pés planos no chão",
+     (20, 0, 0, 0, -20, 0), (-20, 0, 0, 0, 20, 0)),
     ("Agachado: coxas 75° à frente, joelhos a 120°, pés 45° para cima",
-     (0, -75, 0, 120, -45, 0), (0, -75, 0, 120, -45, 0)),
+     (0, -75, 0, 120, 0, -45), (0, -75, 0, 120, 0, -45)),
     ("Passo largo: uma perna 40° à frente com joelho a 30°, a outra 30° para trás",
-     (0, -40, 0, 30, 0, 0), (0, 30, 0, 0, -30, 0)),
+     (0, -40, 0, 30, 0, 0), (0, 30, 0, 0, 0, -30)),
     ("Passo para o lado virando: abre 20°, coxa 60° à frente, giro 20° para fora, "
      "joelho a 90°", (20, -60, 20, 90, 0, 0), None),
     ("Perna aberta 30°, 30° para trás, giro 30° para fora", (30, 30, 30, 0, 0, 0), None),
@@ -591,6 +709,24 @@ def _eixos(juntas, lado):
     os eixos X e Z são invertidos, para o mesmo ângulo dar o mesmo movimento."""
     return [Axis(Vector(x, lado * y, z), Vector(lado * dx, dy, lado * dz))
             for _, (x, y, z), (dx, dy, dz) in juntas]
+
+
+def eixo_proprio(movida, grupo):
+    """Eixo e pino de uma peça de mecanismo, já no lado do robô em que ela está."""
+    _, (x, y, z), (dx, dy, dz), pino = movida
+    lado = -1 if grupo.endswith("_d") else 1
+    if pino is not None:
+        pino = (pino[0], lado * pino[1], pino[2])
+    return (x, lado * y, z), (lado * dx, dy, lado * dz), pino
+
+
+def _mover(forma, movida, graus, grupo):
+    ponto, direcao, pino = eixo_proprio(movida, grupo)
+    eixo = Axis(Vector(*ponto), Vector(*direcao))
+    if pino is None:
+        return forma.rotate(eixo, graus)
+    antes = Vector(*pino)
+    return forma.translate(antes.rotate(eixo, graus) - antes)
 
 
 def posar(pecas, esq=None, dir=None, braco_e=None, braco_d=None):
@@ -611,6 +747,10 @@ def posar(pecas, esq=None, dir=None, braco_e=None, braco_d=None):
         forma, env = q.forma, q.envelope
         if q.grupo in angulos:
             ang, eixos = angulos[q.grupo]
+            if q.movida and ang[q.movida[0]]:
+                forma = _mover(forma, q.movida, ang[q.movida[0]], q.grupo)
+                if env is not None:
+                    env = _mover(env, q.movida, ang[q.movida[0]], q.grupo)
             for j in range(q.elo, 0, -1):          # da junta mais distante para o tronco
                 if ang[j - 1]:
                     forma = forma.rotate(eixos[j - 1], ang[j - 1])
@@ -636,8 +776,10 @@ def colisoes_na_pose(pecas, esq, dir=None, minimo_mm3=5.0):
         for q2, b2 in itens[i + 1:]:
             if not (movel(q1) or movel(q2)):
                 continue                # peças fixas na pelve: teste da pose neutra
-            if q1.grupo == q2.grupo and q1.elo == q2.elo:
+            if q1.grupo == q2.grupo and q1.elo == q2.elo and not (q1.movida or q2.movida):
                 continue                # mesma peça rígida
+            if q1.grupo == q2.grupo and q1.nome.split(" (")[0] == q2.nome.split(" (")[0]:
+                continue                # corpo, flange e plugue do mesmo atuador
             if _separadas(b1, b2):
                 continue
             volume = _volume_comum(q1.forma, q2.forma)

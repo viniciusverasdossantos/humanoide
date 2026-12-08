@@ -18,6 +18,9 @@ G = 9.81
 # ---------------------------------------------------------------- geometria (m)
 ALTURA = 0.900
 Z_TORNOZELO = 0.060          # eixo do tornozelo acima do chão
+Z_TORNOZELO_LADO = 0.103     # pino em que o pé inclina para o lado, logo acima do atuador da frente
+BRACO_BIELA = 0.020          # braço da manivela e da orelha do berço: a biela fica a 20 mm do eixo
+EMPURRAO_LATERAL = 0.15      # força de lado no pé, em fração do peso (estimativa)
 L_CANELA = 0.195
 L_COXA = 0.200
 Z_JOELHO = Z_TORNOZELO + L_CANELA
@@ -191,6 +194,11 @@ def torques():
                   total * G * ponta, "limite"))
     casos.append(("Tornozelo (lado)", "P", "peso todo na borda de fora de um pé",
                   total * G * (PE_LARGURA / 2 + PE_PARA_FORA), "limite"))
+    # o eixo lateral fica acima do chão: a força de lado no chão também pesa nele
+    casos.append(("Tornozelo (lado)", "P",
+                  f"o mesmo, com força de lado de {EMPURRAO_LATERAL * 100:.0f}% do peso",
+                  total * G * (PE_LARGURA / 2 + PE_PARA_FORA
+                               + EMPURRAO_LATERAL * Z_TORNOZELO_LADO), "limite"))
 
     # Braço esticado na horizontal segurando a carga útil
     carga = f"{CARGA_UTIL * 1000:.0f} g"
@@ -242,6 +250,13 @@ def main():
         nome = {"G": "06", "P": "00"}[classe]
         print(f"| {junta} | {nome} | {postura} | {rotulo[modo]} | {exigido:.1f} "
               f"| {disponivel:.1f} | {disponivel / exigido:.1f}x |")
+
+    lado = max(estatico for junta, _, _, estatico, _ in torques()
+               if junta == "Tornozelo (lado)")
+    _, pico = CAPACIDADE["P"]
+    print(f"\nBiela do tornozelo, com braço de {BRACO_BIELA * 1000:.0f} mm: "
+          f"{lado / BRACO_BIELA:.0f} N no pior caso da tabela e "
+          f"{pico / BRACO_BIELA:.0f} N com o atuador no pico.")
 
     print("\n## Autonomia\n")
     energia = BATERIA_V * BATERIA_AH

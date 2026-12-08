@@ -15,9 +15,10 @@ Em repouso, 12 pares de peças já se cruzam, por projeto: pinos e discos que pa
 | Giro de 30° para dentro, com a perna aberta 10° | livre |
 | Joelho a 120° | livre |
 | Pé 45° para cima, borda de fora 20° para cima | livre |
-| Pé 45° para cima, borda de dentro 20° para cima | livre |
+| Perna aberta 20°, pé 45° para cima, borda de dentro 20° para cima | livre |
 | Pé 35° para baixo, borda de fora 20° para cima | livre |
-| Pé 35° para baixo, borda de dentro 20° para cima | livre |
+| Perna aberta 20°, pé 35° para baixo, borda de dentro 20° para cima | livre |
+| Balanço para o lado: as duas pernas inclinadas 20°, pés planos no chão | livre |
 | Agachado: coxas 75° à frente, joelhos a 120°, pés 45° para cima | livre |
 | Passo largo: uma perna 40° à frente com joelho a 30°, a outra 30° para trás | livre |
 | Passo para o lado virando: abre 20°, coxa 60° à frente, giro 20° para fora, joelho a 90° | livre |
@@ -27,17 +28,19 @@ Em repouso, 12 pares de peças já se cruzam, por projeto: pinos e discos que pa
 | Quadril, lado a +30° | livre |
 | Quadril, frente a -100° | livre |
 | Quadril, frente a +30° | livre |
-| Quadril, giro a -30° | Pé (dir.) × Sapato; Pé (esq.) × Sapato (dir.); Sapato × Sapato (dir.); Sola (dir.) × Sapato; Sola (esq.) × Sapato (dir.); Tornozelo, lado (dir.) × Sapato; Tornozelo, lado (esq.) × Sapato (dir.) |
+| Quadril, giro a -30° | Pé (dir.) × Sapato, sola; Pé (esq.) × Sapato, sola (dir.); Sapato × Sapato (dir.); Sapato × Sapato, sola (dir.); Sapato, sola × Sapato (dir.); Sapato, sola × Sapato, sola (dir.); Sola (dir.) × Sapato, sola; Sola (esq.) × Sapato, sola (dir.) |
 | Quadril, giro a +30° | livre |
 | Joelho a +120° | livre |
+| Tornozelo, lado a -20°, com a perna aberta 20° | livre |
+| Tornozelo, lado a +20° | livre |
 | Tornozelo, frente a -45° | livre |
 | Tornozelo, frente a +35° | livre |
-| Tornozelo, lado a -20° | livre |
-| Tornozelo, lado a +20° | livre |
 | Joelho a 60° | livre |
 | Coxa 50° à frente, joelho a 90° | livre |
 | Giro 30° para fora, joelho a 120° | livre |
 | Aberta 10°, giro 30° para dentro, joelho a 120° | livre |
+
+Com a perna na vertical e o outro pé parado no chão, o pé inclina 12° com a borda de dentro para cima antes de o sapato encostar no outro.
 
 ## Braços
 
@@ -45,7 +48,7 @@ Em repouso, 6 pares de peças já se cruzam, por projeto: pinos e discos que pas
 
 | Pose | Resultado |
 |---|---|
-| Pendurado reto | livre |
+| Pendurado reto | Cotovelo (esq.) × Casca da pelve; Cotovelo (esq.) × Juntas da pelve |
 | Aberto 30° | livre |
 | Aberto 60° | livre |
 | Aberto 90° | livre |
@@ -64,8 +67,8 @@ Em repouso, 6 pares de peças já se cruzam, por projeto: pinos e discos que pas
 | Cotovelo a 110° | livre |
 | Cotovelo a 115° | livre |
 | Cotovelo a 120° | livre |
-| Aberto 3°, giro +90° | Cotovelo (plugue) × Casca da pelve; Cotovelo (plugue) × Juntas da pelve |
-| Aberto 3°, giro -90° | livre |
+| Aberto 6°, giro +90° | livre |
+| Aberto 6°, giro -90° | livre |
 | Aberto 8°, giro +90° | livre |
 | Aberto 8°, giro -90° | livre |
 | Aberto 12°, giro +90° | livre |

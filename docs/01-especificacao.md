@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.14, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.15, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -121,6 +121,27 @@ Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuad
 - **Conferência das cascas**: 55 de 57 poses livres (eram 52). As duas que sobram estão na seção 9.1.
 - **Centro de massa**: de 483 para 482 mm de altura, pelo antebraço mais curto. A massa não mudou.
 
+### O que mudou da versão 0.14
+
+- **Cintura fina**: a bateria passou a ficar de comprido, da frente para trás, e a cintura caiu de 125 para 90 mm de largura (124 mm de profundidade). A bateria é a mesma, então a autonomia não muda.
+- **Mini PC nas costas**: com a bateria de comprido ele não cabe mais atrás dela. Subiu para as costas do peito, sob uma casca abaulada que sai 24 mm para trás. A profundidade do robô passou de 192 para 213 mm.
+- **Centro de massa**: 3 mm atrás do eixo do tornozelo (eram 2 mm à frente) e 493 mm de altura (eram 482). A bateria ficou de comprido, o mini PC subiu para as costas e o atuador lateral do tornozelo foi para a panturrilha.
+- **Peito em V**: abaixo dos atuadores dos ombros o peito afina até a largura da cintura.
+- **Juntas com luva branca**: o joelho e a frente do quadril ganharam uma luva branca presa ao corpo do atuador. O preto fica só nas pontas de cada junta. O cotovelo continua preto, como na referência.
+- **Quadril por trás**: as duas tampas planas viraram duas cascas abauladas. Continuam sendo duas, porque cada uma acompanha a perna quando ela abre de lado.
+- **Braço**: os discos de chapa em volta dos atuadores do braço passaram de 65 para 61 mm, e a casca do braço, de 67 para 64 mm de largura. Abaixo do atuador de giro o braço ganhou uma gola branca, que gira junto com o cotovelo: na frente ela para 36 mm acima do eixo do cotovelo, e atrás desce em volta da junta, como uma cotoveleira. O branco agora vai do ombro ao cotovelo, com uma emenda de 1 mm onde o braço gira. A calota do ombro ficou mais redonda vista de frente.
+- **Cotovelo centrado**: o atuador do cotovelo foi 6 mm para dentro, para o conjunto (atuador, chapa do garfo e chapa do antebraço) ficar embaixo do braço e não sobrar para fora. Uma tampa preta abaulada fecha o lado de fora. O plugue dele passou a apontar para cima, dentro da gola.
+- **Antebraço**: a chapa de fora ficou 17 mm mais curta. A casca começa logo abaixo do cotovelo, na largura da junta, e afina até o punho. Na frente ela tem um entalhe e um rasgo, por onde passam o fundo do braço e a chapa do garfo quando o cotovelo dobra.
+- **Repouso do braço**: 6° aberto, com o cotovelo dobrado 12°, como na referência (eram 3° e o cotovelo reto). Com o cotovelo mais para dentro, o braço pendurado reto entra na pelve; o limite de baixo do ombro lateral passou de 0° para 2°. A 2° a folga é de 2,8 mm; no repouso, de 13 mm.
+- **Tornozelo refeito, com biela**: o atuador que inclina o pé para o lado saiu de cima do pé e foi para a panturrilha, deitado, com o eixo a 166 mm do chão e a saída para trás. No tornozelo ficou só um pino, a 103 mm do chão, 43 mm acima do eixo da frente (antes o eixo lateral ficava 20 mm abaixo), e o pé inclina em volta dele. Uma manivela presa ao flange do atuador e uma biela de 63 mm, com um terminal rotular em cada ponta, levam o movimento até lá. Manivela, biela e pino formam um paralelogramo com braço de 20 mm, então o pé inclina o mesmo ângulo que o atuador gira. A biela fica à mostra atrás da canela, do lado de fora, como um tendão. A ordem das duas juntas inverteu: primeiro a lateral, depois a da frente. O atuador da frente fica preso a um berço preto com duas orelhas, uma na frente e outra atrás dele, que sobem até o pino; o flange dele gira o pé por uma chapa do lado de fora. Sem nada na frente do pé, o sapato pôde ficar baixo.
+- **Peças a mais por tornozelo**: uma biela (haste roscada M5 com dois terminais rotulares M5), um pino de 8 mm e dois rolamentos. No modelo os terminais têm cabeça de 18 mm e rótula de 8 mm de largura, que são as medidas usuais do tamanho 5; eu não conferi em catálogo, e isso tem de ser medido na peça. Essas peças não entraram na conta de massa.
+- **O que falta conferir no tornozelo**: a resistência do berço, da haste da canela e da manivela, que levam o peso da perna inteira; e a folga das rótulas, que vira jogo no pé (0,1 mm em cada rótula dá perto de 0,6°). A manivela fica no mesmo plano da chapa que segura o atuador, que por isso é aberta de um lado: dos 6 parafusos da carcaça ficam 4. Na panturrilha a estrutura do esqueleto é só essa chapa de 8 mm, atrás do atuador, que é fraca para o torque do joelho; ali a casca da canela vai ter de trabalhar como estrutura, e isso ainda não foi desenhado nem calculado.
+- **Canela afinando até o tornozelo**: a casca vai do joelho ao tornozelo numa peça só. Mede 72 mm de largura no alto, 70 mm na panturrilha, onde fica o atuador deitado, e 40 mm no tornozelo; na referência ela afina até cerca de 45 mm. Vista de frente, ela afina em linha quase reta, da panturrilha ao pino. Vista de lado, tem 80 mm na panturrilha e 39 mm no tornozelo, e afina depressa, em 30 mm de altura, porque ali a haste da canela passa entre as duas orelhas do berço. Atrás, do lado de fora, a casca tem um rasgo por onde sai a biela. O que continua largo é o bloco preto logo abaixo: o atuador da frente do tornozelo, o berço e a chapa do pé somam 68 mm de largura, e a referência não tem nada assim.
+- **O que o tornozelo novo custa**: com o pino a 103 mm do chão, inclinar o pé também leva a sola para o lado (35 mm a 20°). Com a perna na vertical e o outro pé no chão, a borda de dentro só sobe 12° antes de um sapato encostar no outro; com a perna aberta o mesmo ângulo, ou com as duas pernas inclinadas e os pés planos, vai aos 20°. A força de lado no chão também passa a pesar nesse atuador: com 15% do peso de lado (estimativa minha), o pedido sobe de 7,5 para 9,9 N·m, e a folga cai de 1,9x para 1,4x (seção 6.2). A biela leva 494 N nesse caso e 700 N com o atuador no pico.
+- **Sapato**: virou um tamanco baixo em duas partes, como na referência. O contorno do pé deixou de ser um retângulo de cantos redondos: são três círculos (calcanhar, planta e bico) ligados por retas, com o bico mais estreito que a planta (72 mm contra 85) e redondo. A chapa do pé segue o mesmo contorno. A sola tem 14 mm e o cabedal é uma cúpula que vai a 41 mm do chão no peito do pé (o tamanco anterior tinha 77 mm, e o sapato inteiriço, 75). Ele é aberto em cima, em volta do atuador da frente do tornozelo, que fica parado quando o pé sobe e desce. Com o bico mais estreito, o giro da perna para dentro com os pés lado a lado passou de 14° para 24° com os sapatos (de 20° para 29° no esqueleto).
+- **O que não deu para fazer**: esconder a emenda da coxa e cobrir o atuador da frente do quadril com a casca da coxa. Uma casca que gira com a coxa teria de ser redonda, com 104 mm de diâmetro, para não bater no que fica dentro (a coxa tem 80 mm). E por cima do atuador do quadril só sobram 2,5 mm até a pelve. A emenda da coxa ficou só mais fina, com 1 mm.
+- **RobStride 05 no braço**: avaliado e não adotado. O manual do fabricante dá 46 mm de diâmetro por 44 de comprimento, 191 g, 1,2 N·m contínuos parado e 5,5 de pico. Ele só cabe no giro do braço e no cotovelo, e deixaria o cotovelo com folga de 1,1x para segurar 300 g (hoje 3,2x). O braço continua com o RobStride 00 (seção 5.4).
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -163,15 +184,15 @@ O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na o
 | Medida | Valor |
 |---|---|
 | Altura | 900 mm |
-| Largura, braços em repouso (3° abertos) | 361 mm, nas mãos |
+| Largura, braços em repouso (6° abertos) | 366 mm |
 | Largura da pelve | 192 mm |
 | Vão entre os pés | 28 mm |
-| Profundidade | 172 mm, de 62 mm atrás do eixo do tornozelo a 110 mm na frente |
+| Profundidade | 201 mm, de 91 mm atrás do eixo do tornozelo (mini PC) a 110 mm na frente |
 | Interferência entre atuadores, bateria e computador | Nenhuma, na pose em pé |
-| Colisão com as pernas dobradas | Nenhuma, em 17 poses nos limites de movimento; o giro para dentro com os pés lado a lado para em 18° |
-| Centro de massa, em pé | 482 mm de altura; 2 mm à frente do eixo do tornozelo |
+| Colisão com as pernas dobradas | Nenhuma, em 18 poses nos limites de movimento; o giro para dentro com os pés lado a lado para em 29° |
+| Centro de massa, em pé | 493 mm de altura; 3 mm atrás do eixo do tornozelo |
 | Braços em repouso | Nenhuma colisão com o tronco, a pelve e as pernas |
-| Espaço para os plugues dos 14 RobStride 00 | Livre, em pé e nas 17 poses das pernas |
+| Espaço para os plugues dos 14 RobStride 00 | Livre, em pé e nas 18 poses das pernas |
 
 #### Quadril
 
@@ -197,24 +218,24 @@ A alternativa sem o limite da coxa na horizontal é a ordem frente, lado e giro.
 
 ![Passo largo e agachamento](imagens/pernas-dobradas.png)
 
-O modelo dobra as juntas das duas pernas e procura peças ocupando o mesmo espaço. São 17 poses nos limites da tabela da seção 4, sozinhos e combinados, mais uma varredura de cada junta de 5 em 5° ([`cad/varrer_juntas.py`](../cad/varrer_juntas.py)). Com a outra perna fora do caminho, nenhuma junta sozinha colide dentro dos limites; a primeira colisão aparece de 5° a 15° depois deles. As exceções são os encontros de uma perna com a outra, descritos abaixo.
+O modelo dobra as juntas das duas pernas e procura peças ocupando o mesmo espaço. São 18 poses nos limites da tabela da seção 4, sozinhos e combinados, mais uma varredura de cada junta de 5 em 5° ([`cad/varrer_juntas.py`](../cad/varrer_juntas.py)). Com a outra perna fora do caminho, nenhuma junta sozinha colide dentro dos limites; a primeira colisão aparece de 5° a 15° depois deles. As exceções são os encontros de uma perna com a outra, descritos abaixo.
 
 O que o teste não cobre, ou mostrou como limite:
 
-- **Uma perna contra a outra**: as pernas ficam a 100 mm uma da outra e os pés a 28 mm, então os encontros são mais fáceis que na versão 0.8. Com a outra perna parada em pé, uma perna só fecha 2° antes de encostar nela. Os 20° da tabela valem quando as duas vão para o mesmo lado, como ao pôr o peso todo numa perna. Com os dois pés no chão lado a lado, o pé gira 18° para dentro antes de a ponta encostar no outro pé; os 30° da tabela valem com a perna aberta 10° ou com o pé no ar. Com a coxa a 50°, o joelho a 120° e o giro de 30° para fora, o pé bate no joelho da outra perna. Na varredura, 4 de 108 combinações de quadril e joelho colidem, todas com um pé cruzando para o lado da outra perna. O software tem de evitar esses encontros.
+- **Uma perna contra a outra**: as pernas ficam a 100 mm uma da outra e os pés a 28 mm, então os encontros são mais fáceis que na versão 0.8. Com a outra perna parada em pé, uma perna só fecha 2° antes de encostar nela. Os 20° da tabela valem quando as duas vão para o mesmo lado, como ao pôr o peso todo numa perna. Com os dois pés no chão lado a lado, o pé gira 29° para dentro antes de a ponta encostar no outro pé (24° com os sapatos); os 30° da tabela valem com a perna aberta 10° ou com o pé no ar. Com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem; os 20° da tabela valem com a perna aberta. Com a coxa a 50°, o joelho a 120° e o giro de 30° para fora, o pé bate no joelho da outra perna. Na varredura, 3 de 108 combinações de quadril e joelho e 2 de 90 de joelho e tornozelo colidem, todas com um pé cruzando para o lado da outra perna. O software tem de evitar esses encontros.
 - **Braços**: ficam fora do teste das pernas. Em repouso, eles estão no caminho da perna aberta e do joelho levantado.
 - **Cabos e carenagem**: ainda não existem no modelo.
 
 #### O que mais o layout mostrou
 
-- **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (248 mm). Pendurado reto, o braço não encosta em nada, mas o cotovelo passa a 0,5 mm da casca da pelve. O modelo usa 3° de abertura como repouso, como na imagem de referência; ali a menor folga do braço é de 5 mm, e as mãos ficam a 361 mm uma da outra, por fora.
+- **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (248 mm). Pendurado reto, o cotovelo entra na casca da pelve. O braço fica livre a partir de 2° de abertura, com 2,8 mm de folga, e esse passou a ser o limite de baixo do ombro lateral. O modelo usa como repouso 6° de abertura e o cotovelo dobrado 12°, como na imagem de referência; ali a menor folga do braço para a pelve é de 13 mm, e as mãos ficam a 346 mm uma da outra, por fora.
 - **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica dentro da cabeça. Parada, a cabeça fica a 19 mm do peito; o movimento dela (±70° de giro, ±30° de inclinação) ainda não foi conferido no modelo.
 - **Mão**: o servo fica dentro da palma, com o eixo na linha dos nós dos dedos. O mecanismo que leva o movimento aos quatro dedos ainda não foi desenhado.
 - **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. A peça que segura os dois tem de caber nesse espaço e ainda não foi desenhada.
-- **Centro de massa**: cai 2 mm à frente do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 52 mm, e até a ponta do pé, de 108 mm.
-- **Tornozelo**: os dois atuadores só cabem com um deles deitado sobre o peito do pé, com o eixo 20 mm abaixo do outro. Para o pé subir 45°, a chapa da canela é estreita e recuada perto do tornozelo, e a carenagem da canela respeita esse recorte. O suporte entre os dois atuadores para 30 mm acima do chão, para não encostar no pé inclinado.
-- **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo da frente, para cima, para dentro da canela; no tornozelo lateral, para o lado de fora do pé; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para trás.
-- **Mini PC**: os modelos de 115 mm não cabem abaixo dos atuadores dos ombros; o limite é 90 × 90 × 40 mm.
+- **Centro de massa**: cai 3 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 47 mm, e até a ponta do pé, de 113 mm.
+- **Tornozelo**: o pé inclina para o lado em volta de um pino a 103 mm do chão. O atuador da frente fica logo abaixo, com o eixo a 60 mm; entre ele e o olhal do pino sobram 3,5 mm. O atuador lateral fica deitado na panturrilha, com o eixo a 166 mm, e move o pé por uma manivela e uma biela. Como o pino fica acima do chão, a sola anda para o lado quando o pé inclina: com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem (20° com a perna aberta o mesmo ângulo). Sozinha, a junta lateral fica livre de -25° a +25°; a 30° a manivela encosta na chapa da canela.
+- **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo lateral, para cima, dentro da canela; no tornozelo da frente, para baixo, dentro do sapato; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para cima, dentro da gola do braço.
+- **Bateria e mini PC**: a bateria fica de comprido na cintura (71 mm de largura, 106 mm da frente para trás). O mini PC fica nas costas do peito, de pé, 2 mm atrás da bateria e 6 mm atrás dos plugues dos atuadores dos ombros; o limite continua sendo 90 × 90 × 40 mm.
 
 ## 4. Juntas
 
@@ -224,11 +245,11 @@ O que o teste não cobre, ou mostrou como limite:
 | Quadril, frente | 2 | RobStride 06 | 100° para a frente, 30° para trás |
 | Quadril, giro (atuador dentro da coxa) | 2 | RobStride 00 | ±30° |
 | Joelho | 2 | RobStride 06 | 0 a 120° |
-| Tornozelo, frente | 2 | RobStride 00 | 45° para cima, 35° para baixo |
-| Tornozelo, lado | 2 | RobStride 00 | ±20°; eixo 20 mm abaixo do eixo da frente |
+| Tornozelo, lado (atuador na panturrilha, com biela) | 2 | RobStride 00 | ±20°; pino a 103 mm do chão, 43 mm acima do eixo da frente. Com a perna na vertical, 12° com a borda de dentro para cima |
+| Tornozelo, frente (atuador no berço do tornozelo) | 2 | RobStride 00 | 45° para cima, 35° para baixo |
 | Ombro, frente | 2 | RobStride 00 | 180° para a frente, 60° para trás |
-| Ombro, lado | 2 | RobStride 00 | 0 a 110°; repouso a 3° |
-| Braço, giro | 2 | RobStride 00 | ±90°; os 90° para fora pedem o braço pelo menos 5° aberto |
+| Ombro, lado | 2 | RobStride 00 | 2 a 110°; repouso a 6° |
+| Braço, giro | 2 | RobStride 00 | ±90°; girado, o braço precisa estar pelo menos 6° aberto |
 | Cotovelo | 2 | RobStride 00 | 0 a 120° |
 | Punho, giro | 2 | servo | ±90° |
 | Mão | 2 | servo | os quatro dedos fecham juntos contra o polegar fixo; abertura a definir no desenho do mecanismo |
@@ -298,22 +319,22 @@ A prévia da carenagem (seção 9.1) mostrou que os braços eram a parte mais di
 | Torque nominal e de pico | 6 e 17 N·m | 5 e 14 N·m | 1,6 a 1,8 e 5,5 N·m |
 | Preço | US$ 145 | US$ 125 | US$ 110 a 155 |
 
-O RobStride 05 não serve no ombro (1,6 N·m contínuos para 2,9 exigidos). No giro do braço e no cotovelo ele caberia, com folga de 1,5x no contínuo, e afinaria o braço de 67 para cerca de 55 mm. Fiquei com o RobStride 00 nas quatro juntas pela folga maior e por ser uma peça só para comprar, desenhar e ter de reserva.
+O RobStride 05 não serve no ombro (1,6 N·m contínuos girando e 1,2 parado, para 2,9 exigidos). No giro do braço e no cotovelo ele caberia: mede 46 mm de diâmetro por 44 de comprimento (o RobStride 00 mede 57 por 51), e afinaria o braço de 64 para cerca de 53 mm, que é uma estimativa, porque não foi modelado. Mas o manual dá só 1,2 N·m contínuos com o eixo parado, e segurar 300 g com o antebraço na horizontal pede 1,1 (folga de 1,1x; com o RobStride 00 é 3,2x). Fiquei com o RobStride 00 nas quatro juntas pela folga e por ser uma peça só para comprar, desenhar e ter de reserva.
 
 O que essa troca custa:
 
 - **Menos folga no ombro**: segurar 300 g com o braço esticado na horizontal pede 2,9 N·m, e o RobStride 00 aguenta 3,6 N·m parado (1,3x). Com o RobStride 02 a folga era maior, mas não tenho o número parado dele.
 - **Plugue de lado**: o cabo sai pela lateral do atuador, e cada um dos oito atuadores dos braços precisa de 12 mm livres num ponto da volta (seção 3.1).
 
-Nos tornozelos o motivo é o mesmo. Com o RobStride 02 deitado sobre o pé, o sapato precisava de 105 mm de altura, e a junta do tornozelo (78,5 mm) era mais larga que a canela (72 mm). Com o RobStride 00, e com o atuador deitado 20 mm mais baixo, o sapato fica com 75 mm e a junta com 57 mm. O plugue do atuador deitado sai pelo lado de fora do pé; apontando para cima, como até a versão 0.12, o sapato precisava de 82 mm.
+Nos tornozelos o motivo é o mesmo. Com o RobStride 02 deitado sobre o pé, o sapato precisava de 105 mm de altura, e a junta do tornozelo (78,5 mm) era mais larga que a canela (72 mm). Com o RobStride 00 o sapato caiu para 77 mm e a junta para 57 mm. Na versão 0.15 o atuador deitado saiu do pé e foi para a panturrilha, e o sapato ficou com 41 mm.
 
 O que essa troca custa nos tornozelos:
 
 - **Ponta do pé**: pôr o peso todo na ponta de um pé pede 16,9 N·m, e o RobStride 00 dá 14 de pico (0,8x). Com o RobStride 02 isso já estava no limite (1,0x). O centro de apoio alcança até 90 mm à frente do tornozelo, num pé que vai até 110 mm.
 - **Menos reserva para se equilibrar pelo tornozelo**: cerca de 18% a menos de torque para corrigir um empurrão sem dar um passo. Em pé e andando a folga continua em 2,1x ou mais.
-- **Eixos desencontrados**: o eixo lateral fica 20 mm abaixo do eixo da frente. Não atrapalha o movimento, mas entra na cinemática.
+- **Eixos desencontrados**: desde a versão 0.15 o eixo lateral fica 43 mm acima do eixo da frente. Entra na cinemática, limita a inclinação do pé para dentro com os pés juntos e põe a força de lado do chão no atuador lateral (seções 3.1 e 6.2).
 
-O RobStride 05 não serve aqui: o tornozelo lateral pede 7,5 N·m de pico e ele dá 5,5.
+O RobStride 05 não serve aqui: o tornozelo lateral pede de 7,5 a 9,9 N·m de pico e ele dá 5,5.
 
 O giro do quadril foi o último a trocar. Com o RobStride 02 dentro dela, a coxa tinha 103 mm de largura em cima; com o RobStride 00 ela fica com 82 mm do quadril ao joelho, e o RobStride 02 deixa de existir no robô. O torque em torno desse eixo é limitado pelo atrito do pé no chão: com o peso todo num pé e atrito de 0,8, o pé escorrega girando com 6,6 N·m, e o RobStride 00 dá 14 de pico (2,1x; o RobStride 02 dava 2,6x).
 
@@ -361,6 +382,7 @@ Os atuadores somam 8,4 kg, 54% do robô.
 | Tornozelo, frente | 00 | andando (40% do limite do pé) | pico | 6,7 | 14 | 2,1x |
 | Tornozelo, frente | 00 | peso todo na ponta de um pé | pico | 16,9 | 14 | 0,8x |
 | Tornozelo, lado | 00 | peso todo na borda de fora de um pé | pico | 7,5 | 14 | 1,9x |
+| Tornozelo, lado | 00 | o mesmo, com força de lado de 15% do peso | pico | 9,9 | 14 | 1,4x |
 | Ombro | 00 | segurando 300 g com o braço na horizontal | contínuo | 2,9 | 3,6 | 1,3x |
 | Ombro | 00 | levantando 300 g com o braço esticado | pico | 5,8 | 14 | 2,4x |
 | Cotovelo | 00 | segurando 300 g com o antebraço na horizontal | contínuo | 1,1 | 3,6 | 3,2x |
@@ -369,8 +391,9 @@ Os atuadores somam 8,4 kg, 54% do robô.
 
 - **Caminhada e agachamento**: todas as posturas calculadas ficam dentro do pico, inclusive apoio numa perna com o joelho a 60°.
 - **Ponta do pé**: o tornozelo não segura o peso todo na ponta de um pé só (0,8x). O robô não fica na ponta do pé numa perna; com as duas pernas, fica.
+- **Biela do tornozelo**: com braço de 20 mm, ela leva 494 N no pior caso da tabela e 700 N com o atuador no pico. Terminais rotulares M5 costumam aguentar alguns kN, mas eu não conferi o catálogo de nenhum modelo; falta isso e a conta da manivela e da orelha impressas onde ela se prende.
 - **Carga na garra com o braço esticado**: segurar 300 g com o braço na horizontal usa 2,9 dos 3,6 N·m que o ombro aguenta parado, e esse número do manual é com dissipador de alumínio. Preso em plástico, o ombro pode não segurar essa pose por tempo indeterminado; a bancada dá o tempo real. Com o cotovelo dobrado a carga no ombro cai para menos da metade.
-- **Em pé parado**: o centro de massa cai 2 mm à frente do tornozelo, e nessa posição o tornozelo faz perto de 0,2 N·m. Os 2,3 N·m da tabela são com o corpo inclinado 3 cm para a frente.
+- **Em pé parado**: o centro de massa cai 3 mm atrás do tornozelo, e nessa posição o tornozelo faz perto de 0,2 N·m. Os 2,3 N·m da tabela são com o corpo inclinado 3 cm para a frente.
 
 ## 7. Eletrônica
 
@@ -462,11 +485,11 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 
 ![Referência ao lado da prévia](imagens/previa-comparacao.png)
 
-À esquerda está a arte conceitual; à direita, as cascas modeladas por cima do esqueleto real (`cad/previa.py`). Com as cascas o robô mede 900 mm de altura, 320 mm de largura nos ombros, 369 mm nos cotovelos (braços em repouso, 3° abertos) e 192 mm de profundidade.
+À esquerda está a arte conceitual; à direita, as cascas modeladas por cima do esqueleto real (`cad/previa.py`). Com as cascas o robô mede 900 mm de altura, 320 mm de largura nos ombros, 370 mm nos cotovelos (braços em repouso, 6° abertos) e 208 mm de profundidade.
 
 ![Antes e depois](imagens/previa-antes-depois.png)
 
-Na versão 0.9 as pernas passaram de 140 para 100 mm uma da outra e o braço em repouso, de 8° para 3°. Na versão 0.10 mudaram a cabeça, as mãos e o alto do peito. Na versão 0.11 os ombros desceram 20 mm para o pescoço aparecer, na 0.12 as cascas ganharam superfície lisa e na 0.13 foram refeitas com formas arredondadas. Na 0.14 o cotovelo passou a dobrar 120°, o pescoço voltou a aparecer e os riscos escuros das cascas foram corrigidos; a imagem acima compara essas duas.
+Na versão 0.9 as pernas passaram de 140 para 100 mm uma da outra e o braço em repouso, de 8° para 3°. Na versão 0.10 mudaram a cabeça, as mãos e o alto do peito. Na versão 0.11 os ombros desceram 20 mm para o pescoço aparecer, na 0.12 as cascas ganharam superfície lisa e na 0.13 foram refeitas com formas arredondadas. Na 0.14 o cotovelo passou a dobrar 120°, o pescoço voltou a aparecer e os riscos escuros das cascas foram corrigidos. Na 0.15 a cintura afinou, o mini PC foi para as costas, o joelho e a frente do quadril ganharam luvas brancas, o braço ficou branco do ombro ao cotovelo e passou a descansar com o cotovelo dobrado, o atuador lateral do tornozelo foi para a panturrilha e passou a mover o pé por uma biela, a canela passou a afinar até o tornozelo e o sapato virou um tamanco baixo, de bico redondo; a imagem acima compara essas duas.
 
 ![Frente, lado e costas](imagens/previa-vistas.png)
 
@@ -484,26 +507,27 @@ O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
 | Altura dos ombros | cerca de 712 mm | 715 mm | |
 | Mãos | cinco dedos | quatro dedos unidos e polegar fixo | Um servo por mão |
 | Largura do peito | cerca de 160 mm | 174 mm | Os atuadores da frente dos ombros ficam dentro do peito |
-| Cintura | bem fina | 125 mm de largura, 144 mm de profundidade | Bateria e mini PC; oval, ela precisa de mais profundidade para cobrir os cantos da bateria |
+| Cintura | bem fina | 90 mm de largura, 124 mm de profundidade | Bateria de comprido: fina de frente, funda de lado |
+| Costas | não aparecem na imagem | casca abaulada, 24 mm para trás do peito | Mini PC |
 | Largura da pelve | cerca de 180 mm | 190 mm | Dois atuadores de 88 mm lado a lado, a 16 mm um do outro |
 | Largura da coxa | cerca de 87 mm | 80 mm | |
 | Vão entre as coxas | pequeno | 34 mm | Os eixos das pernas ficam a 100 mm um do outro |
-| Largura da canela | cerca de 71 mm | 72 mm | |
-| Braço | fino, cerca de 60 mm | 67 mm de largura, 84 mm de profundidade (72 e 89 no ombro) | Atuador de giro de 57 mm dentro do braço, com uma chapa e o plugue por trás |
-| Largura nos cotovelos | pouco mais que os ombros | 369 mm | Braço 3° aberto, com a tampa do cotovelo por fora |
-| Altura do sapato | baixo | 75 mm no bico | Atuador de 57 mm deitado sobre o pé |
-| Junta do tornozelo | menor que a canela | 57 mm, numa canela de 72 mm | |
+| Largura da canela | cerca de 71 mm, afinando até cerca de 45 mm no tornozelo | 72 mm no alto, 70 mm na panturrilha, 40 mm no tornozelo | O atuador lateral do tornozelo, de 57 mm, fica deitado na panturrilha |
+| Braço | fino, cerca de 60 mm | 64 mm de largura, 83 mm de profundidade (68 e 87 no ombro) | Atuador de giro de 57 mm dentro do braço, com uma chapa e o plugue por trás |
+| Largura nos cotovelos | pouco mais que os ombros | 370 mm | Braço 6° aberto, com a tampa do cotovelo por fora |
+| Altura do sapato | baixo | 41 mm no cabedal, 14 mm na sola | Sem atuador na frente do pé |
+| Junta do tornozelo | menor que a canela | bloco preto de 68 mm de largura, abaixo de uma canela que chega ali com 40 mm | Atuador da frente (57 mm de diâmetro, 51 mm de comprimento) atravessado, mais o berço e a chapa do pé |
 
-As juntas pretas do quadril e do joelho têm de 88 a 96 mm de diâmetro em membros de 200 mm de comprimento. Por isso cada trecho branco das pernas fica curto e largo, e o robô parece mais robusto que o da imagem da cintura para baixo. Com as pernas a 100 mm, a pelve ficou a 10 mm da medida da referência e os braços caem junto ao corpo. As formas ficaram arredondadas, mas as proporções são as mesmas da versão 0.12: o que mais se afasta da imagem são as juntas grandes das pernas, a cintura larga, os trechos curtos e grossos das pernas e a altura do sapato.
+As juntas pretas do quadril e do joelho têm de 88 a 96 mm de diâmetro em membros de 200 mm de comprimento. Por isso cada trecho branco das pernas fica curto e largo, e o robô parece mais robusto que o da imagem da cintura para baixo. Com as pernas a 100 mm, a pelve ficou a 10 mm da medida da referência e os braços caem junto ao corpo. As formas ficaram arredondadas, mas as proporções são as mesmas da versão 0.12: o que mais se afasta da imagem são as juntas grandes das pernas, os trechos curtos e grossos das pernas, o bloco preto do tornozelo e a saliência do mini PC nas costas. As luvas brancas do joelho e do quadril disfarçam o tamanho das juntas, mas não o mudam; na referência as juntas são pretas e pequenas.
 
 O que a prévia não é:
 
 - As cascas são volumes fechados. Ainda não têm espessura, encaixes, divisão para impressão nem passagem de cabo.
-- Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 55 de 57 poses ficam livres. As que não ficam: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 14°; no esqueleto, 18°); e o braço girado 90° para fora quando está só 3° aberto, porque o plugue do cotovelo encosta na pelve (livre a partir de 5° de abertura).
+- Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 56 de 58 poses ficam livres. As que não ficam: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 24°; no esqueleto, 29°); e o braço pendurado reto, a 0°, porque o cotovelo entra na pelve (livre a partir de 2° de abertura, que é o limite da junta). Fora dessa lista, com o braço girado para dentro e o cotovelo dobrado, o antebraço entra no tronco e a mão na coxa, e com o braço girado 45° ele precisa estar 6° aberto para o cotovelo passar pela pelve; evitar essas poses fica para o software.
 - Esse teste só enxerga superfícies que se cruzam. Ele não mede folga, e a cabeça e as mãos não se movem nele.
-- O tronco estrutural do esqueleto ainda é uma caixa de 174 mm de largura de cima a baixo. Para a cintura da prévia existir, ele precisa ser redesenhado mais estreito na altura da bateria.
+- O tronco estrutural do esqueleto já é estreito na altura da bateria (80 mm), mas continua sendo um volume simples, sem paredes nem fixações.
 - A pose andando só gira as juntas; os pés não foram ajustados ao chão.
-- Os plugues do tornozelo, do cotovelo e de baixo do ombro ficam à mostra, como blocos pretos pequenos. Os outros ficam dentro das cascas.
+- Os plugues do tornozelo, do cotovelo e de baixo do ombro ficam à mostra, como blocos pretos pequenos. Os outros ficam dentro das cascas. O berço do tornozelo e a biela também ficam à mostra: o berço é uma peça preta em volta do atuador da frente, e a biela é uma haste atrás da canela, do lado de fora. A referência não tem nada parecido ali.
 
 ## 10. Conserto por impressão
 
@@ -520,7 +544,7 @@ Como o projeto garante isso:
 - **O plástico quebra antes do metal**: os suportes entre o atuador e a estrutura são dimensionados para ceder perto de 1,5 vez o torque de pico do atuador. Numa queda, quebra uma peça de poucos reais em vez de um atuador de cerca de R$ 2 mil. O valor exato é ajustado em teste.
 - **Proteção contra queda**: protetores de TPU nos joelhos, cotovelos, quadril e cabeça, e limite de torque por software.
 - **Arquivos prontos**: cada peça terá no repositório o modelo, o arquivo para impressão e uma ficha com material, orientação, preenchimento e tempo.
-- **Jogo de reposição**: as peças mais expostas (suportes do tornozelo e do joelho, dedos da garra) são impressas em dobro desde o início.
+- **Jogo de reposição**: as peças mais expostas (berço do tornozelo, suporte do joelho, dedos da garra) são impressas em dobro desde o início.
 
 ## 11. Riscos
 
@@ -562,8 +586,11 @@ Como o projeto garante isso:
 - Mecanismo da mão: como um servo move os quatro dedos, quanto ela abre e se segura os 300 g da carga útil.
 - Movimento da cabeça (giro e inclinação): conferir no modelo se ela encosta no peito.
 - Peça da pelve entre os dois atuadores laterais do quadril, que ficam a 16 mm um do outro: desenhar e conferir a resistência.
-- RobStride 05 no giro do braço e no cotovelo, se quiser o braço ainda mais fino (seção 5.4).
-- Cintura mais fina (hoje 125 × 144 mm). Há duas saídas, nenhuma adotada: (a) bateria 10S1P sob encomenda, de 10 células e 5 Ah, em pé no centro do tronco, com o mini PC nas costas do peito: cintura perto de 80 × 90 mm, robô uns 0,35 kg mais leve e autonomia andando de 58 para cerca de 48 min; (b) bateria atual girada de lado e mini PC para fora das costas uns 25 mm: cintura perto de 85 mm de largura e 120 mm de profundidade. São contas de layout, ainda não modeladas.
+- RobStride 05 no giro do braço e no cotovelo, se quiser o braço ainda mais fino, ao custo da folga do cotovelo (seção 5.4). Avaliado na versão 0.15 e deixado de fora.
+- Tornozelo com biela (feito na versão 0.15): conferir a resistência do berço, da haste da canela e da manivela; desenhar a canela para a casca trabalhar como estrutura na panturrilha; escolher os terminais rotulares e os rolamentos, medir a folga deles e pôr essas peças na conta de massa; e decidir se uma biela só basta ou se vale pôr uma de cada lado, para tirar o jogo.
+- Cintura ainda mais fina de lado (hoje 90 × 124 mm): com bateria 10S1P sob encomenda, de 10 células e 5 Ah, em pé no centro do tronco, ela chegaria perto de 80 × 90 mm, com o robô uns 0,35 kg mais leve e a autonomia andando de 58 para cerca de 48 min. É conta de layout, ainda não modelada.
+- Mini PC nas costas: conferir a ventilação dentro da casca, o caminho dos cabos até a bateria e se a cabeça inclinada para trás encosta nele.
+- Luvas brancas das juntas: têm 3,7 mm de espessura e ficam a 1,2 mm das cascas da coxa e da canela. Conferir a folga com as peças impressas.
 - Cascas esculpidas como malha por cima do esqueleto, para chegar às curvas da imagem de referência. As cascas de hoje são geradas por código, com seções ovais: ficaram arredondadas, mas não têm as curvas livres da imagem.
 - Preços em reais das peças nacionais, que não consegui conferir nas lojas.
 
@@ -572,7 +599,7 @@ Como o projeto garante isso:
 - RobStride 06: https://www.seeedstudio.com/Robostride-06-Actuator-p-6668.html
 - RobStride 02: https://www.seeedstudio.com/Robostride-02-Actuator-p-6665.html
 - RobStride 00: https://www.seeedstudio.com/Robostride-00-Actuator-p-6664.html e https://openelab.io/products/robstride00-qdd-14n-m-integrated-joint-motor-module
-- RobStride 05: https://aifitlab.com/collections/robstride-motor/products/robstride-05-motor e https://openelab.io/blogs/learn/what-is-robstride05-lightweight-qdd-motor-wrists-grippers
+- RobStride 05: manual do fabricante (`RS05User Manual260713.pdf`, em https://github.com/RobStride/Product_Information, pasta `Product Literature/CAN2.0/RS05`), https://aifitlab.com/collections/robstride-motor/products/robstride-05-motor e https://openelab.io/blogs/learn/what-is-robstride05-lightweight-qdd-motor-wrists-grippers
 - RobStride 03: https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html
 - Dados elétricos e velocidade dos atuadores: https://openelab.io/products/robstride06-qdd-joint-motor-module e https://openelab.io/products/robstride02-qdd-17n-m-joint-motor-module-dual-encoders
 - Manuais e modelos 3D oficiais: https://github.com/RobStride/Product_Information (usados: manuais do RS06, do RS00 e do RS02, versão 260713, seções 1.1, 1.3, 1.4, 2 e 4; modelo 3D RS00-20261117.stp)

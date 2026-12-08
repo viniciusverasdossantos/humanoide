@@ -16,11 +16,12 @@ from dataclasses import replace
 
 from build123d import (Axis, Box, Circle, Cylinder, Edge, Ellipse, Line, Plane, Polygon, Pos,
                        Rectangle, Rot, Sphere, Spline, Vector, extrude, fillet, loft, make_face,
-                       revolve, scale)
+                       revolve, scale, make_hull)
 
 from . import parametros as P
-from .atuadores import RS00
-from .esqueleto import Peca, centro_da_cabeca, espelhar, montar, ovo
+from .atuadores import RS00, RS06
+from .esqueleto import (DESVIO_COTOVELO, Peca, centro_da_cabeca, circulos_pe, contorno_pe,
+                        espelhar, meia_largura_pe, montar, ovo)
 
 # peças do esqueleto que a carenagem substitui ou escurece
 SUBSTITUIDAS = ("Tronco", "Pelve", "Cabeça", "Visor")
@@ -172,22 +173,24 @@ Z_ALTO_PEITO = 752.0
 
 
 def perfil_cintura():
-    """Faixa preta em volta da bateria (106 mm de largura) e do mini PC. A
-    seção é oval até onde os cantos da bateria deixam."""
-    return [(584, -69.5, 74.5, -62.5, 62.5, 3.6), (652, -69.5, 74.5, -62.5, 62.5, 3.6)]
+    """Faixa preta em volta da bateria, que fica de comprido (71 mm de
+    largura, 106 da frente para trás). A seção é oval até onde os cantos da
+    bateria deixam."""
+    return [(584, -54, 70, -45, 45, 4.0), (652, -54, 70, -45, 45, 4.0)]
 
 
 def perfil_peito():
     """Largo na altura dos ombros (os atuadores dos ombros ficam dentro),
-    afinando para a cintura. Em cima ele fecha em cúpula, descendo do pescoço
-    para os ombros."""
+    afinando em V para a cintura. Em cima ele fecha em cúpula, descendo do
+    pescoço para os ombros."""
     base = [(z, xt - 1.5, xf + 1.5, y0 - 1.5, y1 + 1.5, n)
             for z, xt, xf, y0, y1, n in perfil_cintura()]
     base[0] = (Z_PEITO - R_PEITO,) + base[0][1:]
     return Perfil(base + [
-        (670, -72, 77.5, -69.5, 69.5, 3.4),
-        (690, -72.5, 79, -80.5, 80.5, 3.0),
-        (706, -71, 79, -86, 86, 2.9),
+        (670, -62, 75, -64, 64, 3.6),
+        (684, -67, 77.5, -81, 81, 3.1),      # daqui para cima, os atuadores da frente dos ombros
+        (690, -68, 78, -81.5, 81.5, 3.0),
+        (706, -70, 79, -86, 86, 2.9),
         (Z_PEITO, -67, 75, -87, 87, 2.8),
         (Z_ALTO_PEITO, -65, 73, -87, 87, 2.8),
     ], fecho=(0, Z_ALTO_PEITO - Z_PEITO), p=4.0)
@@ -203,14 +206,24 @@ def peito():
 
 
 def cintura():
-    """Sobe por dentro do peito, 2 mm menor que ele, para aparecer preta
-    acima do arco da borda do peito."""
+    """Sobe um pouco por dentro do peito, para aparecer preta abaixo do arco
+    da borda dele."""
     chaves = perfil_cintura()
-    casca = perfil_peito()
-    for z in (658, 664, 670, 676, 682, 688, 694):
-        cx, cy, ax, ay, n = casca.em(z)
-        chaves.append((z, cx - ax + 2, cx + ax - 2, cy - ay + 2, cy + ay - 2, n))
+    chaves[-1] = (660,) + chaves[-1][1:]
     return Perfil(chaves).solido()
+
+
+def costas():
+    """Costas do peito, abauladas por cima do mini PC. Com a bateria de
+    comprido ele não cabe mais dentro do tronco e fica para trás, como uma
+    mochila baixa. A seção é oval e larga, para ler como costas e não como
+    uma caixa."""
+    cx, cy, cz = P.MINI_PC
+    x0, x1 = P.MINI_PC_X - cx - 7, P.MINI_PC_X + 7
+    y = cy / 2 + 27
+    z0, z1 = P.MINI_PC_Z - 18, P.MINI_PC_Z + cz + 14
+    return Perfil([(z0, x0, x1, -y, y, 2.6), (z1, x0, x1, -y, y, 2.6)],
+                  fecho=(22, 26), p=2.2).solido()
 
 
 def pelve():
@@ -292,51 +305,88 @@ def perfil_coxa():
 
 
 def perfil_canela():
-    """Panturrilha: mais cheia atrás e em cima, mais fina perto do tornozelo.
-    A frente recua para baixo, para o pé poder subir. No meio a seção é mais
-    cheia nos cantos, para cobrir o canto da frente da chapa da canela."""
-    yq = P.Y_QUADRIL
+    """Canela numa peça só, do joelho ao tornozelo. Do joelho até a panturrilha
+    ela é cheia: ali dentro ficam o atuador do joelho e, deitado, o que inclina
+    o pé para o lado. Abaixo desse atuador ela afina: vista de frente, em
+    linha quase reta até o tornozelo; vista de lado, depressa, até os 39 mm
+    que passam entre as duas orelhas do berço. Embaixo fecha em cúpula, logo
+    acima do pino."""
+    yq, zp, za = P.Y_QUADRIL, P.Z_TORNOZELO_LADO, P.Z_ATUADOR_TORNOZELO
     return Perfil([
-        (96, -32, 10, yq - 28, yq + 38, 3.0),
-        (118, -34, 18, yq - 29, yq + 38, 3.2),
-        (150, -38, 32, yq - 30, yq + 38, 3.6),
-        (185, -42, 35, yq - 33, yq + 38, 3.6),
-        (218, -43, 37, yq - 34, yq + 37.5, 3.4),
+        (zp - 7, -19.5, 19.5, yq - 18.5, yq + 18.5, 4.0),
+        (zp + 5, -19.5, 19.5, yq - 20, yq + 20.5, 4.0),
+        (zp + 17, -19.5, 19.5, yq - 23, yq + 24, 4.0),
+        (za - 31, -34.5, 27.5, yq - 27, yq + 28.5, 4.2),
+        (za - 16, -44.5, 33, yq - 31.5, yq + 34.5, 4.8),
+        (za, -46, 34.5, yq - 33.5, yq + 36.5, 5.0),
+        (za + 24, -45, 36, yq - 33.7, yq + 37.5, 4.2),
+        (218, -44, 37.5, yq - 34, yq + 37.5, 3.4),
         (250, -41, 38, yq - 32, yq + 37, 3.0),
         (262, -40, 38, yq - 31, yq + 37, 3.0),
-    ], fecho=(5, 0))
+    ], fecho=(12, 0))
+
+
+def passagem_da_biela():
+    """Espaço que a manivela, a biela e o terminal de cima dela varrem quando o
+    pé inclina 20° para cada lado, com pelo menos 1 mm de folga. É tirado da
+    casca da canela: por dentro é um oco, e a biela sai dele por um rasgo
+    atrás, do lado de fora. Devolve (oco da manivela, rasgo da biela)."""
+    yq, zp, za, rb = P.Y_QUADRIL, P.Z_TORNOZELO_LADO, P.Z_ATUADOR_TORNOZELO, P.BRACO_BIELA
+    x0 = -40.8                       # 1 mm atrás da rótula
+    pontas = [(yq + rb * math.cos(math.radians(a)), za + rb * math.sin(math.radians(a)))
+              for a in (-21, 0, 21)]
+    arestas = [e for y, z in pontas for e in (Pos(y, z) * Circle(10.2)).edges()]
+    manivela = make_hull(arestas + (Pos(yq, za) * Circle(19.3)).edges())
+    y_min = min(y for y, _ in pontas)
+    haste = Pos((y_min + yq + rb) / 2, (zp - 20 + za) / 2) * Rectangle(
+        yq + rb - y_min + 8.4, za - zp + 20)
+    return (extrude(Plane.YZ.offset(x0) * manivela, amount=-24.5 - x0),
+            extrude(Plane.YZ.offset(x0) * haste, amount=-31.5 - x0))
+
+
+def perfil_cabedal():
+    """Parte de cima do sapato. É desenhada por seções verticais ao longo do
+    pé: aqui o "z" do perfil é o x do pé e o "x" é a altura. Cada seção é a
+    metade de cima de uma oval com o centro no chão, da largura do contorno
+    do pé naquele ponto. O calcanhar e o bico fecham em meia-lua. Não há
+    atuador na frente do pé, então o bico é uma cúpula baixa; o ponto mais
+    alto é o peito do pé, logo à frente do tornozelo."""
+    yp = P.Y_QUADRIL + P.PE_PARA_FORA
+    (xc, rc), _, (xb, rb) = circulos_pe()
+    alturas = [(xc - rc - 0.5, 28), (xc, 30), (16, 36), (45, 41), (xb, 37), (xb + rb + 0.5, 37)]
+    chaves = []
+    for x, h in alturas:
+        a = meia_largura_pe(min(max(x, xc), xb)) + 0.5
+        chaves.append((x, -h, h, yp - a, yp + a, 2.5))
+    return Perfil(chaves, fecho=(rc + 0.5, rb + 0.5), p=2.0)
 
 
 def sapato():
-    """Sapato preto arredondado, como um tamanco: sola, um bico em cúpula sobre
-    o atuador deitado no pé e um contraforte no calcanhar. No meio ele é
-    aberto: ali ficam o atuador da frente do tornozelo e o suporte, que se
-    mexem quando o pé inclina."""
-    yq = P.Y_QUADRIL
-    x0, x1 = -P.PE_CALCANHAR - 3, P.PE_COMPRIMENTO - P.PE_CALCANHAR + 9
-    yp = yq + P.PE_PARA_FORA         # o pé fica um pouco para fora da linha da perna
-    l = P.PE_LARGURA / 2 + 3.5
-    sola = Perfil([
-        (0, x0 + 3, x1 - 3, yp - l + 3, yp + l - 3, 3.6),
-        (4, x0, x1, yp - l, yp + l, 3.6),
-        (10, x0, x1, yp - l, yp + l, 3.6),
-        (14, x0 + 1.5, x1 - 1.5, yp - l + 1.5, yp + l - 1.5, 3.6),
-    ]).solido(passo=2.0)
-    bico = Perfil([
-        (9, 30, x1, yp - l, yp + l, 3.6),
-        (30, 30, x1 - 2, yp - l + 2, yp + l - 2, 3.2),
-        (46, 30, x1 - 4, yq - 34.5, yq + 50, 2.8),
-        (58, 30, x1 - 6, yq - 30, yq + 41, 2.7),
-        (75, 32, x1 - 8, yq - 27, yq + 35, 2.6),
-    ], fecho=(0, 17), p=2.5).solido(passo=4.0)
-    bico &= Pos(41.5 + 100, yp, 50) * Box(200, 200, 120)      # reto atrás, junto ao tornozelo
-    calcanhar = Perfil([
-        (9, x0, 20, yp - l, yp + l, 3.6),
-        (28, x0 + 1, 20, yp - l + 3, yp + l - 3, 3.2),
-        (48, x0 + 4, 20, yp - l + 8, yp + l - 8, 3.0),
-    ], fecho=(0, 22), p=2.2).solido(passo=4.0)
-    calcanhar &= Pos(-31 - 100, yp, 50) * Box(200, 200, 120)
-    return sola + bico + calcanhar
+    """Sapato preto em forma de tamanco, em duas partes. A sola tem 14 mm e o
+    contorno do pé, 3,5 mm maior de cada lado, com as bordas arredondadas. O
+    cabedal é baixo, do calcanhar ao bico. O atuador da frente do tornozelo
+    fica por cima dele, preso ao berço: o cabedal é aberto em volta do atuador
+    e do disco do berço (gola de 32 mm de raio em volta do eixo), e por dentro
+    tem o espaço que o plugue dele varre quando o pé sobe e desce."""
+    yp = P.Y_QUADRIL + P.PE_PARA_FORA
+    sola = extrude(contorno_pe(3.5), 14)
+    try:
+        cima = sola.edges().group_by(Axis.Z)[-1]
+        baixo = sola.edges().group_by(Axis.Z)[0]
+        sola = fillet(cima, 3.0)
+        sola = fillet(sola.edges().group_by(Axis.Z)[0], 1.5)
+    except Exception:       # o arredondamento é só acabamento
+        pass
+    cabedal = Rot(0, 90, 0) * perfil_cabedal().solido(passo=8.0)
+    cabedal &= Pos(0, yp, 10 + 150) * Box(600, 400, 300)      # da sola para cima
+    yq, zt = P.Y_QUADRIL, P.Z_TORNOZELO
+    y0, y1 = yq + 24 - RS00.l_corpo - RS00.l_tampa - 1.5, yq + 24 + P.ESP + 0.5
+    cabedal -= perfil_xz(y0, y1, Pos(0, zt) * Circle(32))
+    y_pl = y0 + 1.5 + 6.5                 # meio do plugue, a 6,5 mm do fundo do atuador
+    # o plugue tem 17 mm de largura: visto do pé, ele vai 54° para a frente
+    # (pé 35° para baixo) e 64° para trás (pé 45° para cima)
+    cabedal -= perfil_xz(y_pl - 5, y_pl + 5, Pos(0, zt) * setor(43, -154, -36, 32))
+    return sola, cabedal
 
 
 def perna():
@@ -347,8 +397,8 @@ def perna():
     zq, zj, zt = P.Z_QUADRIL, P.Z_JOELHO, P.Z_TORNOZELO
     y_div = yq + 32.5                # daqui para fora ficam as chapas externas da coxa
     z_emenda = P.Z_GIRO_COXA - P.ESP - 0.5   # onde a coxa gira (atuador de giro)
-    em_cima = Pos(0, 0, z_emenda + 1 + 300) * Box(600, 600, 600)
-    em_baixo = Pos(0, 0, z_emenda - 1 - 300) * Box(600, 600, 600)
+    em_cima = Pos(0, 0, z_emenda + 0.5 + 300) * Box(600, 600, 600)
+    em_baixo = Pos(0, 0, z_emenda - 0.5 - 300) * Box(600, 600, 600)
     p = []
 
     # quadril: uma almofada branca cobre, por trás, o elo que desce do atuador
@@ -356,14 +406,27 @@ def perna():
     # perna.
     x_elo = P.X_QUADRIL_LADO - 2 * P.ESP - P.FOLGA        # face de trás do elo
     z_lado = P.Z_QUADRIL_LADO
-    s = perfil_xz(yq - 30, yq + 34, Pos(x_elo - 4.5, (zq - 10 + z_lado + 30) / 2)
-                  * Rectangle(10, z_lado + 30 - (zq - 10)))
+    z_meio = (zq - 10 + z_lado + 30) / 2
+    s = perfil_xz(yq - 30, yq + 34, Pos(x_elo - 8, z_meio)
+                  * Rectangle(16, z_lado + 30 - (zq - 10)))
     try:
-        s = fillet(s.edges().filter_by(Axis.X), 22)
-        s = fillet(s.edges().group_by(Axis.X)[0], 6)
+        s = fillet(s.edges().filter_by(Axis.X), 30)
     except Exception:       # o arredondamento é só acabamento
         pass
+    # abaulada para trás, como um glúteo: mais cheia no meio, fina nas bordas
+    s &= Pos(x_elo, yq + 2, z_meio) * scale(Sphere(16), by=(1.0, 60 / 16, 110 / 16))
     p.append(Peca("Casca do quadril", s, "casca", g, elo=1))
+
+    # luvas brancas em volta dos atuadores da frente do quadril e do joelho,
+    # presas ao corpo de cada um. Ficam dentro do raio que as cascas da coxa e
+    # da canela já deixam livre em volta da junta, então nada passa por elas.
+    y0, y1 = yq + 24 - RS06.l_corpo + 0.5, yq + 24 - 0.5     # trecho do corpo de 84 mm
+    r0, r1 = RS06.d_orelhas / 2 + 0.6, RS06.d_orelhas / 2 + 4.3
+    # no quadril ela para antes do alto, onde o atuador passa a 2,5 mm da pelve
+    s = perfil_xz(y0, y1, Pos(0, zq) * (setor(r1, -75, 55, 32) - Circle(r0)))
+    p.append(Peca("Casca da junta do quadril", s, "casca", g, elo=1))
+    s = perfil_xz(y0, y1, Pos(0, zj) * (setor(r1, -120, 120, 48) - Circle(r0)))
+    p.append(Peca("Casca do joelho", s, "casca", g, elo=4))
 
     # coxa: a metade de cima é presa ao suporte do giro, a de baixo gira com a
     # coxa. As duas terminam em arco em volta das juntas pretas. Do lado de
@@ -384,8 +447,8 @@ def perna():
     p.append(Peca("Casca da coxa, embaixo", s, "casca", g, elo=3))
 
     # canela: termina em arco embaixo do joelho. Do lado de fora, perto do
-    # joelho e do tornozelo, ela dá passagem às chapas da coxa e do suporte do
-    # tornozelo, que ficam por fora da chapa dela.
+    # joelho, ela dá passagem à chapa da coxa, que fica por fora da chapa dela.
+    # Embaixo ela afina até o pino do tornozelo.
     y_ch = yq + 32.4
     canela = perfil_canela().solido()
     s = recorte_junta(canela, zj, 50.5, (-124, 5), y=(-400, y_ch))
@@ -393,14 +456,22 @@ def perna():
     for dobra in range(0, 121, 8):       # a faixa da coxa, vista da canela, joelho de 0 a 120°
         varrido += Rot(0, 0, dobra) * Pos(0, 200) * Rectangle(2 * MEIA_FAIXA, 400)
     s -= perfil_xz(y_ch, 400, Pos(0, zj) * (varrido + Pos(0, 100 - 46) * Rectangle(400, 200)))
-    s -= perfil_xz(y_ch, 400, Pos(0, zt) * Circle(49))
+    # atrás do joelho os dois cortes deixavam uma quina fina; ela fica reta,
+    # na mesma altura do corte do lado de fora
+    s -= Pos(-60, yq, zj - 46 + 50) * Box(80, 200, 100)
+    oco, rasgo = passagem_da_biela()
+    s -= oco + rasgo
     p.append(Peca("Casca da canela", s, "casca", g, elo=4))
-
-    p.append(Peca("Sapato", sapato(), "borracha", g, elo=6))
+    sola, cabedal = sapato()
+    p.append(Peca("Sapato", cabedal, "borracha", g, elo=6))
+    p.append(Peca("Sapato, sola", sola, "borracha", g, elo=6))
     return p
 
 
 # ----------------------------------------------------------------------- braço
+MEIO_BRACO = 31.8        # meia largura da casca do braço, do atuador de giro para baixo
+
+
 def perfil_braco():
     """Seção oval do atuador de giro até o ombro, com uma calota em cima,
     redonda em volta do eixo que abre o braço. Na altura do ombro a seção é
@@ -409,26 +480,42 @@ def perfil_braco():
     ys, zs = P.Y_OMBRO, P.Z_OMBRO
     z_gb = int(zs - RS00.d_corpo / 2 - 16 - RS00.l_corpo - RS00.l_tampa)   # como no esqueleto
     return Perfil([
-        (z_gb - 8.4, -50, 34, ys - 33.5, ys + 33.5, 2.6),
-        (z_gb + 45, -50.5, 34.5, ys - 33.5, ys + 33.5, 2.6),
-        (zs - 30, -51.5, 36, ys - 35.5, ys + 35.5, 3.3),
-        (zs, -52, 37, ys - 36, ys + 36, 3.6),
-        (zs + 38, -52, 37, ys - 36, ys + 36, 3.6),
-    ], fecho=(0, 38), p=2.6)
+        (z_gb - 8.4, -50, 32.5, ys - MEIO_BRACO, ys + MEIO_BRACO, 3.0),
+        (z_gb + 45, -50.5, 33, ys - MEIO_BRACO, ys + MEIO_BRACO, 3.0),
+        (zs - 30, -51.5, 34.5, ys - 33.5, ys + 33.5, 3.3),
+        (zs, -52, 35, ys - 34, ys + 34, 3.6),
+        (zs + 38, -52, 35, ys - 34, ys + 34, 3.6),
+    ], fecho=(0, 38), p=2.2)
+
+
+def perfil_gola_braco():
+    """Continuação do braço abaixo do atuador de giro, até o cotovelo. Gira
+    com o garfo do cotovelo. Atrás ela afina na direção do cotovelo."""
+    ys, zs, zc = P.Y_OMBRO, P.Z_OMBRO, P.Z_COTOVELO
+    z_gb = int(zs - RS00.d_corpo / 2 - 16 - RS00.l_corpo - RS00.l_tampa)
+    return Perfil([
+        (zc - 34, -35, 30, ys - 33, ys + MEIO_BRACO, 2.8),
+        (zc, -40, 32, ys - 33, ys + MEIO_BRACO, 2.8),
+        (zc + 35, -47, 32.5, ys - 33, ys + MEIO_BRACO, 3.0),
+        (z_gb - 9.4, -50, 32.5, ys - MEIO_BRACO, ys + MEIO_BRACO, 3.0),
+    ])
 
 
 def perfil_antebraco():
-    """Afina do cotovelo para o punho, mais de frente que de lado: no punho o
-    servo fica atravessado."""
+    """Começa logo abaixo da junta do cotovelo, na largura dela, e afina até o
+    punho. Por dentro ele desce reto, na linha do braço; por fora ele abre
+    aos poucos para cobrir a chapa que desce do eixo do cotovelo."""
     ys, zc, zp = P.Y_OMBRO, P.Z_COTOVELO, P.Z_PUNHO
-    y_fora = ys + (RS00.l_corpo + RS00.l_tampa) / 2 + 2 * P.ESP + P.FOLGA + 0.5
+    y_fora = ys + (RS00.l_corpo + RS00.l_tampa) / 2 - DESVIO_COTOVELO + 2 * P.ESP + P.FOLGA + 0.5
     return Perfil([
-        (zp + 9, -35, 30, ys - 19, ys + 20, 3.3),
-        (zp + 22, -38, 32, ys - 21, ys + 26, 3.8),          # cantos cheios: cobre o servo do punho
-        (zp + 33, -38, 33, ys - 23, y_fora + 3, 4.2),
-        (zp + 75, -37, 34, ys - 23, y_fora + 3.5, 4.0),
-        (zc - 40, -34, 34, ys - 22, y_fora + 4, 3.3),
-    ], fecho=(6, 6))
+        (zp + 9, -36, 31, ys - 20, ys + 20.5, 3.8),
+        (zp + 22, -38, 32, ys - 21, ys + 23, 3.8),          # cantos cheios: cobre o servo do punho
+        (zp + 40, -38, 33, ys - 22.5, ys + 26, 4.0),
+        (zc - 95, -37.5, 33, ys - 22.5, ys + 30, 3.9),
+        (zc - 78, -36.5, 33, ys - 22.5, ys + 34.5, 3.8),
+        (zc - 60, -35, 33, ys - 22.5, y_fora + 2.5, 3.6),
+        (zc - 33, -33, 32, ys - 22.5, y_fora + 3.5, 3.4),   # 2,5 mm abaixo do disco do garfo do cotovelo
+    ], fecho=(4, 3))
 
 
 def braco():
@@ -450,7 +537,7 @@ def braco():
     # oco onde fica o atuador lateral do ombro, que não gira com o braço
     s -= extrude(Plane.YZ.offset(-comp / 2 - 1) * Pos(ys, zs) * Circle(raio + 0.4), amount=comp + 2)
     # e o disco do suporte do ombro, atrás dele
-    s -= extrude(Plane.YZ.offset(-comp / 2 - P.ESP - 1) * Pos(ys, zs) * Circle(raio + 4.7),
+    s -= extrude(Plane.YZ.offset(-comp / 2 - P.ESP - 1) * Pos(ys, zs) * Circle(raio + 2.7),
                  amount=P.ESP + 2)
     # embaixo do ombro, um rasgo para o plugue do atuador lateral, que não gira
     # com o braço
@@ -458,21 +545,40 @@ def braco():
     rasgo = setor(raio + 16.5, 200, 292) - Circle(raio + 0.4)
     s -= extrude(Plane.YZ.offset(x_plugue - 6) * Pos(ys, zs) * rasgo, amount=12)
     p.append(Peca("Casca do braço", s, "casca", g, elo=2))
-    # antebraço, com uma tampa redonda que sobe por fora até o eixo do cotovelo
+    # gola: continua o braço para baixo do atuador de giro e gira com o garfo
+    # do cotovelo. Na frente ela para 36,5 mm acima do eixo: o antebraço chega
+    # a 35 mm com o cotovelo dobrado 120°. Atrás, onde o antebraço
+    # nunca passa, ela desce em volta da junta preta como uma cotoveleira, até
+    # a chapa do garfo. Em volta do eixo fica o arco por onde se vê a junta.
+    y_garfo = ys + comp / 2 - DESVIO_COTOVELO + P.ESP + 0.3
+    s = perfil_gola_braco().solido()
+    s &= (perfil_xz(-400, 400, Pos(0, zc + 36.5 + 200) * Rectangle(400, 400))
+          + perfil_xz(-400, y_garfo, Pos(0, zc) * setor(300, 87, 210, 48)))
+    s -= perfil_xz(-400, 400, Pos(0, zc) * Circle(raio + 2.5))
+    p.append(Peca("Casca do braço, gola", s, "casca", g, elo=3))
+    # antebraço
     s = perfil_antebraco().solido()
     # entalhe na frente, perto do cotovelo: com o cotovelo dobrado 120°, é ali
     # que o antebraço encontra o fundo do braço (o garfo do cotovelo, 37 mm
     # acima do eixo, e a casca do braço, que vai até 37 mm à frente dele)
     fundo_do_braco = Pos((37 - 300) / 2, (35 + 400) / 2) * Rectangle(337, 365)
+    # na largura toda: com o braço girado 90°, o lado de fora do antebraço
+    # também passa embaixo do braço
     s -= perfil_xz(-400, 400, Pos(0, zc) * Rot(0, 0, -120) * fundo_do_braco)
-    y_tampa = ys + comp / 2 + 2 * P.ESP + P.FOLGA + 0.5
-    tampa = perfil_xz(y_tampa, y_tampa + 6.5, Pos(0, zc) * Circle(27)
-                      + Pos(0, zc - 24) * Rectangle(54, 48))
-    try:
-        tampa = fillet(tampa.edges().group_by(Axis.Y)[-1], 5)
-    except Exception:       # o arredondamento é só acabamento
-        pass
-    p.append(Peca("Casca do antebraço", s + tampa, "casca", g, elo=4))
+    # rasgo por onde passa a chapa do garfo do cotovelo, entre o corpo e a
+    # chapa do antebraço, com o cotovelo de 0 a 120°
+    garfo = Circle(raio + 4.0) + Pos(0, 23) * Rectangle(44, 48)
+    varrido = garfo + Pos(-25, 0) * Rectangle(30, 2 * (raio + 4.0))    # atrás, o rasgo sai reto
+    for dobra in range(6, 121, 6):
+        varrido += Rot(0, 0, -dobra) * garfo
+    y_cot = ys + comp / 2 - DESVIO_COTOVELO
+    s -= perfil_xz(y_cot - 0.8, y_cot + P.ESP + 0.8, Pos(0, zc) * varrido)
+    y_tampa = y_cot + 2 * P.ESP + P.FOLGA + 0.5
+    p.append(Peca("Casca do antebraço", s, "casca", g, elo=4))
+    # o cotovelo fica preto, como na referência, com um disco abaulado por fora
+    disco = perfil_xz(y_tampa, y_tampa + 5, Pos(0, zc) * Circle(28))
+    disco &= Pos(0, y_tampa + 5 - 80, zc) * Sphere(80)
+    p.append(Peca("Tampa do cotovelo", disco, "estrutura", g, elo=4))
     return p
 
 
@@ -495,6 +601,7 @@ def montar_previa():
     pecas += [
         Peca("Casca do peito", peito(), "casca", g),
         Peca("Cintura", cintura(), "estrutura", g),
+        Peca("Casca das costas", costas(), "casca", g),
         Peca("Casca da pelve", branca, "casca", g),
         Peca("Juntas da pelve", preta, "estrutura", g),
         Peca("Casca da cabeça", casco, "casca", g),
