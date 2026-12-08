@@ -18,11 +18,13 @@ CORES = {
 BRILHO = {"visor": 0.9, "atuador": 0.5, "flange": 0.7, "casca": 0.35}
 
 
-def malha(forma, tolerancia=0.12):
-    vertices, triangulos = forma.tessellate(tolerancia, 0.25)
+def malha(forma, tolerancia=0.12, angulo=0.25):
+    """Malha de triângulos da forma. Os pontos repetidos na emenda de duas
+    faces são unidos, para o sombreamento não marcar a emenda."""
+    vertices, triangulos = forma.tessellate(tolerancia, angulo)
     pontos = np.array([(v.X, v.Y, v.Z) for v in vertices], dtype=float)
     faces = np.hstack([np.full((len(triangulos), 1), 3), np.array(triangulos)]).ravel()
-    return pv.PolyData(pontos, faces)
+    return pv.PolyData(pontos, faces).clean(tolerance=1e-4, absolute=True)
 
 
 def cena(pecas, tamanho=(1400, 1800), transparentes=(), chao=None, opacidade=0.22):
@@ -96,7 +98,9 @@ def estudio(pecas, arquivo, posicao, foco, tamanho=(1100, 1500), zoom=0.92, chao
     pl.set_background("#e4e7eb", top="#fafafb")
     pl.set_environment_texture(_ambiente(), is_srgb=True)
     for q in pecas:
-        pl.add_mesh(malha(q.forma, 0.06), color=CORES_ESTUDIO[q.cor], smooth_shading=True,
+        curva = q.cor in ("casca", "borracha", "visor")
+        pl.add_mesh(malha(q.forma, 0.06, 0.1 if curva else 0.25),
+                    color=CORES_ESTUDIO[q.cor], smooth_shading=True,
                     split_sharp_edges=True, feature_angle=32, pbr=True,
                     roughness=ASPEREZA.get(q.cor, 0.5), metallic=0.0)
     if chao:

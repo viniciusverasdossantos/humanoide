@@ -2,7 +2,7 @@
 
 Robô humanoide bípede de 90 cm com estrutura e carenagem impressas em 3D, atuadores comprados prontos e visual de carenagem branca com visor preto. Qualquer peça impressa que quebrar pode ser reimpressa.
 
-Estado: especificação na versão 0.12; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
+Estado: especificação na versão 0.13; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
 
 ![Prévia da carenagem](docs/imagens/previa-vistas.png)
 
@@ -62,7 +62,7 @@ Gerar tudo (cerca de 35 segundos):
 | `cad/saida/relatorio.md` | Medidas, massa, centro de massa e testes de interferência, em pé, com as pernas dobradas e dos braços em repouso |
 | `docs/imagens/` | Imagens do modelo |
 
-Gerar a prévia da carenagem (cerca de 40 segundos):
+Gerar a prévia da carenagem (cerca de dois minutos):
 
 ```
 .venv\Scripts\python cad\previa.py
@@ -82,3 +82,4 @@ Gerar a prévia da carenagem (cerca de 40 segundos):
 | `cad/humanoide/bancada.py` | Peças da bancada de teste |
 | `cad/humanoide/render.py` | Geração das imagens |
 | `cad/varrer_juntas.py` | Teste extra: varre cada junta da perna de 5 em 5° à procura de colisão (cerca de um minuto) |
+| `cad/conferir_carenagem.py` | Teste das cascas da prévia com as juntas dobradas, pernas e braços (cerca de um minuto). O resultado fica em `cad/saida/carenagem-poses.md` |

@@ -158,8 +158,10 @@ def perna():
     p += atuador("Joelho", RS06, (0, yf, zj), (0, 1, 0), g, elo_corpo=4, elo_flange=3)
     p += atuador("Tornozelo, frente", RS00, (0, yf, zt), (0, 1, 0), g,
                  elo_corpo=4, elo_flange=5)
+    # plugue para o lado de fora do pé, onde a sola sobra: para cima ele
+    # obrigava o bico do sapato a ser 12 mm mais alto
     p += atuador("Tornozelo, lado", RS00, (x_tl, yq, z_tl), (-1, 0, 0), g,
-                 elo_corpo=6, elo_flange=5)
+                 ref=(0, 1, 0), elo_corpo=6, elo_flange=5)
 
     # elo do quadril: desce por trás, do atuador lateral (na pelve) ao da frente.
     # Abaixo do eixo do quadril ele não passa de 10 mm, para a coxa poder ir
