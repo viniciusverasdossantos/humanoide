@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.13, 7 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.14, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -113,6 +113,14 @@ Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuad
 - **Folgas**: o braço pendurado reto passa a 3,3 mm da pelve (eram 0,5 mm). A cabeça fica a 15 mm do peito (eram 19), e o pescoço à mostra caiu de 16 para cerca de 10 mm, porque o alto do peito ficou abaulado.
 - **O que não mudou**: massa, centro de massa e as medidas do esqueleto. As 17 poses das pernas do esqueleto continuam livres.
 
+### O que mudou da versão 0.13
+
+- **Cotovelo dobra os 120°**: o corpo do antebraço ficou 13 mm mais curto em cima, porque o canto da frente dele batia no disco de baixo do braço perto de 115°. A casca do antebraço ganhou um entalhe na frente, junto ao cotovelo, para não encostar no fundo do braço.
+- **Pescoço de volta aos 16 mm**: o alto do peito baixou de 759 para 752 mm, e a cabeça voltou a ficar a 19 mm do peito. Para ainda cobrir os atuadores da frente dos ombros, o alto do peito ficou menos abaulado.
+- **Riscos escuros corrigidos**: eram cantos do esqueleto furando as cascas (chapa da canela, chapa da coxa e servo do punho), os ocos do atuador do ombro furando a parede da calota e um degrau na frente da coxa. As cascas ficaram mais cheias nesses cantos. O ombro ficou 2 mm mais largo, e a casca do braço passou de 9,7 para 6,2 mm do peito.
+- **Conferência das cascas**: 55 de 57 poses livres (eram 52). As duas que sobram estão na seção 9.1.
+- **Centro de massa**: de 483 para 482 mm de altura, pelo antebraço mais curto. A massa não mudou.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -161,7 +169,7 @@ O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na o
 | Profundidade | 172 mm, de 62 mm atrás do eixo do tornozelo a 110 mm na frente |
 | Interferência entre atuadores, bateria e computador | Nenhuma, na pose em pé |
 | Colisão com as pernas dobradas | Nenhuma, em 17 poses nos limites de movimento; o giro para dentro com os pés lado a lado para em 18° |
-| Centro de massa, em pé | 483 mm de altura; 2 mm à frente do eixo do tornozelo |
+| Centro de massa, em pé | 482 mm de altura; 2 mm à frente do eixo do tornozelo |
 | Braços em repouso | Nenhuma colisão com o tronco, a pelve e as pernas |
 | Espaço para os plugues dos 14 RobStride 00 | Livre, em pé e nas 17 poses das pernas |
 
@@ -221,7 +229,7 @@ O que o teste não cobre, ou mostrou como limite:
 | Ombro, frente | 2 | RobStride 00 | 180° para a frente, 60° para trás |
 | Ombro, lado | 2 | RobStride 00 | 0 a 110°; repouso a 3° |
 | Braço, giro | 2 | RobStride 00 | ±90°; os 90° para fora pedem o braço pelo menos 5° aberto |
-| Cotovelo | 2 | RobStride 00 | 0 a 120° no projeto; no modelo, 107° (seção 13) |
+| Cotovelo | 2 | RobStride 00 | 0 a 120° |
 | Punho, giro | 2 | servo | ±90° |
 | Mão | 2 | servo | os quatro dedos fecham juntos contra o polegar fixo; abertura a definir no desenho do mecanismo |
 | Pescoço, giro | 1 | servo | ±70° |
@@ -454,11 +462,11 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 
 ![Referência ao lado da prévia](imagens/previa-comparacao.png)
 
-À esquerda está a arte conceitual; à direita, as cascas modeladas por cima do esqueleto real (`cad/previa.py`). Com as cascas o robô mede 900 mm de altura, 318 mm de largura nos ombros, 368 mm nos cotovelos (braços em repouso, 3° abertos) e 192 mm de profundidade.
+À esquerda está a arte conceitual; à direita, as cascas modeladas por cima do esqueleto real (`cad/previa.py`). Com as cascas o robô mede 900 mm de altura, 320 mm de largura nos ombros, 369 mm nos cotovelos (braços em repouso, 3° abertos) e 192 mm de profundidade.
 
 ![Antes e depois](imagens/previa-antes-depois.png)
 
-Na versão 0.9 as pernas passaram de 140 para 100 mm uma da outra e o braço em repouso, de 8° para 3°. Na versão 0.10 mudaram a cabeça, as mãos e o alto do peito. Na versão 0.11 os ombros desceram 20 mm para o pescoço aparecer, na 0.12 as cascas ganharam superfície lisa e na 0.13 foram refeitas com formas arredondadas; a imagem acima compara essas duas.
+Na versão 0.9 as pernas passaram de 140 para 100 mm uma da outra e o braço em repouso, de 8° para 3°. Na versão 0.10 mudaram a cabeça, as mãos e o alto do peito. Na versão 0.11 os ombros desceram 20 mm para o pescoço aparecer, na 0.12 as cascas ganharam superfície lisa e na 0.13 foram refeitas com formas arredondadas. Na 0.14 o cotovelo passou a dobrar 120°, o pescoço voltou a aparecer e os riscos escuros das cascas foram corrigidos; a imagem acima compara essas duas.
 
 ![Frente, lado e costas](imagens/previa-vistas.png)
 
@@ -470,9 +478,9 @@ O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
 
 | Parte | Referência | Prévia | Por quê |
 |---|---|---|---|
-| Largura nos ombros | cerca de 310 mm | 318 mm | |
+| Largura nos ombros | cerca de 310 mm | 320 mm | |
 | Cabeça | cerca de 145 mm de altura | 132 mm de altura, 110 mm de largura | Não sobra altura acima dos ombros |
-| Pescoço | à mostra, cerca de 35 mm | cerca de 10 mm à mostra | A bateria e o mini PC não deixam os ombros descer mais, e o alto abaulado do peito sobe 6 mm |
+| Pescoço | à mostra, cerca de 35 mm | 16 mm à mostra | A bateria e o mini PC não deixam os ombros descer mais |
 | Altura dos ombros | cerca de 712 mm | 715 mm | |
 | Mãos | cinco dedos | quatro dedos unidos e polegar fixo | Um servo por mão |
 | Largura do peito | cerca de 160 mm | 174 mm | Os atuadores da frente dos ombros ficam dentro do peito |
@@ -481,17 +489,17 @@ O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
 | Largura da coxa | cerca de 87 mm | 80 mm | |
 | Vão entre as coxas | pequeno | 34 mm | Os eixos das pernas ficam a 100 mm um do outro |
 | Largura da canela | cerca de 71 mm | 72 mm | |
-| Braço | fino, cerca de 60 mm | 67 mm de largura, 84 mm de profundidade (70 e 89 no ombro) | Atuador de giro de 57 mm dentro do braço, com uma chapa e o plugue por trás |
-| Largura nos cotovelos | pouco mais que os ombros | 368 mm | Braço 3° aberto, com a tampa do cotovelo por fora |
+| Braço | fino, cerca de 60 mm | 67 mm de largura, 84 mm de profundidade (72 e 89 no ombro) | Atuador de giro de 57 mm dentro do braço, com uma chapa e o plugue por trás |
+| Largura nos cotovelos | pouco mais que os ombros | 369 mm | Braço 3° aberto, com a tampa do cotovelo por fora |
 | Altura do sapato | baixo | 75 mm no bico | Atuador de 57 mm deitado sobre o pé |
 | Junta do tornozelo | menor que a canela | 57 mm, numa canela de 72 mm | |
 
-As juntas pretas do quadril e do joelho têm de 88 a 96 mm de diâmetro em membros de 200 mm de comprimento. Por isso cada trecho branco das pernas fica curto e largo, e o robô parece mais robusto que o da imagem da cintura para baixo. Com as pernas a 100 mm, a pelve ficou a 10 mm da medida da referência e os braços caem junto ao corpo. As formas ficaram arredondadas, mas as proporções são as mesmas da versão 0.12: o que mais se afasta da imagem são as juntas grandes das pernas, a cintura larga, os trechos curtos e grossos das pernas e a altura do sapato. Nas imagens ainda aparecem riscos escuros pequenos na canela e no braço, onde duas cascas se encontram; são defeitos da prévia, não frestas de projeto.
+As juntas pretas do quadril e do joelho têm de 88 a 96 mm de diâmetro em membros de 200 mm de comprimento. Por isso cada trecho branco das pernas fica curto e largo, e o robô parece mais robusto que o da imagem da cintura para baixo. Com as pernas a 100 mm, a pelve ficou a 10 mm da medida da referência e os braços caem junto ao corpo. As formas ficaram arredondadas, mas as proporções são as mesmas da versão 0.12: o que mais se afasta da imagem são as juntas grandes das pernas, a cintura larga, os trechos curtos e grossos das pernas e a altura do sapato.
 
 O que a prévia não é:
 
 - As cascas são volumes fechados. Ainda não têm espessura, encaixes, divisão para impressão nem passagem de cabo.
-- Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 52 de 57 poses ficam livres. As que não ficam: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 14°; no esqueleto, 18°); o cotovelo a 110°, 115° e 120° (livre até 107°); e o braço girado 90° para fora quando está só 3° aberto, porque o plugue do cotovelo encosta na pelve (livre a partir de 5° de abertura).
+- Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 55 de 57 poses ficam livres. As que não ficam: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 14°; no esqueleto, 18°); e o braço girado 90° para fora quando está só 3° aberto, porque o plugue do cotovelo encosta na pelve (livre a partir de 5° de abertura).
 - Esse teste só enxerga superfícies que se cruzam. Ele não mede folga, e a cabeça e as mãos não se movem nele.
 - O tronco estrutural do esqueleto ainda é uma caixa de 174 mm de largura de cima a baixo. Para a cintura da prévia existir, ele precisa ser redesenhado mais estreito na altura da bateria.
 - A pose andando só gira as juntas; os pés não foram ajustados ao chão.
@@ -548,7 +556,6 @@ Como o projeto garante isso:
 - RobStride 00, rolamento de saída: o manual não informa a carga admissível de lado, que importa no giro do quadril (seção 5.4). Perguntar ao fabricante e medir a folga na bancada.
 - RobStride 00, furos M3 da carcaça: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô.
 - Plugue XT30(2+2): os 12 mm reservados no modelo são estimativa. Medir com o cabo na mão.
-- Cotovelo: o modelo dobra 107° com as cascas, e a 115° a chapa do braço encosta na do antebraço. Decidir entre baixar o limite para cerca de 105° ou redesenhar as chapas do cotovelo para chegar aos 120°.
 - Torque contínuo com o atuador preso em plástico, sem dissipador de alumínio: medir na bancada, parado e girando.
 - Torque contínuo do RobStride 06 com o eixo parado: procurar no manual ou medir.
 - Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 21 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.

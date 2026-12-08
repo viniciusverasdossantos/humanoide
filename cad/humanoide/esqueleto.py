@@ -319,7 +319,9 @@ def braco():
     s += disco((0, yab, zc), (0, 1, 0), 44)
     s += caixa((-20, 20), (yab, yab + ESP), (zc - 115, zc))
     s += caixa((-20, 20), (ys + 17, yab + ESP), (zc - 115, zc - 55))
-    s += caixa((-28, 28), (ys - 17, ys + 17), (z_servo, zc - 47), raio=6)
+    # o corpo do antebraço para 60 mm abaixo do eixo: mais alto, o canto da
+    # frente dele bate no disco de baixo do braço com o cotovelo perto de 115°
+    s += caixa((-28, 28), (ys - 17, ys + 17), (z_servo, zc - 60), raio=6)
     p.append(Peca("Antebraço", s, "estrutura", g, chave_massa="antebraco",
                   impressa=True, elo=4))
     p += servo("Servo do punho", (0, ys, z_servo), (0, 0, -1), g, elo=4)

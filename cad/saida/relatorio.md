@@ -18,7 +18,7 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 |---|---|---|
 | X (frente) | +2 | apoio dos pés vai de -50 a +110; centro em +30 |
 | Y (lado) | -0 | 0 = simétrico |
-| Z (altura) | 483 | 54% da altura |
+| Z (altura) | 482 | 54% da altura |
 
 ### Interferência entre atuadores, bateria e computador
 
@@ -74,7 +74,7 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 | Canela e tornozelo | 2 | 176 | 300 |
 | Pé | 2 | 161 | 200 |
 | Ombro e braço | 3 | 179 | 150 |
-| Antebraço | 1 | 304 | 150 |
+| Antebraço | 1 | 276 | 150 |
 | Garra | 3 | 121 | 120 |
 
 ## Bancada de teste

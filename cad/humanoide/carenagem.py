@@ -166,6 +166,9 @@ def recorte_junta(forma, z_eixo, raio, manter=None, y=(-400, 400)):
 # ---------------------------------------------------------------------- tronco
 Z_PEITO = 722.0          # centro do arco da borda de baixo do peito
 R_PEITO = 86.0
+# alto do peito: 16 mm abaixo do queixo, para o pescoço aparecer. A cúpula é
+# mais reta (p = 4) para ainda cobrir os atuadores da frente dos ombros
+Z_ALTO_PEITO = 752.0
 
 
 def perfil_cintura():
@@ -186,8 +189,8 @@ def perfil_peito():
         (690, -72.5, 79, -80.5, 80.5, 3.0),
         (706, -71, 79, -86, 86, 2.9),
         (Z_PEITO, -67, 75, -87, 87, 2.8),
-        (759, -65, 73, -87, 87, 2.8),
-    ], fecho=(0, 759 - Z_PEITO), p=2.8)
+        (Z_ALTO_PEITO, -65, 73, -87, 87, 2.8),
+    ], fecho=(0, Z_ALTO_PEITO - Z_PEITO), p=4.0)
 
 
 def peito():
@@ -277,9 +280,9 @@ def perfil_coxa():
     mais; por fora ela cobre a chapa que desce do quadril ao joelho."""
     yq = P.Y_QUADRIL
     return Perfil([
-        (222, -37, 38, yq - 20, yq + 46, 3.0),
-        (255, -38, 39, yq - 21, yq + 46, 3.0),
-        (300, -39, 40, yq - 25, yq + 46.5, 3.0),
+        (222, -37, 38, yq - 20, yq + 47, 3.8),      # cantos cheios: cobre a chapa da coxa
+        (255, -38, 39, yq - 21, yq + 47, 3.8),
+        (300, -39, 40, yq - 25, yq + 47, 3.4),
         (346, -43, 44, yq - 30, yq + 47, 2.8),
         (375, -46, 46, yq - 32, yq + 47, 2.5),
         (405, -47, 46, yq - 33, yq + 47, 2.5),
@@ -290,14 +293,15 @@ def perfil_coxa():
 
 def perfil_canela():
     """Panturrilha: mais cheia atrás e em cima, mais fina perto do tornozelo.
-    A frente recua para baixo, para o pé poder subir."""
+    A frente recua para baixo, para o pé poder subir. No meio a seção é mais
+    cheia nos cantos, para cobrir o canto da frente da chapa da canela."""
     yq = P.Y_QUADRIL
     return Perfil([
         (96, -32, 10, yq - 28, yq + 38, 3.0),
-        (118, -34, 18, yq - 29, yq + 38, 3.0),
-        (150, -38, 30, yq - 30, yq + 38, 3.0),
-        (185, -42, 35, yq - 33, yq + 38, 3.0),
-        (218, -43, 37, yq - 34, yq + 37.5, 3.0),
+        (118, -34, 18, yq - 29, yq + 38, 3.2),
+        (150, -38, 32, yq - 30, yq + 38, 3.6),
+        (185, -42, 35, yq - 33, yq + 38, 3.6),
+        (218, -43, 37, yq - 34, yq + 37.5, 3.4),
         (250, -41, 38, yq - 32, yq + 37, 3.0),
         (262, -40, 38, yq - 31, yq + 37, 3.0),
     ], fecho=(5, 0))
@@ -367,30 +371,30 @@ def perna():
     # disco da chapa. Atrás do joelho ela é cortada em diagonal, para a canela
     # caber quando o joelho dobra 120°.
     coxa = perfil_coxa().solido()
-    dentro, fora = faixa_y(coxa, -400, y_div), faixa_y(coxa, y_div, 400)
-    s = recorte_junta(dentro & em_cima, zq, 49.5, (-134, -34))
-    s += recorte_junta(fora & em_cima, zq, 31.5)
+    s = recorte_junta(coxa & em_cima, zq, 49.5, (-134, -34), y=(-400, y_div))
+    s = recorte_junta(s, zq, 31.5, y=(y_div, 400))
     p.append(Peca("Casca da coxa, em cima", s, "casca", g, elo=2))
-    s = recorte_junta(dentro & em_baixo, zj, 50.5, (-5, 112))
-    # por fora, a coxa fica numa faixa em volta da chapa dela, e a canela dá
-    # passagem a essa faixa quando o joelho dobra
-    faixa = Pos(0, zj) * (Circle(44.5) + Pos(0, 150) * Rectangle(2 * MEIA_FAIXA - 2, 300))
-    f = recorte_junta((fora & em_baixo) & perfil_xz(y_div, 400, faixa), zj, 31.5)
-    p.append(Peca("Casca da coxa, embaixo", s + f, "casca", g, elo=3))
+    s = recorte_junta(coxa & em_baixo, zj, 50.5, (-5, 112), y=(-400, y_div))
+    # por fora, a coxa fica numa faixa em volta da chapa dela, reta atrás, e a
+    # canela dá passagem a essa faixa quando o joelho dobra. Na frente a casca
+    # fica inteira: ali a faixa não passa pela canela
+    faixa = Circle(44.5) + Pos((80 - MEIA_FAIXA + 1) / 2, 150) * Rectangle(80 + MEIA_FAIXA - 1, 300)
+    s -= perfil_xz(y_div, 400, Pos(0, zj) * (Rectangle(700, 900) - faixa))
+    s = recorte_junta(s, zj, 31.5, y=(y_div, 400))
+    p.append(Peca("Casca da coxa, embaixo", s, "casca", g, elo=3))
 
     # canela: termina em arco embaixo do joelho. Do lado de fora, perto do
     # joelho e do tornozelo, ela dá passagem às chapas da coxa e do suporte do
     # tornozelo, que ficam por fora da chapa dela.
     y_ch = yq + 32.4
     canela = perfil_canela().solido()
-    s = recorte_junta(faixa_y(canela, -400, y_ch), zj, 50.5, (-124, 5))
-    f = faixa_y(canela, y_ch, 400)
+    s = recorte_junta(canela, zj, 50.5, (-124, 5), y=(-400, y_ch))
     varrido = Circle(45)
     for dobra in range(0, 121, 8):       # a faixa da coxa, vista da canela, joelho de 0 a 120°
         varrido += Rot(0, 0, dobra) * Pos(0, 200) * Rectangle(2 * MEIA_FAIXA, 400)
-    f -= perfil_xz(y_ch, 400, Pos(0, zj) * (varrido + Pos(0, 100 - 46) * Rectangle(400, 200)))
-    f -= perfil_xz(y_ch, 400, Pos(0, zt) * Circle(49))
-    p.append(Peca("Casca da canela", s + f, "casca", g, elo=4))
+    s -= perfil_xz(y_ch, 400, Pos(0, zj) * (varrido + Pos(0, 100 - 46) * Rectangle(400, 200)))
+    s -= perfil_xz(y_ch, 400, Pos(0, zt) * Circle(49))
+    p.append(Peca("Casca da canela", s, "casca", g, elo=4))
 
     p.append(Peca("Sapato", sapato(), "borracha", g, elo=6))
     return p
@@ -399,15 +403,17 @@ def perna():
 # ----------------------------------------------------------------------- braço
 def perfil_braco():
     """Seção oval do atuador de giro até o ombro, com uma calota em cima,
-    redonda em volta do eixo que abre o braço."""
+    redonda em volta do eixo que abre o braço. Na altura do ombro a seção é
+    mais cheia nos cantos: com ela oval, os ocos do atuador lateral e do disco
+    do suporte furavam a parede na frente e atrás."""
     ys, zs = P.Y_OMBRO, P.Z_OMBRO
     z_gb = int(zs - RS00.d_corpo / 2 - 16 - RS00.l_corpo - RS00.l_tampa)   # como no esqueleto
     return Perfil([
         (z_gb - 8.4, -50, 34, ys - 33.5, ys + 33.5, 2.6),
         (z_gb + 45, -50.5, 34.5, ys - 33.5, ys + 33.5, 2.6),
-        (zs - 30, -51.5, 36, ys - 34, ys + 34, 2.7),
-        (zs, -52, 37, ys - 35, ys + 35, 2.8),
-        (zs + 38, -52, 37, ys - 35, ys + 35, 2.8),
+        (zs - 30, -51.5, 36, ys - 35.5, ys + 35.5, 3.3),
+        (zs, -52, 37, ys - 36, ys + 36, 3.6),
+        (zs + 38, -52, 37, ys - 36, ys + 36, 3.6),
     ], fecho=(0, 38), p=2.6)
 
 
@@ -418,9 +424,9 @@ def perfil_antebraco():
     y_fora = ys + (RS00.l_corpo + RS00.l_tampa) / 2 + 2 * P.ESP + P.FOLGA + 0.5
     return Perfil([
         (zp + 9, -35, 30, ys - 19, ys + 20, 3.3),
-        (zp + 22, -36, 32, ys - 21, ys + 26, 3.3),
-        (zp + 33, -36, 33, ys - 21.5, y_fora + 3, 3.3),
-        (zp + 75, -35, 34, ys - 21.5, y_fora + 3.5, 3.3),
+        (zp + 22, -38, 32, ys - 21, ys + 26, 3.8),          # cantos cheios: cobre o servo do punho
+        (zp + 33, -38, 33, ys - 23, y_fora + 3, 4.2),
+        (zp + 75, -37, 34, ys - 23, y_fora + 3.5, 4.0),
         (zc - 40, -34, 34, ys - 22, y_fora + 4, 3.3),
     ], fecho=(6, 6))
 
@@ -454,6 +460,11 @@ def braco():
     p.append(Peca("Casca do braço", s, "casca", g, elo=2))
     # antebraço, com uma tampa redonda que sobe por fora até o eixo do cotovelo
     s = perfil_antebraco().solido()
+    # entalhe na frente, perto do cotovelo: com o cotovelo dobrado 120°, é ali
+    # que o antebraço encontra o fundo do braço (o garfo do cotovelo, 37 mm
+    # acima do eixo, e a casca do braço, que vai até 37 mm à frente dele)
+    fundo_do_braco = Pos((37 - 300) / 2, (35 + 400) / 2) * Rectangle(337, 365)
+    s -= perfil_xz(-400, 400, Pos(0, zc) * Rot(0, 0, -120) * fundo_do_braco)
     y_tampa = ys + comp / 2 + 2 * P.ESP + P.FOLGA + 0.5
     tampa = perfil_xz(y_tampa, y_tampa + 6.5, Pos(0, zc) * Circle(27)
                       + Pos(0, zc - 24) * Rectangle(54, 48))

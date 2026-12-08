@@ -61,9 +61,9 @@ Em repouso, 6 pares de peças já se cruzam, por projeto: pinos e discos que pas
 | Cotovelo a 90° | livre |
 | Cotovelo a 100° | livre |
 | Cotovelo a 105° | livre |
-| Cotovelo a 110° | Braço (esq.) × Casca do antebraço; Casca do braço × Casca do antebraço |
-| Cotovelo a 115° | Antebraço (esq.) × Casca do braço; Braço (esq.) × Antebraço (esq.); Braço (esq.) × Casca do antebraço; Casca do braço × Casca do antebraço |
-| Cotovelo a 120° | Antebraço (esq.) × Casca do braço; Braço (esq.) × Antebraço (esq.); Braço (esq.) × Casca do antebraço; Casca do braço × Casca do antebraço; Giro do braço (esq.) × Casca do antebraço |
+| Cotovelo a 110° | livre |
+| Cotovelo a 115° | livre |
+| Cotovelo a 120° | livre |
 | Aberto 3°, giro +90° | Cotovelo (plugue) × Casca da pelve; Cotovelo (plugue) × Juntas da pelve |
 | Aberto 3°, giro -90° | livre |
 | Aberto 8°, giro +90° | livre |
