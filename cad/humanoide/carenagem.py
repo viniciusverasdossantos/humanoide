@@ -21,7 +21,7 @@ from . import parametros as P
 from .atuadores import RS00, RS06
 from .esqueleto import (DESVIO_COTOVELO, Peca, centro_da_cabeca, circulos_pe, contorno_pe,
                         espelhar, meia_largura_pe, montar, ovo)
-from .perfil import Perfil, perfil_canela, perfil_coxa, secao
+from .perfil import Perfil, perfil_bacia, perfil_canela, perfil_coxa, secao
 
 # peças do esqueleto que a carenagem substitui ou escurece
 SUBSTITUIDAS = ("Tronco", "Pelve", "Cabeça", "Visor")
@@ -147,13 +147,7 @@ def pelve():
     ]
     lobo = revolve(make_face(bordas), Axis.X)
 
-    bacia = Perfil([
-        (z_lado - 14, x_tras - 1, x_frente + 1, -(yq + r + 0.5), yq + r + 0.5, 3.0),
-        (z_lado, x_tras - 1, x_frente + 1, -(yq + r + 0.5), yq + r + 0.5, 3.0),
-        (z_lado + 18, -49, 49, -(yq + 45), yq + 45, 3.0),
-        (z_lado + 32, -55, 57, -(yq + 39), yq + 39, 3.0),
-        (z_lado + 50, -62, 66, -(yq + 24), yq + 24, 3.2),
-    ], fecho=(14, 12), p=2.2).solido()       # em cima ela fecha por dentro da cintura
+    bacia = perfil_bacia().solido()
     # quilha no meio, entre os dois elos do quadril
     quilha = Pos(-6, 0, z_lado - 12) * scale(Sphere(14), by=(32 / 14, min(11.0, yq - 39.0) / 14, 1.0))
     s = bacia + quilha
@@ -272,7 +266,7 @@ def perna():
     # quadril: uma almofada branca cobre, por trás, o elo que desce do atuador
     # lateral (dentro da pelve) ao atuador da frente. Ela abre e fecha com a
     # perna.
-    x_elo = P.X_QUADRIL_LADO - 2 * P.ESP - P.FOLGA        # face de trás do elo
+    x_elo = P.PELVE_X[0] - P.ESP - P.FOLGA        # 4 mm à frente da face de trás do elo
     z_lado = P.Z_QUADRIL_LADO
     z_meio = (zq - 10 + z_lado + 30) / 2
     s = perfil_xz(yq - 30, yq + 34, Pos(x_elo - 8, z_meio)

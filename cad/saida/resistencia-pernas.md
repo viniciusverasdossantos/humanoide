@@ -1,4 +1,4 @@
-# Resistência das pernas
+# Resistência das pernas e da pelve
 
 Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. Não substitui o ensaio da perna impressa, na etapa 3.
 
@@ -40,6 +40,7 @@ Para a conta valer, cada peça tem de ser impressa com as camadas no sentido do 
 | Suporte do pé | de lado, com o perfil em L na mesa | a dobra do L não fica entre camadas |
 | Chapa do pé | deitada | é uma chapa |
 | Coxa e suporte do giro (chapa de fora, prateleira e disco numa peça só) | de lado, com o perfil em L na mesa | a dobra do L e a flexão da chapa de fora ficam no plano das camadas |
+| Estrutura da pelve | com a chapa de trás na mesa e os furos dos atuadores de pé | a flexão da chapa de trás fica no plano das camadas, e os furos saem redondos |
 | Elo do quadril | deitado sobre a chapa de lado, com o disco na mesa | a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas |
 
 ## Verificações
@@ -87,7 +88,11 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Elo do quadril | 2 parafusos M3 mais puxados do disco, na carcaça do atuador da frente: plástico sob arruela de 7 mm | 3,9 MPa | 8,9x | 31,2 MPa | 1,1x | 35,0 MPa |
 | Elo do quadril | chapa de trás de 12 mm: flexão, com o peso descendo à frente dela | 17,58 MPa | 2,0x | 22,7 MPa | 1,5x | 35,0 MPa |
 | Elo do quadril | chapa de trás: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 5,9 MPa | 1,7x | 10,0 MPa |
-| Elo do quadril | 6 parafusos M4 8.8 do flange do atuador lateral do quadril: tração no mais puxado | 62,4 MPa | 6,8x | 84,4 MPa | 5,1x | 427 MPa |
+| Elo do quadril | 6 parafusos M4 8.8 do flange do atuador lateral do quadril: tração no mais puxado | 60,4 MPa | 7,1x | 82,3 MPa | 5,2x | 427 MPa |
+| Pelve | parafuso M3 8.8 mais puxado da carcaça do atuador lateral do quadril, contando só os 4 que têm o bloco logo à frente: tração | 66,5 MPa | 6,4x | 126 MPa | 3,4x | 427 MPa |
+| Pelve | o mesmo parafuso: plástico sob arruela de 7 mm | 11,37 MPa | 3,1x | 21,6 MPa | 1,6x | 35,0 MPa |
+| Pelve | chapa de trás de 10 mm, do parafuso mais puxado até o bloco (4 mm), descontado o rebaixo da cabeça: flexão | 8,8 MPa | 4,0x | 16,68 MPa | 2,1x | 35,0 MPa |
+| Pelve | furos dos 8 parafusos M3 na chapa de trás: pressão, com o torque de abrir a perna e o peso | 2,0 MPa | 17,6x | 6,4 MPa | 5,4x | 35,0 MPa |
 | Suporte do pé | chapa em pé de 10 x 56 mm: flexão | 11,51 MPa | 3,0x | 26,1 MPa | 1,3x | 35,0 MPa |
 | Suporte do pé | 4 parafusos M4 da aba, com porca: plástico sob arruela de 9 mm | 3,9 MPa | 9,0x | 8,9 MPa | 3,9x | 35,0 MPa |
 | Suporte do pé | parafuso M3 do flange mais puxado: plástico sob arruela de 7 mm | 9,0 MPa | 3,9x | 20,5 MPa | 1,7x | 35,0 MPa |
@@ -124,6 +129,17 @@ As chapas da perna ficam só do lado de fora, e o peso desce pelo meio. No caso 
 - **Prateleiras do atuador de giro**: 14 mm cada, no lugar de 8. A emenda da coxa desceu 6 mm.
 - **Elo do quadril**: a chapa de lado tem 13 mm e a de trás, 12 mm, engrossada para trás, por baixo da almofada branca. Com 8 mm, a de trás já ficava no limite no passo normal, porque o peso desce 7 cm à frente dela.
 
+## Pelve
+
+Os dois atuadores laterais do quadril ficam lado a lado, a 16 mm um do outro, com a saída para trás. Uma peça só segura os dois e leva o peso do tronco até eles:
+
+- **Chapa de trás** de 10 mm, onde cada atuador é aparafusado pela face, com 8 parafusos M3. Para ela ter essa espessura, os dois atuadores foram 2 mm para a frente.
+- **Bloco** à frente da chapa, com um furo de 90 mm para cada atuador, que entra pela frente. Entre os dois furos sobra a espinha do meio, com 10 mm no ponto mais estreito; ela continua 24 mm abaixo do eixo, como quilha. Do eixo para cima o bloco enche a bacia branca até 1 mm da superfície.
+- **Piso da bateria**, de 4 mm, em cima, até a frente da cintura.
+- **Rasgo do conector**: o conector de cada atuador aponta 45° para cima e para o meio do robô. O rasgo vai da frente do bloco até ele e serve de canal para o cabo.
+
+O peso desce à frente da chapa de trás e tenta arrancar o atuador dela. A conta supõe que só seguram os 4 parafusos que têm o bloco logo à frente. Entre a espinha e o bloco de cima os esforços são baixos, porque ali a peça é maciça. Por baixo de cada atuador fica só o anel da chapa de trás, que a conta não aproveita. O que não entrou na conta: a ligação do piso com as paredes da cintura, que ainda não foram desenhadas.
+
 ## O que a conta não fecha: os rolamentos dos atuadores
 
 Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa pelo rolamento de saída. Os manuais não dizem quanto ele aguenta de lado. Reforçar as chapas não muda esses números.
@@ -135,7 +151,7 @@ Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço pass
 | Joelho (RobStride 06) | 321 | 6,9 | 321 | 32,8 |
 | Giro do quadril (RobStride 00); a força é ao longo do eixo | 321 | 14,8 | 321 | 46,0 |
 | Quadril, frente (RobStride 06) | 321 | 3,5 | 321 | 39,0 |
-| Quadril, lado (RobStride 06) | 321 | 19,72 | 321 | 26,7 |
+| Quadril, lado (RobStride 06) | 321 | 19,08 | 321 | 26,0 |
 
 É para medir na bancada (etapa 2) e perguntar ao fabricante. Regra para o tornozelo lateral: se o rolamento do RobStride 00 não aguentar a força da biela, entram duas bielas, uma de cada lado do eixo, que dão torque puro e metade da força em cada uma.
 

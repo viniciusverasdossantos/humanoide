@@ -51,7 +51,8 @@ PELVE_X = (-46.0, 50.0)
 
 # quadril: ordem das juntas lado -> frente -> giro
 Z_QUADRIL_LADO = 548.0   # eixo do atuador lateral, que fica dentro da pelve
-X_QUADRIL_LADO = -38.0   # face de fixação desse atuador (saída para trás)
+CHAPA_PELVE = 10.0       # chapa de trás da pelve, onde os dois atuadores laterais são aparafusados
+X_QUADRIL_LADO = PELVE_X[0] + CHAPA_PELVE   # face de fixação desse atuador (saída para trás)
 Y_GIRO_COXA = Y_QUADRIL   # eixo do giro, na linha da perna (passa pelo joelho e pelo tornozelo)
 Z_GIRO_COXA = 355.0      # face de fixação do atuador de giro (saída para baixo)
 RAIO_LOBO_PELVE = 46.0   # a pelve envolve cada atuador lateral com este raio
@@ -98,6 +99,11 @@ DISCO_ATUADOR = 13.0     # disco preso à carcaça desses dois atuadores (canela
 ESP_GIRO = 14.0          # prateleiras acima e abaixo do atuador de giro da coxa
 ELO_TRAS = 12.0          # chapa de trás do elo do quadril, por baixo da almofada branca
 PELE_COXA = 1.0          # as chapas de fora da coxa enchem a casca até este tanto da superfície
+# estrutura da pelve: chapa de trás, bloco entre os dois atuadores laterais do
+# quadril e piso da bateria, numa peça só
+FOLGA_FURO_PELVE = 1.0   # entre as orelhas do atuador e o furo em que ele entra
+QUILHA_PELVE = 24.0      # quanto o bloco desce abaixo do eixo, entre os dois atuadores
+PISO_BATERIA = 4.0       # espessura do piso em que a bateria apoia
 
 # impressora
 VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)

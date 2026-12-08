@@ -1,4 +1,5 @@
-"""Conta de resistência das pernas: tornozelo com biela, canela, joelho, coxa e quadril.
+"""Conta de resistência das pernas e da pelve: tornozelo com biela, canela, joelho, coxa, quadril
+e estrutura da pelve.
 
 Uso:  python cad/resistencia.py      (grava cad/saida/resistencia-pernas.md)
 
@@ -76,8 +77,10 @@ zq, z_giro, y_giro = P.Z_QUADRIL, P.Z_GIRO_COXA, P.Y_GIRO_COXA
 E_GIRO = P.ESP_GIRO                 # prateleiras acima e abaixo do atuador de giro
 Z_SH = z_giro - E_GIRO              # face de baixo da prateleira do suporte do giro
 Z_CX = Z_SH - P.FOLGA               # face de cima da prateleira da coxa
-X_ELO = P.X_QUADRIL_LADO - ESP - P.FOLGA    # face da frente da chapa de trás do elo do quadril
+X_ELO = P.PELVE_X[0] - P.FOLGA      # face da frente da chapa de trás do elo do quadril
 E_ELO = P.ELO_TRAS
+E_PELVE = P.CHAPA_PELVE             # chapa de trás da pelve
+R_FURO_PELVE = RS06.d_orelhas / 2 + P.FOLGA_FURO_PELVE   # furo em que o atuador lateral entra
 M4_AREA = 8.78                      # área resistente da rosca M4 (mm²)
 PAREDE = P.PAREDE_CANELA
 
@@ -374,6 +377,7 @@ def conta(c):
     r.append(("Canela", "os mesmos parafusos M3, classe 8.8: tração", por_m3_disco / M3_AREA,
               ACO_88, "MPa"))
     r += conta_coxa(c)
+    r += conta_pelve(c)
 
     # ---- pé
     m_pe = momento_lado(c, Y_SUPORTE, 0.0)
@@ -467,6 +471,40 @@ def conta_coxa(c):
     return r
 
 
+def conta_pelve(c):
+    """Estrutura da pelve. Cada atuador lateral do quadril é preso pela face
+    na chapa de trás, por 8 parafusos M3. O peso desce à frente dessa chapa e
+    tenta arrancar o atuador dela. A conta supõe que só seguram os 4
+    parafusos que têm o bloco logo à frente: 2 junto do piso e 2 junto da
+    espinha do meio."""
+    r = []
+    raio = RS06.d_circ_m3 / 2
+    m_y = c["V"] * (c["x_cop"] - P.X_QUADRIL_LADO)                  # peso à frente da chapa
+    m_z = c["giro"] + c["H"] * (c["x_cop"] - P.X_QUADRIL_LADO)      # giro da perna e força de lado
+    pos = [(raio * math.cos(math.radians(a)), raio * math.sin(math.radians(a)))
+           for a in (67.5, 112.5, 157.5, 202.5)]
+    cy = sum(p[0] for p in pos) / 4
+    cz = sum(p[1] for p in pos) / 4
+    i_y = sum((p[1] - cz) ** 2 for p in pos)
+    i_z = sum((p[0] - cy) ** 2 for p in pos)
+    tracao = max(abs(m_y * (p[1] - cz) / i_y) + abs(m_z * (p[0] - cy) / i_z) for p in pos)
+    r.append(("Pelve", "parafuso M3 8.8 mais puxado da carcaça do atuador lateral do quadril, "
+              "contando só os 4 que têm o bloco logo à frente: tração", tracao / M3_AREA, ACO_88,
+              "MPa"))
+    r.append(("Pelve", "o mesmo parafuso: plástico sob arruela de 7 mm",
+              tracao / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+    braco = R_FURO_PELVE - raio
+    r.append(("Pelve", f"chapa de trás de {E_PELVE:.0f} mm, do parafuso mais puxado até o bloco "
+              f"({braco:.0f} mm), descontado o rebaixo da cabeça: flexão",
+              tracao * braco / w_ret(7.0 + 2 * braco, E_PELVE - 2.2), PLANO, "MPa"))
+    # no plano da chapa: o torque de abrir a perna e o peso, nos 8 parafusos
+    torque = min(PICO_06 * 1000, momento_lado(c, yq, P.Z_QUADRIL_LADO))
+    corte = torque / (8 * raio) + math.hypot(c["V"], c["H"]) / 8
+    r.append(("Pelve", "furos dos 8 parafusos M3 na chapa de trás: pressão, com o torque de abrir "
+              "a perna e o peso", corte / (3.0 * (E_PELVE - 2.2)), ESMAGA, "MPa"))
+    return r
+
+
 def atuadores(c):
     """Esforços que passam pelo rolamento de saída de cada atuador e que o
     manual não diz se ele aguenta: (atuador, força radial N, momento N·m)."""
@@ -492,7 +530,7 @@ def num(v):
 
 def relatorio():
     normal, extremo = casos()
-    r = ["# Resistência das pernas\n",
+    r = ["# Resistência das pernas e da pelve\n",
          "Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta "
          "aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. "
          "Não substitui o ensaio da perna impressa, na etapa 3.\n",
@@ -546,6 +584,8 @@ def relatorio():
             ("Coxa e suporte do giro (chapa de fora, prateleira e disco numa peça só)",
              "de lado, com o perfil em L na mesa",
              "a dobra do L e a flexão da chapa de fora ficam no plano das camadas"),
+            ("Estrutura da pelve", "com a chapa de trás na mesa e os furos dos atuadores de pé",
+             "a flexão da chapa de trás fica no plano das camadas, e os furos saem redondos"),
             ("Elo do quadril", "deitado sobre a chapa de lado, com o disco na mesa",
              "a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas")):
         r.append("| " + " | ".join(linha) + " |")
@@ -620,6 +660,27 @@ def relatorio():
     r.append(f"- **Elo do quadril**: a chapa de lado tem {E_DISCO:.0f} mm e a de trás, {E_ELO:.0f} "
              "mm, engrossada para trás, por baixo da almofada branca. Com 8 mm, a de trás já "
              "ficava no limite no passo normal, porque o peso desce 7 cm à frente dela.\n")
+
+    r.append("## Pelve\n")
+    r.append("Os dois atuadores laterais do quadril ficam lado a lado, a 16 mm um do outro, com a "
+             "saída para trás. Uma peça só segura os dois e leva o peso do tronco até eles:\n")
+    r.append(f"- **Chapa de trás** de {E_PELVE:.0f} mm, onde cada atuador é aparafusado pela face, "
+             "com 8 parafusos M3. Para ela ter essa espessura, os dois atuadores foram 2 mm para a "
+             "frente.")
+    r.append(f"- **Bloco** à frente da chapa, com um furo de {2 * R_FURO_PELVE:.0f} mm para cada "
+             "atuador, que entra pela frente. Entre os dois furos sobra a espinha do meio, com "
+             f"{2 * (yq - R_FURO_PELVE):.0f} mm no ponto mais estreito; ela continua "
+             f"{P.QUILHA_PELVE:.0f} mm abaixo do eixo, como quilha. Do eixo para cima o bloco enche "
+             "a bacia branca até 1 mm da superfície.")
+    r.append(f"- **Piso da bateria**, de {P.PISO_BATERIA:.0f} mm, em cima, até a frente da cintura.")
+    r.append("- **Rasgo do conector**: o conector de cada atuador aponta 45° para cima e para o "
+             "meio do robô. O rasgo vai da frente do bloco até ele e serve de canal para o cabo.\n")
+    r.append("O peso desce à frente da chapa de trás e tenta arrancar o atuador dela. A conta "
+             "supõe que só seguram os 4 parafusos que têm o bloco logo à frente. Entre a espinha e "
+             "o bloco de cima os esforços são baixos, porque ali a peça é maciça. Por baixo de cada "
+             "atuador fica só o anel da chapa de trás, que a conta não aproveita. O que não entrou "
+             "na conta: a ligação do piso com as paredes da cintura, que ainda não foram "
+             "desenhadas.\n")
 
     r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
     r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "

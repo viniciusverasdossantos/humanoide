@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.16, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.17, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -164,6 +164,18 @@ Esta versão fecha o que tinha ficado em aberto no tornozelo com biela e reforç
 - **Erro corrigido no teste do esqueleto**: na versão 0.15, o teste das pernas dobradas e a varredura das juntas (`cad/gerar.py` e `cad/varrer_juntas.py`) punham a biela no lugar errado quando o pé inclinava de lado. Ela ia parar no vão entre as pernas, então esses dois testes não conferiam a biela de verdade. O teste das cascas (`cad/conferir_carenagem.py`) sempre a pôs no lugar certo. Corrigido, os testes foram refeitos e o resultado é o mesmo: as 18 poses das pernas continuam livres, a varredura continua com 3 de 108 e 2 de 90 combinações com colisão, todas de um pé com a outra perna, e a biela não encosta em nada com o pé inclinado até 20° para cada lado.
 - **O que a conta não fecha**: os rolamentos de saída dos atuadores. Como as chapas ficam só do lado de fora, o momento de lado da perna passa pelo rolamento de cada atuador, e reforçar as chapas não muda isso. No passo normal e no caso extremo, em N·m: tornozelo da frente, 11 e 24; joelho, 7 e 33; giro do quadril, 15 e 46; quadril, frente, 4 e 39; quadril, lado, 20 e 27. Os manuais não dão o limite (seção 13).
 
+### O que mudou da versão 0.16
+
+A peça da pelve que segura os dois atuadores laterais do quadril estava em aberto. Foi desenhada e conferida; a conta está em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+
+- **Estrutura da pelve**: é uma peça só. Atrás, uma chapa de 10 mm, onde cada atuador é aparafusado pela face, com 8 parafusos M3. À frente dela, um bloco com um furo de 90 mm para cada atuador, que entra pela frente. Entre os dois furos sobra a espinha do meio, com 10 mm no ponto mais estreito; ela continua 24 mm abaixo do eixo, como quilha. Em cima, o piso da bateria, de 4 mm, que vai até a frente da cintura. Do eixo para cima o bloco enche a bacia branca até 1 mm da superfície, como as chapas de fora da coxa. Por baixo de cada atuador fica só o anel da chapa de trás, redondo em volta do eixo, para a perna abrir e fechar.
+- **O que mudou em volta**: os dois atuadores laterais do quadril foram 2 mm para a frente, para a chapa de trás ter 10 mm no lugar de 8. O conector de cada um passou a apontar 45° para cima e para o meio do robô. Apontando para cima, como estava, ele ficava a 2 mm da bateria, sem lugar para o plugue. O bloco tem um rasgo da frente até o conector, por onde o atuador entra e o cabo sai.
+- **Resultado da conta**: o peso desce à frente da chapa de trás e tenta arrancar o atuador dela, com 19 N·m no passo normal e 26 N·m no caso extremo, mais 18 N·m do giro da perna e da força de lado. A conta supõe que só seguram os 4 parafusos que têm o bloco logo à frente. O mais puxado leva 334 N no passo normal e 634 N no caso extremo. O plástico sob a arruela dele fica em 3,1x e 1,6x, e a chapa, em 4,0x e 2,1x. Entre a espinha e o bloco de cima os esforços são baixos, porque ali a peça é maciça.
+- **Perna fechando**: a quilha é 14 mm mais curta que o volume que o modelo usava no lugar da pelve. Fechando, a perna não encosta mais na pelve a 25°: fica livre até 35°, 15° além do limite da junta, que é até onde a varredura vai.
+- **Massa**: a peça tem 285 g se impressa maciça em PA-CF. A estimativa da pelve (600 g, com a casca) e a massa do robô não mudaram.
+- **Impressão**: com a chapa de trás na mesa e os furos dos atuadores de pé. Mede 110 × 189 × 93 mm e cabe na K2 Plus.
+- **O que não foi feito**: a ligação do piso com as paredes da cintura, que ainda são um volume simples; os furos dos 16 parafusos e os rebaixos das cabeças, que não estão no modelo; o caminho dos cabos dos dois atuadores, da frente do bloco até o tronco; e a fixação da bateria. O manual do RobStride 06 não cota a direção em que o plugue entra no conector: conferir com a peça na mão.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -253,7 +265,7 @@ O que o teste não cobre, ou mostrou como limite:
 - **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (248 mm). Pendurado reto, o cotovelo entra na casca da pelve. O braço fica livre a partir de 2° de abertura, com 2,8 mm de folga, e esse passou a ser o limite de baixo do ombro lateral. O modelo usa como repouso 6° de abertura e o cotovelo dobrado 12°, como na imagem de referência; ali a menor folga do braço para a pelve é de 13 mm, e as mãos ficam a 346 mm uma da outra, por fora.
 - **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica dentro da cabeça. Parada, a cabeça fica a 19 mm do peito; o movimento dela (±70° de giro, ±30° de inclinação) ainda não foi conferido no modelo.
 - **Mão**: o servo fica dentro da palma, com o eixo na linha dos nós dos dedos. O mecanismo que leva o movimento aos quatro dedos ainda não foi desenhado.
-- **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. A peça que segura os dois tem de caber nesse espaço e ainda não foi desenhada.
+- **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. Uma peça só segura os dois: chapa de trás de 10 mm, bloco com um furo para cada atuador e espinha de 10 mm entre eles (seção 9).
 - **Centro de massa**: cai 4 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 46 mm, e até a ponta do pé, de 114 mm.
 - **Tornozelo**: o pé inclina para o lado em volta de um pino a 103 mm do chão, um parafuso M8 que passa pelas duas orelhas do berço e pelo olhal da canela. O atuador da frente fica logo abaixo, com o eixo a 60 mm; entre ele e o olhal do pino sobram 3,5 mm. O atuador lateral fica deitado na panturrilha, com o eixo a 166 mm, e move o pé por uma manivela e uma biela. Como o pino fica acima do chão, a sola anda para o lado quando o pé inclina: com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem (20° com a perna aberta o mesmo ângulo). Sozinha, a junta lateral fica livre de -25° a +25°; a 30° a manivela encosta na antepara da canela.
 - **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo lateral, para cima, dentro da canela; no tornozelo da frente, para baixo, dentro do sapato; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para cima, dentro da gola do braço.
@@ -510,6 +522,8 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 
 **Coxa e quadril.** A coxa são duas peças, uma acima e outra abaixo do atuador de giro. Cada uma tem a chapa de fora, a prateleira de 14 mm que segura o atuador de giro e o disco da junta, e é impressa de lado, com o perfil em L na mesa: a dobra do L e a flexão da chapa ficam no plano das camadas. A chapa de fora enche a casca até 1 mm da superfície, então a metade de fora da coxa é estrutura; a metade de dentro continua sendo uma casca fina, presa nela. O elo do quadril é impresso deitado sobre a chapa de lado, com o disco na mesa.
 
+**Pelve.** Uma peça só segura os dois atuadores laterais do quadril: a chapa de trás de 10 mm, o bloco com um furo para cada atuador, a espinha de 10 mm entre eles e o piso da bateria. É impressa com a chapa de trás na mesa e os furos de pé, para a flexão da chapa ficar no plano das camadas e os furos saírem redondos. Do eixo dos atuadores para cima ela tem a forma da bacia branca e é pintada; por baixo, o anel preto em volta de cada atuador fica à mostra.
+
 ### 9.1 Prévia da carenagem
 
 ![Referência ao lado da prévia](imagens/previa-comparacao.png)
@@ -614,11 +628,10 @@ Como o projeto garante isso:
 - Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 21 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.
 - Mecanismo da mão: como um servo move os quatro dedos, quanto ela abre e se segura os 300 g da carga útil.
 - Movimento da cabeça (giro e inclinação): conferir no modelo se ela encosta no peito.
-- Peça da pelve entre os dois atuadores laterais do quadril, que ficam a 16 mm um do outro: desenhar e conferir a resistência.
+- Estrutura da pelve: desenhar a ligação do piso da bateria com as paredes da cintura, os furos e rebaixos dos 16 parafusos M3, o caminho dos cabos dos atuadores laterais do quadril e a fixação da bateria. Conferir a direção do plugue no conector do RobStride 06 com a peça na mão. O teto do bloco por cima de cada atuador tem cerca de 2 mm no ponto mais fino; a conta não depende dele, mas ele pode pedir reforço na impressão.
 - RobStride 05 no giro do braço e no cotovelo, se quiser o braço ainda mais fino, ao custo da folga do cotovelo (seção 5.4). Avaliado na versão 0.15 e deixado de fora.
 - Tornozelo com biela: medir a folga das rótulas e das buchas na montagem da perna (0,1 mm em cada rótula dá perto de 0,6° no pé); desenhar a parede de 2,5 mm da canela, os parafusos da antepara e da tampa e a passagem dos cabos, que no modelo ainda são um volume maciço; e ensaiar a perna impressa com carga antes de pôr o robô em pé, porque a conta de resistência é de mão.
 - Coxa e quadril: a conta de resistência é de mão e supõe peças maciças. No modelo, as chapas de fora da coxa ainda não têm os furos, os rebaixos, os encaixes da metade de dentro da casca nem a passagem dos cabos; desenhar e conferir de novo. A folga mais baixa é a do plástico sob os 2 parafusos M3 mais puxados do disco do elo do quadril (1,1x no caso extremo): avaliar arruela maior ou inserto. Ensaiar a perna impressa com carga de lado antes de pôr o robô em pé.
-- Pelve e perna fechando: com o atuador da frente do quadril 8 mm para dentro, a perna encosta no volume da pelve a 25°, 5° além do limite. A peça da pelve ainda não foi desenhada; quando for, deixar o rebaixo ali.
 - Cintura ainda mais fina de lado (hoje 90 × 124 mm): com bateria 10S1P sob encomenda, de 10 células e 5 Ah, em pé no centro do tronco, ela chegaria perto de 80 × 90 mm, com o robô uns 0,35 kg mais leve e a autonomia andando de 58 para cerca de 48 min. É conta de layout, ainda não modelada.
 - Mini PC nas costas: conferir a ventilação dentro da casca, o caminho dos cabos até a bateria e se a cabeça inclinada para trás encosta nele.
 - Luvas brancas das juntas: têm 3,7 mm de espessura e ficam a 1,2 mm das cascas da coxa e da canela. Conferir a folga com as peças impressas.

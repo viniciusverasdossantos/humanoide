@@ -23,7 +23,7 @@ from build123d import (Axis, Box, CenterOf, Circle, Cylinder, Plane, Polygon, Po
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
                         zona_plugue)
-from .perfil import perfil_canela, perfil_coxa
+from .perfil import perfil_bacia, perfil_canela, perfil_coxa
 
 ESP = P.ESP
 FOLGA = P.FOLGA
@@ -158,6 +158,10 @@ def pino(a, face, eixo, ate):
 
 
 # ------------------------------------------------------------------------ perna
+# Para onde aponta o conector do atuador lateral do quadril esquerdo, visto de
+# trás: 45° para cima e para o meio do robô.
+REF_CONECTOR_LADO = (0, -1, 1)
+
 # Juntas da perna esquerda, da pelve para o pé: (nome, ponto do eixo, direção).
 # O elo N de uma peça é o número de juntas entre ela e a pelve.
 # Ângulo positivo: lado = abre a perna; frente e joelho = leva para trás;
@@ -204,8 +208,10 @@ def perna():
     e_giro = P.ESP_GIRO
 
     p = []
+    # o conector do atuador lateral aponta para cima e para o meio do robô, onde
+    # a estrutura da pelve tem material para abrir o rasgo dele
     p += atuador("Quadril, lado", RS06, (x_lado, yq, z_lado), (-1, 0, 0), g,
-                 elo_corpo=0, elo_flange=1)
+                 ref=REF_CONECTOR_LADO, elo_corpo=0, elo_flange=1)
     p += atuador("Quadril, frente", RS06, (0, yh, zq), (0, 1, 0), g,
                  elo_corpo=1, elo_flange=2)
     p += atuador("Giro do quadril", RS00, (0, y_giro, z_giro), (0, 0, -1), g,
@@ -228,7 +234,7 @@ def perna():
     # para trás sem bater. A chapa de trás leva, dobrando, o peso que desce
     # 5 cm à frente dela: por isso é grossa, para trás, por baixo da almofada
     # branca do quadril. A chapa de lado torce com o momento de lado da perna.
-    xh = x_lado - ESP - FOLGA
+    xh = P.PELVE_X[0] - FOLGA
     e_tras = P.ELO_TRAS
     s = pino(RS06, (x_lado, yq, z_lado), (-1, 0, 0), x_lado - xh)
     s += disco((xh - e_tras, yq, z_lado), (1, 0, 0), 60, e_tras)
@@ -542,13 +548,54 @@ def pelve():
     z_lado = P.Z_QUADRIL_LADO
     s = caixa((x0, x1), (-lp, lp), (z_lado, P.TRONCO_Z[0]), raio=20)
     meio = min(26.0, P.Y_QUADRIL - 34.0)     # entre os dois elos do quadril, com 4 mm de folga
-    s += caixa((x0, x1), (-meio, meio), (z_lado - 38, z_lado))
+    s += caixa((x0, x1), (-meio, meio), (z_lado - P.QUILHA_PELVE - 2, z_lado))
     x_fim = P.X_QUADRIL_LADO + RS06.l_corpo + RS06.l_tampa + 5
     for lado in (1, -1):
         s += colocar(Cylinder(P.RAIO_LOBO_PELVE, x_fim - x0, align=BAIXO),
                      (x0, lado * P.Y_QUADRIL, z_lado), (1, 0, 0))
         s -= furo((P.X_QUADRIL_LADO, lado * P.Y_QUADRIL, z_lado), (1, 0, 0),
-                  RS06.d_ressalto + 0.4, 2 * ESP + 2)
+                  RS06.d_ressalto + 0.4, 2 * P.CHAPA_PELVE + 2)
+    return s
+
+
+def estrutura_pelve():
+    """Peça que segura os dois atuadores laterais do quadril e leva o peso do
+    tronco até eles. É uma peça só, com quatro partes:
+    - chapa de trás, onde os dois atuadores são aparafusados pela face (a
+      saída deles passa por ela, para trás, até o elo do quadril);
+    - bloco à frente da chapa, com um furo redondo para cada atuador, que
+      entra pela frente. Entre os dois furos sobra a espinha do meio, com
+      10 mm no ponto mais estreito;
+    - quilha: a espinha continua abaixo do eixo, entre os dois furos;
+    - piso da bateria, em cima, que vai até a frente da cintura.
+    Do eixo para cima o bloco enche a bacia branca até 1 mm da superfície,
+    como as chapas de fora da coxa. Por baixo de cada atuador fica só o anel
+    da chapa de trás, redondo em volta do eixo, para a perna abrir e fechar."""
+    z_lado, yq = P.Z_QUADRIL_LADO, P.Y_QUADRIL
+    x0, x_face = P.PELVE_X[0], P.X_QUADRIL_LADO
+    x1 = x_face + RS06.l_corpo + RS06.l_tampa + 5      # 5 mm além do fundo dos atuadores
+    z_piso = P.TRONCO_Z[0]
+    z_alto = z_piso + P.PISO_BATERIA
+    r_furo = RS06.d_orelhas / 2 + P.FOLGA_FURO_PELVE
+    r_anel = P.RAIO_LOBO_PELVE - 1.5                   # o mesmo raio do lobo preto da casca
+    lc = P.CINTURA_LARGURA / 2
+    dentro = perfil_bacia().miolo(P.PELE_COXA, z_lado, z_alto, passo=8.0)
+    s = dentro & caixa((x0, x1), (-200, 200), (z_lado, z_alto))
+    s += caixa((x0, x1), (-yq, yq), (z_lado - P.QUILHA_PELVE, z_lado))
+    s += caixa((x0, P.CINTURA_X[1]), (-lc, lc), (z_piso, z_alto))
+    for lado in (1, -1):
+        s += disco((x0, lado * yq, z_lado), (1, 0, 0), 2 * r_anel, x_face - x0)
+    # rasgo do conector: o ressalto dele passa 4 mm do corpo, e o atuador entra
+    # pela frente. O rasgo vai da frente do bloco até 1 mm antes do ressalto e
+    # serve também de canal para o cabo
+    fundo = RS06.l_corpo - 8 - 7 - 1.0
+    rasgo = Pos(RS06.d_corpo / 2 + 2.25, 0, -fundo - 100.0) * Box(8.5, 24.0, 200.0)
+    for lado in (1, -1):
+        centro = (x_face, lado * yq, z_lado)
+        s -= colocar(Cylinder(r_furo, 200.0, align=BAIXO), centro, (1, 0, 0))
+        s -= furo(centro, (1, 0, 0), RS06.d_ressalto + 0.4, 2 * P.CHAPA_PELVE + 2)
+        ref = (REF_CONECTOR_LADO[0], lado * REF_CONECTOR_LADO[1], REF_CONECTOR_LADO[2])
+        s -= colocar(rasgo, centro, (-1, 0, 0), ref)
     return s
 
 
@@ -558,6 +605,8 @@ def tronco():
     lt = P.TRONCO_LARGURA / 2
 
     p.append(Peca("Pelve", pelve(), "casca", g, chave_massa="pelve"))
+    p.append(Peca("Estrutura da pelve", estrutura_pelve(), "estrutura", g, chave_massa="pelve",
+                  impressa=True))
 
     # em cima, a largura dos ombros; na altura da bateria, só a largura dela;
     # atrás, a caixa do mini PC

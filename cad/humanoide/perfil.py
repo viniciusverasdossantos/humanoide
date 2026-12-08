@@ -165,3 +165,18 @@ def perfil_coxa():
         (440, -45, 45, yq - 33, yq + 47, 2.5),
         (474, -42, 42, yq - 30, yq + 47, 2.5),
     ], fecho=(24, 30))
+
+
+def perfil_bacia():
+    """Bacia branca da pelve: larga na altura dos atuadores laterais do
+    quadril, fechando para a cintura. Em cima ela fecha por dentro da cintura."""
+    z_lado, yq = P.Z_QUADRIL_LADO, P.Y_QUADRIL
+    r = P.RAIO_LOBO_PELVE - 1.5
+    x_tras, x_frente = P.PELVE_X[0], 44.0
+    return Perfil([
+        (z_lado - 14, x_tras - 1, x_frente + 1, -(yq + r + 0.5), yq + r + 0.5, 3.0),
+        (z_lado, x_tras - 1, x_frente + 1, -(yq + r + 0.5), yq + r + 0.5, 3.0),
+        (z_lado + 18, -49, 49, -(yq + 45), yq + 45, 3.0),
+        (z_lado + 32, -55, 57, -(yq + 39), yq + 39, 3.0),
+        (z_lado + 50, -62, 66, -(yq + 24), yq + 24, 3.2),
+    ], fecho=(14, 12), p=2.2)
