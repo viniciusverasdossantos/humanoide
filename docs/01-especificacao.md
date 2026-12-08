@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.15, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.16, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -9,7 +9,7 @@ Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuad
 | Item | Definição |
 |---|---|
 | Altura | 90 cm |
-| Massa | 15,6 kg (estimativa; faixa provável de 15,5 a 17,5 kg) |
+| Massa | 16,3 kg (estimativa; faixa provável de 16 a 18 kg) |
 | Juntas | 26: 6 por perna, 5 por braço, 1 por mão (os quatro dedos fecham juntos), 2 no pescoço |
 | Atuadores | 20 comprados prontos, de dois modelos: 6 RobStride 06 (quadril, lado e frente, e joelho) e 14 RobStride 00 (giro do quadril, tornozelos e braços) |
 | Servos seriais | 6 Feetech STS3215: punhos, mãos e pescoço |
@@ -142,6 +142,28 @@ Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuad
 - **O que não deu para fazer**: esconder a emenda da coxa e cobrir o atuador da frente do quadril com a casca da coxa. Uma casca que gira com a coxa teria de ser redonda, com 104 mm de diâmetro, para não bater no que fica dentro (a coxa tem 80 mm). E por cima do atuador do quadril só sobram 2,5 mm até a pelve. A emenda da coxa ficou só mais fina, com 1 mm.
 - **RobStride 05 no braço**: avaliado e não adotado. O manual do fabricante dá 46 mm de diâmetro por 44 de comprimento, 191 g, 1,2 N·m contínuos parado e 5,5 de pico. Ele só cabe no giro do braço e no cotovelo, e deixaria o cotovelo com folga de 1,1x para segurar 300 g (hoje 3,2x). O braço continua com o RobStride 00 (seção 5.4).
 
+### O que mudou da versão 0.15
+
+Esta versão fecha o que tinha ficado em aberto no tornozelo com biela e reforça a perna inteira, do pé ao quadril, a partir de uma conta de resistência. A conta completa está em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md), gerada por `cad/resistencia.py`.
+
+- **Conta de resistência**: cada peça da perna, do pé ao quadril, foi conferida em dois casos de carga. No passo normal (o peso todo numa perna, vezes 2, com o apoio no meio do pé) tudo passa, e a menor folga é de 2,0x, na chapa de trás do elo do quadril. No caso extremo (o mesmo peso na borda de dentro do pé, com força de lado, e os atuadores do tornozelo, do joelho e do giro todos no pico) tudo passa depois dos reforços descritos abaixo. As folgas menores são 1,1x (plástico sob os parafusos do disco do elo do quadril), 1,2x (braço da manivela) e 1,3x (chapa de fora da coxa e suporte do pé). As tensões admissíveis já têm fator 2 sobre a resistência do material. A conta é de mão, com fórmulas de viga, e supõe peças maciças de PA-CF seco; não substitui o ensaio da perna impressa.
+- **Reforços no tornozelo**: a orelha de trás do berço passou de 8 para 11 mm, e a biela encosta direto nela, sem calço. A chapa do berço, entre as orelhas e o atuador da frente, passou de 8 para 10 mm: com 8 ela ficava em 1,0x. O braço da manivela ficou mais largo. A chapa presa ao flange do atuador da frente do tornozelo virou uma peça em L separada, o suporte do pé, com 10 mm de espessura e 56 mm de largura, aparafusada na chapa do pé; assim cada uma é impressa com as camadas no sentido do esforço. Abaixo do joelho, a chapa de fora da canela tem 15 mm no trecho entre os dois atuadores.
+- **Disco do joelho**: o disco que prende a canela à carcaça do atuador do joelho passou de 8 para 13 mm; com 8 ele ficava em 0,7x. Para a perna não alargar por fora, o atuador do joelho foi 6 mm para dentro: o vão entre os dois joelhos caiu de 50 para 38 mm, e por fora nada mudou. Os 8 parafusos M3 desse disco ficam 5 mm mais compridos. O momento de lado da perna passa pela linha dos dois parafusos de baixo; ali o disco trabalha com 23 MPa no caso extremo (1,5x), já descontados os furos e os rebaixos das cabeças.
+- **Coxa e quadril reforçados**: as chapas da perna ficam só do lado de fora, e o peso desce pelo meio. No caso extremo isso dá de 31 a 44 N·m de momento de lado, do joelho ao quadril. Com as chapas de 8 mm, a da coxa ficava em 0,6x e a do suporte do giro em 0,5x; a chapa de trás do elo do quadril já ficava no limite no passo normal, porque o peso desce 7 cm à frente dela. O que mudou:
+  - As chapas de fora da coxa (uma abaixo e outra acima do atuador de giro) agora enchem a casca, de dentro até 1 mm da superfície. Ficam com 13 e 15 mm de espessura média, mais grossas no meio. Por fora a peça tem a forma da casca e é pintada de branco, como a canela. A largura da coxa não mudou.
+  - O atuador da frente do quadril foi 8 mm para dentro, e o disco preso à carcaça dele passou de 8 para 13 mm. O vão entre esses dois atuadores caiu de 50 para 34 mm.
+  - As duas prateleiras do atuador de giro passaram de 8 para 14 mm, e a emenda da coxa desceu 6 mm.
+  - No elo do quadril, a chapa de trás passou de 8 para 12 mm, engrossada para trás, por baixo da almofada branca; a de lado tem os 13 mm do disco.
+  - Os discos pretos do quadril e do joelho, por fora da coxa, ficaram retos, rentes à casca.
+- **O que o reforço custa**: as três peças do quadril e da coxa passaram de 343 para 559 g por perna, se impressas maciças. A estimativa da perna subiu 0,25 kg, o robô foi de 15,85 para 16,35 kg e os torques exigidos subiram cerca de 3% (seção 6.2). Fechando para dentro, a perna agora encosta na pelve a 25° (antes, a 35°); o limite da junta é 20°. O joelho encosta a 130° (antes, a 135°); o limite é 120°. A coxa e o suporte do giro passam a ser impressos em PA-CF.
+- **Casca da canela como estrutura**: da panturrilha para baixo, quem leva a carga é a própria casca, com parede de 2,5 mm, impressa numa peça só com a chapa do joelho e a haste do tornozelo. Uma antepara de 8 mm, com o contorno de dentro da casca, segura o atuador lateral pela face e fecha a seção; um piso embaixo dele liga as paredes à haste. Atrás da antepara a casca é uma tampa aparafusada, por onde se chega à manivela e à biela; a emenda aparece como uma linha de 0,8 mm atrás e dos lados da panturrilha. No caso extremo a casca trabalha com 7 MPa, 5 vezes abaixo do admissível. A antepara é o que segura a torção: sem ela fechando a seção, a torção passaria de 0,9 para perto de 40 MPa.
+- **O que a casca estrutural custa**: a panturrilha ficou com 83 mm de fundo (eram 80): 1 mm a mais na frente, para sobrar parede em volta do atuador, e 2 mm atrás, para caber a porca que prende a rótula de cima da biela. A largura continua em 70 mm. A canela passa a ser impressa em PA-CF e pintada de branco, e não mais em ASA ou PETG.
+- **Ferragens escolhidas**: terminais rotulares fêmea M5 nas duas pontas da biela, unidos por uma haste roscada M5; o pino é um parafuso M8 de haste lisa, classe 10.9, que gira em duas buchas de bronze com aba de 8 × 12 × 12 mm, prensadas no olhal da canela. No lugar de rolamento de esferas: um 608 de linha econômica aguenta 656 N parado, e a orelha de trás leva até 1.250 N. A lista está na [lista de materiais](02-lista-de-materiais.md). Essas peças somam 115 g por tornozelo e entraram na conta de massa: o robô passou de 15,62 para 15,85 kg. Com o reforço da coxa e do quadril ele vai a 16,35 kg, e o centro de massa fica a 485 mm de altura (eram 493).
+- **Uma biela ou duas**: fica uma. A biela leva 700 N com o atuador no pico, e os terminais aguentam 5,2 kN. O que decide é o rolamento de saída do RobStride 00, que recebe essa força de lado e 7,7 N·m de momento; o manual não diz quanto ele aguenta. Se a bancada ou o fabricante mostrarem que não aguenta, entram duas bielas, uma de cada lado do eixo: o atuador passa a dar torque puro, cada biela leva metade da força e uma tira a folga da outra.
+- **O que não deu para fazer**: medir a folga das rótulas e das buchas. Só dá com as peças na mão; ficou para a montagem da perna, na etapa 3. A casca também continua maciça no modelo 3D: a parede de 2,5 mm, os parafusos da antepara e da tampa e a passagem dos cabos ainda não foram desenhados.
+- **Erro corrigido no teste do esqueleto**: na versão 0.15, o teste das pernas dobradas e a varredura das juntas (`cad/gerar.py` e `cad/varrer_juntas.py`) punham a biela no lugar errado quando o pé inclinava de lado. Ela ia parar no vão entre as pernas, então esses dois testes não conferiam a biela de verdade. O teste das cascas (`cad/conferir_carenagem.py`) sempre a pôs no lugar certo. Corrigido, os testes foram refeitos e o resultado é o mesmo: as 18 poses das pernas continuam livres, a varredura continua com 3 de 108 e 2 de 90 combinações com colisão, todas de um pé com a outra perna, e a biela não encosta em nada com o pé inclinado até 20° para cada lado.
+- **O que a conta não fecha**: os rolamentos de saída dos atuadores. Como as chapas ficam só do lado de fora, o momento de lado da perna passa pelo rolamento de cada atuador, e reforçar as chapas não muda isso. No passo normal e no caso extremo, em N·m: tornozelo da frente, 11 e 24; joelho, 7 e 33; giro do quadril, 15 e 46; quadril, frente, 4 e 39; quadril, lado, 20 e 27. Os manuais não dão o limite (seção 13).
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -190,7 +212,7 @@ O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na o
 | Profundidade | 201 mm, de 91 mm atrás do eixo do tornozelo (mini PC) a 110 mm na frente |
 | Interferência entre atuadores, bateria e computador | Nenhuma, na pose em pé |
 | Colisão com as pernas dobradas | Nenhuma, em 18 poses nos limites de movimento; o giro para dentro com os pés lado a lado para em 29° |
-| Centro de massa, em pé | 493 mm de altura; 3 mm atrás do eixo do tornozelo |
+| Centro de massa, em pé | 485 mm de altura; 4 mm atrás do eixo do tornozelo |
 | Braços em repouso | Nenhuma colisão com o tronco, a pelve e as pernas |
 | Espaço para os plugues dos 14 RobStride 00 | Livre, em pé e nas 18 poses das pernas |
 
@@ -209,8 +231,8 @@ Na versão 0.3 a ordem era giro, lado e frente, e o atuador lateral sobrava 113 
 O que essa ordem custa:
 
 - **Coxa na horizontal**: com a coxa levantada a 90°, o eixo de giro fica alinhado com o eixo que abre a perna, e os dois motores passam a fazer o mesmo movimento. Nessa posição (sentado ou agachado fundo) o robô não consegue virar o pé para os lados. Andando, a coxa vai a cerca de 30° e o giro perde uns 13% do efeito.
-- **Atuador no caminho da carga**: o atuador de giro fica no alto da coxa, entre o quadril e o joelho, e o esforço da perna passa pelo rolamento de saída dele (seção 5.4). Com o RobStride 00 de 57 mm ele cabe na largura que os atuadores do quadril e do joelho já pedem, e sobram 39 mm entre as duas pernas.
-- **Perna um pouco mais pesada para balançar**: o atuador de giro agora vai junto com a coxa. A folga de torque do quadril é de 3,0x (seção 6.2).
+- **Atuador no caminho da carga**: o atuador de giro fica no alto da coxa, entre o quadril e o joelho, e o esforço da perna passa pelo rolamento de saída dele (seção 5.4). Com o RobStride 00 de 57 mm ele cabe na largura que os atuadores do quadril e do joelho já pedem. O ponto mais apertado entre as duas pernas é o vão de 34 mm entre os atuadores da frente do quadril.
+- **Perna um pouco mais pesada para balançar**: o atuador de giro agora vai junto com a coxa. A folga de torque do quadril é de 2,7x (seção 6.2).
 
 A alternativa sem o limite da coxa na horizontal é a ordem frente, lado e giro. Ela põe dois atuadores lado a lado na pelve e afasta as pernas de 100 para mais de 200 mm, por isso ficou de fora.
 
@@ -232,8 +254,8 @@ O que o teste não cobre, ou mostrou como limite:
 - **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica dentro da cabeça. Parada, a cabeça fica a 19 mm do peito; o movimento dela (±70° de giro, ±30° de inclinação) ainda não foi conferido no modelo.
 - **Mão**: o servo fica dentro da palma, com o eixo na linha dos nós dos dedos. O mecanismo que leva o movimento aos quatro dedos ainda não foi desenhado.
 - **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. A peça que segura os dois tem de caber nesse espaço e ainda não foi desenhada.
-- **Centro de massa**: cai 3 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 47 mm, e até a ponta do pé, de 113 mm.
-- **Tornozelo**: o pé inclina para o lado em volta de um pino a 103 mm do chão. O atuador da frente fica logo abaixo, com o eixo a 60 mm; entre ele e o olhal do pino sobram 3,5 mm. O atuador lateral fica deitado na panturrilha, com o eixo a 166 mm, e move o pé por uma manivela e uma biela. Como o pino fica acima do chão, a sola anda para o lado quando o pé inclina: com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem (20° com a perna aberta o mesmo ângulo). Sozinha, a junta lateral fica livre de -25° a +25°; a 30° a manivela encosta na chapa da canela.
+- **Centro de massa**: cai 4 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 46 mm, e até a ponta do pé, de 114 mm.
+- **Tornozelo**: o pé inclina para o lado em volta de um pino a 103 mm do chão, um parafuso M8 que passa pelas duas orelhas do berço e pelo olhal da canela. O atuador da frente fica logo abaixo, com o eixo a 60 mm; entre ele e o olhal do pino sobram 3,5 mm. O atuador lateral fica deitado na panturrilha, com o eixo a 166 mm, e move o pé por uma manivela e uma biela. Como o pino fica acima do chão, a sola anda para o lado quando o pé inclina: com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem (20° com a perna aberta o mesmo ângulo). Sozinha, a junta lateral fica livre de -25° a +25°; a 30° a manivela encosta na antepara da canela.
 - **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo lateral, para cima, dentro da canela; no tornozelo da frente, para baixo, dentro do sapato; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para cima, dentro da gola do braço.
 - **Bateria e mini PC**: a bateria fica de comprido na cintura (71 mm de largura, 106 mm da frente para trás). O mini PC fica nas costas do peito, de pé, 2 mm atrás da bateria e 6 mm atrás dos plugues dos atuadores dos ombros; o limite continua sendo 90 × 90 × 40 mm.
 
@@ -334,13 +356,13 @@ O que essa troca custa nos tornozelos:
 - **Menos reserva para se equilibrar pelo tornozelo**: cerca de 18% a menos de torque para corrigir um empurrão sem dar um passo. Em pé e andando a folga continua em 2,1x ou mais.
 - **Eixos desencontrados**: desde a versão 0.15 o eixo lateral fica 43 mm acima do eixo da frente. Entra na cinemática, limita a inclinação do pé para dentro com os pés juntos e põe a força de lado do chão no atuador lateral (seções 3.1 e 6.2).
 
-O RobStride 05 não serve aqui: o tornozelo lateral pede de 7,5 a 9,9 N·m de pico e ele dá 5,5.
+O RobStride 05 não serve aqui: o tornozelo lateral pede de 7,6 a 10,0 N·m de pico e ele dá 5,5.
 
-O giro do quadril foi o último a trocar. Com o RobStride 02 dentro dela, a coxa tinha 103 mm de largura em cima; com o RobStride 00 ela fica com 82 mm do quadril ao joelho, e o RobStride 02 deixa de existir no robô. O torque em torno desse eixo é limitado pelo atrito do pé no chão: com o peso todo num pé e atrito de 0,8, o pé escorrega girando com 6,6 N·m, e o RobStride 00 dá 14 de pico (2,1x; o RobStride 02 dava 2,6x).
+O giro do quadril foi o último a trocar. Com o RobStride 02 dentro dela, a coxa tinha 103 mm de largura em cima; com o RobStride 00 ela fica com 82 mm do quadril ao joelho, e o RobStride 02 deixa de existir no robô. O torque em torno desse eixo é limitado pelo atrito do pé no chão: com o peso todo num pé e atrito de 0,8, o pé escorrega girando com 6,9 N·m, e o RobStride 00 dá 14 de pico (2,0x; o RobStride 02 dava 2,5x).
 
 O que essa troca custa no giro do quadril:
 
-- **Esforço de lado no rolamento de saída**: o atuador de giro fica no meio do caminho entre o quadril e o joelho. O que a perna transmite ao quadril passa pelo flange dele como flexão: até cerca de 17 N·m nos casos da seção 6.2, mais o peso do robô. Isso já valia para o RobStride 02, mas o 00 é menor, e o manual dele não informa a carga que o rolamento admite. Se o fabricante der um valor baixo, ou se a bancada mostrar folga, a coxa ganha um rolamento de apoio em volta do atuador, o que devolve parte da largura.
+- **Esforço de lado no rolamento de saída**: o atuador de giro fica no meio do caminho entre o quadril e o joelho. O que a perna transmite ao quadril passa pelo flange dele como flexão: 15 N·m no passo normal e 46 N·m no caso extremo da conta de resistência, mais 321 N ao longo do eixo. Isso já valia para o RobStride 02, mas o 00 é menor, e o manual dele não informa a carga que o rolamento admite. Se o fabricante der um valor baixo, ou se a bancada mostrar folga, a coxa ganha um rolamento de apoio em volta do atuador, o que devolve parte da largura.
 
 ### 5.5 Servos seriais (6 unidades)
 
@@ -356,12 +378,12 @@ Segundo o manual, o atuador informa ao ligar a posição absoluta da saída dent
 
 | Conjunto | Massa (kg) |
 |---|---|
-| Uma perna (6 atuadores) | 3,69 |
+| Uma perna (6 atuadores) | 4,06 |
 | Um braço (4 atuadores, 2 servos) | 1,78 |
 | Tronco, pelve, cabeça, bateria e eletrônica | 4,67 |
-| **Robô completo** | **15,6** |
+| **Robô completo** | **16,3** |
 
-Os atuadores somam 8,4 kg, 54% do robô.
+Os atuadores somam 8,4 kg, 52% do robô. A massa de cada perna inclui 115 g de ferragens do tornozelo (a biela com os dois terminais rotulares, o pino e as buchas) e 650 g para o quadril e a coxa, que eram 400 g antes do reforço da versão 0.16.
 
 ### 6.2 Torque por junta
 
@@ -369,20 +391,20 @@ Os atuadores somam 8,4 kg, 54% do robô.
 
 | Junta | Atuador | Postura | Tipo | Exigido (N·m) | Disponível (N·m) | Folga |
 |---|---|---|---|---|---|---|
-| Joelho | 06 | em pé nas duas pernas, joelhos dobrados 30° | contínuo | 3,2 | 11 | 3,5x |
-| Joelho | 06 | apoio em uma perna, joelho dobrado 30° | pico | 14,0 | 36 | 2,6x |
-| Joelho | 06 | apoio em uma perna, joelho dobrado 45° | pico | 20,8 | 36 | 1,7x |
-| Joelho | 06 | apoio em uma perna, joelho dobrado 60° | pico | 27,1 | 36 | 1,3x |
-| Joelho | 06 | agachado nas duas pernas, joelhos a 90° | pico | 17,3 | 36 | 2,1x |
-| Quadril, lado | 06 | apoio em uma perna, corpo ereto | pico | 12,3 | 36 | 2,9x |
-| Quadril, frente | 06 | perna esticada na horizontal | pico | 11,9 | 36 | 3,0x |
+| Joelho | 06 | em pé nas duas pernas, joelhos dobrados 30° | contínuo | 3,3 | 11 | 3,4x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 30° | pico | 14,7 | 36 | 2,5x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 45° | pico | 21,7 | 36 | 1,7x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 60° | pico | 28,3 | 36 | 1,3x |
+| Joelho | 06 | agachado nas duas pernas, joelhos a 90° | pico | 17,9 | 36 | 2,0x |
+| Quadril, lado | 06 | apoio em uma perna, corpo ereto | pico | 12,7 | 36 | 2,8x |
+| Quadril, frente | 06 | perna esticada na horizontal | pico | 13,3 | 36 | 2,7x |
 | Quadril, frente | 06 | apoio em uma perna, tronco inclinado 30° | pico | 16,1 | 36 | 2,2x |
-| Quadril, giro | 00 | girar o pé no chão com o peso todo nele (atrito de 0,8) | pico | 6,6 | 14 | 2,1x |
-| Tornozelo, frente | 00 | em pé, peso 3 cm à frente do tornozelo | contínuo | 2,3 | 3,6 | 1,6x |
-| Tornozelo, frente | 00 | andando (40% do limite do pé) | pico | 6,7 | 14 | 2,1x |
-| Tornozelo, frente | 00 | peso todo na ponta de um pé | pico | 16,9 | 14 | 0,8x |
-| Tornozelo, lado | 00 | peso todo na borda de fora de um pé | pico | 7,5 | 14 | 1,9x |
-| Tornozelo, lado | 00 | o mesmo, com força de lado de 15% do peso | pico | 9,9 | 14 | 1,4x |
+| Quadril, giro | 00 | girar o pé no chão com o peso todo nele (atrito de 0,8) | pico | 6,9 | 14 | 2,0x |
+| Tornozelo, frente | 00 | em pé, peso 3 cm à frente do tornozelo | contínuo | 2,4 | 3,6 | 1,5x |
+| Tornozelo, frente | 00 | andando (40% do limite do pé) | pico | 7,1 | 14 | 2,0x |
+| Tornozelo, frente | 00 | peso todo na ponta de um pé | pico | 17,6 | 14 | 0,8x |
+| Tornozelo, lado | 00 | peso todo na borda de fora de um pé | pico | 7,9 | 14 | 1,8x |
+| Tornozelo, lado | 00 | o mesmo, com força de lado de 15% do peso | pico | 10,3 | 14 | 1,4x |
 | Ombro | 00 | segurando 300 g com o braço na horizontal | contínuo | 2,9 | 3,6 | 1,3x |
 | Ombro | 00 | levantando 300 g com o braço esticado | pico | 5,8 | 14 | 2,4x |
 | Cotovelo | 00 | segurando 300 g com o antebraço na horizontal | contínuo | 1,1 | 3,6 | 3,2x |
@@ -391,9 +413,10 @@ Os atuadores somam 8,4 kg, 54% do robô.
 
 - **Caminhada e agachamento**: todas as posturas calculadas ficam dentro do pico, inclusive apoio numa perna com o joelho a 60°.
 - **Ponta do pé**: o tornozelo não segura o peso todo na ponta de um pé só (0,8x). O robô não fica na ponta do pé numa perna; com as duas pernas, fica.
-- **Biela do tornozelo**: com braço de 20 mm, ela leva 494 N no pior caso da tabela e 700 N com o atuador no pico. Terminais rotulares M5 costumam aguentar alguns kN, mas eu não conferi o catálogo de nenhum modelo; falta isso e a conta da manivela e da orelha impressas onde ela se prende.
+- **Biela do tornozelo**: com braço de 20 mm, ela leva 517 N no pior caso da tabela e 700 N com o atuador no pico. Os terminais rotulares M5 de catálogo aguentam de 5,2 a 8,2 kN parados, conforme o modelo. Todas as peças da perna foram conferidas em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+- **Queda ou tranco de lado**: no caso extremo dessa conta todas as peças da perna passam. As folgas menores são 1,1x (plástico sob os parafusos do disco do elo do quadril), 1,2x (braço da manivela) e 1,3x (chapa de fora da coxa e suporte do pé); no passo normal a menor é 2,0x. O que a conta não cobre é o rolamento de saída dos atuadores (seção 13).
 - **Carga na garra com o braço esticado**: segurar 300 g com o braço na horizontal usa 2,9 dos 3,6 N·m que o ombro aguenta parado, e esse número do manual é com dissipador de alumínio. Preso em plástico, o ombro pode não segurar essa pose por tempo indeterminado; a bancada dá o tempo real. Com o cotovelo dobrado a carga no ombro cai para menos da metade.
-- **Em pé parado**: o centro de massa cai 3 mm atrás do tornozelo, e nessa posição o tornozelo faz perto de 0,2 N·m. Os 2,3 N·m da tabela são com o corpo inclinado 3 cm para a frente.
+- **Em pé parado**: o centro de massa cai 4 mm atrás do tornozelo, e nessa posição o tornozelo faz perto de 0,3 N·m. Os 2,4 N·m da tabela são com o corpo inclinado 3 cm para a frente.
 
 ## 7. Eletrônica
 
@@ -470,8 +493,10 @@ Peças do lado .NET:
 
 | Parte | Material |
 |---|---|
-| Suportes dos atuadores: pelve, quadril, garfos do joelho e do tornozelo, ombro | PA-CF (seco) |
-| Coxas, canelas, tronco, braços | PETG-CF ou ASA preto |
+| Suportes dos atuadores: pelve, garfos do tornozelo, ombro | PA-CF (seco) |
+| Elo do quadril, suporte do giro e coxa (chapa de fora, prateleira e disco numa peça só) | PA-CF (seco); a face de fora da coxa tem a forma da casca e é pintada de branco |
+| Canela (casca, chapa do joelho e haste numa peça só), antepara, manivela, berço do tornozelo e suporte do pé | PA-CF (seco); a canela é pintada de branco |
+| Tronco, braços | PETG-CF ou ASA preto |
 | Carenagem | ASA ou PETG branco, lixado e pintado onde se quiser acabamento liso |
 | Solas dos pés e protetores de impacto | TPU (a comprar; não estava na sua lista) |
 | Testes de encaixe | PLA |
@@ -480,6 +505,10 @@ Peças do lado .NET:
 A forma externa segue o estilo da [imagem de referência](referencia/visual-alvo.png): cascas brancas lisas, juntas pretas e visor preto. As proporções não são as da imagem; a seção 9.1 mostra a diferença.
 
 Insertos metálicos M3 a quente em todas as uniões desmontáveis.
+
+**Canela.** Da panturrilha para baixo a casca é a estrutura: parede de 2,5 mm, impressa numa peça só com a chapa do joelho e a haste do tornozelo, com a frente da canela na mesa e a abertura de trás para cima. Assim o esforço ao longo da perna fica no plano das camadas. A antepara que segura o atuador lateral do tornozelo entra por trás, já com o atuador preso nela, e é aparafusada em volta; a tampa de trás fecha a panturrilha. A orientação de impressão de cada peça do tornozelo e a conta de cada uma estão em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+
+**Coxa e quadril.** A coxa são duas peças, uma acima e outra abaixo do atuador de giro. Cada uma tem a chapa de fora, a prateleira de 14 mm que segura o atuador de giro e o disco da junta, e é impressa de lado, com o perfil em L na mesa: a dobra do L e a flexão da chapa ficam no plano das camadas. A chapa de fora enche a casca até 1 mm da superfície, então a metade de fora da coxa é estrutura; a metade de dentro continua sendo uma casca fina, presa nela. O elo do quadril é impresso deitado sobre a chapa de lado, com o disco na mesa.
 
 ### 9.1 Prévia da carenagem
 
@@ -516,7 +545,7 @@ O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
 | Braço | fino, cerca de 60 mm | 64 mm de largura, 83 mm de profundidade (68 e 87 no ombro) | Atuador de giro de 57 mm dentro do braço, com uma chapa e o plugue por trás |
 | Largura nos cotovelos | pouco mais que os ombros | 370 mm | Braço 6° aberto, com a tampa do cotovelo por fora |
 | Altura do sapato | baixo | 41 mm no cabedal, 14 mm na sola | Sem atuador na frente do pé |
-| Junta do tornozelo | menor que a canela | bloco preto de 68 mm de largura, abaixo de uma canela que chega ali com 40 mm | Atuador da frente (57 mm de diâmetro, 51 mm de comprimento) atravessado, mais o berço e a chapa do pé |
+| Junta do tornozelo | menor que a canela | bloco preto de 72 mm de largura, abaixo de uma canela que chega ali com 40 mm | Atuador da frente (57 mm de diâmetro, 51 mm de comprimento) atravessado, mais o berço e o suporte do pé |
 
 As juntas pretas do quadril e do joelho têm de 88 a 96 mm de diâmetro em membros de 200 mm de comprimento. Por isso cada trecho branco das pernas fica curto e largo, e o robô parece mais robusto que o da imagem da cintura para baixo. Com as pernas a 100 mm, a pelve ficou a 10 mm da medida da referência e os braços caem junto ao corpo. As formas ficaram arredondadas, mas as proporções são as mesmas da versão 0.12: o que mais se afasta da imagem são as juntas grandes das pernas, os trechos curtos e grossos das pernas, o bloco preto do tornozelo e a saliência do mini PC nas costas. As luvas brancas do joelho e do quadril disfarçam o tamanho das juntas, mas não o mudam; na referência as juntas são pretas e pequenas.
 
@@ -577,8 +606,8 @@ Como o projeto garante isso:
 - Modelo do adaptador USB para CAN: a bancada compara o adaptador da RobStride, que usa porta serial, com um do tipo CANable, que aparece no Linux como interface CAN ([compras da etapa 2](04-compras-etapa-2.md)).
 - Número de conectores por atuador: os desenhos dos manuais mostram um só no RobStride 00 e no RobStride 06. Com um só, o cabo não segue por dentro do atuador para o seguinte, e cada atuador precisa de uma derivação no cabo (seção 7.2). Conferir com a peça na mão.
 - Bateria: 10S de prateleira ou 12S sob encomenda.
-- RobStride 00, rolamento de saída: o manual não informa a carga admissível de lado, que importa no giro do quadril (seção 5.4). Perguntar ao fabricante e medir a folga na bancada.
-- RobStride 00, furos M3 da carcaça: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô.
+- Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 46 N·m, com 321 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 39 N·m; quadril, lado, 20 e 27 N·m; joelho, 7 e 33 N·m; tornozelo da frente, 11 e 24 N·m; tornozelo lateral, 104 N e 1,1 N·m no passo normal e 700 N da biela com 7,7 N·m no pico. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
+- RobStride 00, furos M3 da carcaça e do flange: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô. No giro do quadril, os 6 parafusos M3 do flange levam o momento de lado da perna (226 MPa no mais puxado, no caso extremo), e a conta supõe 5 mm de rosca em metal.
 - Plugue XT30(2+2): os 12 mm reservados no modelo são estimativa. Medir com o cabo na mão.
 - Torque contínuo com o atuador preso em plástico, sem dissipador de alumínio: medir na bancada, parado e girando.
 - Torque contínuo do RobStride 06 com o eixo parado: procurar no manual ou medir.
@@ -587,7 +616,9 @@ Como o projeto garante isso:
 - Movimento da cabeça (giro e inclinação): conferir no modelo se ela encosta no peito.
 - Peça da pelve entre os dois atuadores laterais do quadril, que ficam a 16 mm um do outro: desenhar e conferir a resistência.
 - RobStride 05 no giro do braço e no cotovelo, se quiser o braço ainda mais fino, ao custo da folga do cotovelo (seção 5.4). Avaliado na versão 0.15 e deixado de fora.
-- Tornozelo com biela (feito na versão 0.15): conferir a resistência do berço, da haste da canela e da manivela; desenhar a canela para a casca trabalhar como estrutura na panturrilha; escolher os terminais rotulares e os rolamentos, medir a folga deles e pôr essas peças na conta de massa; e decidir se uma biela só basta ou se vale pôr uma de cada lado, para tirar o jogo.
+- Tornozelo com biela: medir a folga das rótulas e das buchas na montagem da perna (0,1 mm em cada rótula dá perto de 0,6° no pé); desenhar a parede de 2,5 mm da canela, os parafusos da antepara e da tampa e a passagem dos cabos, que no modelo ainda são um volume maciço; e ensaiar a perna impressa com carga antes de pôr o robô em pé, porque a conta de resistência é de mão.
+- Coxa e quadril: a conta de resistência é de mão e supõe peças maciças. No modelo, as chapas de fora da coxa ainda não têm os furos, os rebaixos, os encaixes da metade de dentro da casca nem a passagem dos cabos; desenhar e conferir de novo. A folga mais baixa é a do plástico sob os 2 parafusos M3 mais puxados do disco do elo do quadril (1,1x no caso extremo): avaliar arruela maior ou inserto. Ensaiar a perna impressa com carga de lado antes de pôr o robô em pé.
+- Pelve e perna fechando: com o atuador da frente do quadril 8 mm para dentro, a perna encosta no volume da pelve a 25°, 5° além do limite. A peça da pelve ainda não foi desenhada; quando for, deixar o rebaixo ali.
 - Cintura ainda mais fina de lado (hoje 90 × 124 mm): com bateria 10S1P sob encomenda, de 10 células e 5 Ah, em pé no centro do tronco, ela chegaria perto de 80 × 90 mm, com o robô uns 0,35 kg mais leve e a autonomia andando de 58 para cerca de 48 min. É conta de layout, ainda não modelada.
 - Mini PC nas costas: conferir a ventilação dentro da casca, o caminho dos cabos até a bateria e se a cabeça inclinada para trás encosta nele.
 - Luvas brancas das juntas: têm 3,7 mm de espessura e ficam a 1,2 mm das cascas da coxa e da canela. Conferir a folga com as peças impressas.
@@ -613,3 +644,7 @@ Como o projeto garante isso:
 - Suporte de GPUs no CUDA: https://developer.nvidia.com/blog/navigating-gpu-architecture-support-a-guide-for-nvidia-cuda-developers
 - MuJoCo Playground: https://github.com/google-deepmind/mujoco_playground
 - Preços de GPU na nuvem: https://www.runpod.io/pricing
+- Terminais rotulares M5, medidas e cargas: https://www.kippusa.com/doc/us/en/did.140002/K0719_Datasheet_19706_Rod_ends_with_plain_bearing_internal_thread_DIN_ISO_12240-4--enUS.pdf, https://cad.timken.com/printitem/metric-rod-ends/ies-female-rod-ends-metric-general-purpose-economy/cw-m5, https://uk.rs-online.com/web/p/rod-ends/2322778 e https://www.mcmaster.com/products/rod-ends/shank-thread-size~m5/
+- Rolamentos 608 e 698, cargas: https://www.oss.nsk.com/f608zz-esm-md-wf.html, https://eshop.ntn-snr.com/en/product/698ZZ_5K-NTN/698ZZ-5K e https://th.c.misumi-ec.com/book/THA_EconomySeries_e-catalog2025/files/basic-html/page797.html
+- Buchas de bronze sinterizado, carga: https://docs.rs-online.com/729d/A700000015780142.pdf e https://www.mcmaster.com/product/6659K235/
+- PA-CF, resistência: https://polymaker.com/wp-content/uploads/lana-downloads/PolyMide_PA6_CF_TDS_V5.4.pdf, https://cdn.shopify.com/s/files/1/0380/5149/files/Bambu_PAHT-CF_Technical_Data_Sheet.pdf e https://uwaterloo.ca/rapid-prototyping-centre/sites/default/files/uploads/documents/bambu_paht-cf_technical_data_sheet_v2.pdf

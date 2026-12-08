@@ -1,6 +1,6 @@
 # Lista de materiais — humanoide de 90 cm
 
-Versão 0.7, 7 de dezembro de 2026. Acompanha a [especificação](01-especificacao.md). A compra da etapa 2 está detalhada em [compras da etapa 2](04-compras-etapa-2.md).
+Versão 0.8, 8 de dezembro de 2026. Acompanha a [especificação](01-especificacao.md). A compra da etapa 2 está detalhada em [compras da etapa 2](04-compras-etapa-2.md).
 
 ## Como ler os valores
 
@@ -19,7 +19,7 @@ Versão 0.7, 7 de dezembro de 2026. Acompanha a [especificação](01-especificac
 | Peças nacionais, filamento, ferramentas e nuvem | R$ 12 mil |
 | **Total** | **R$ 55 mil** |
 
-Sem os dois atuadores reserva, o total é de R$ 51 mil. Com dólar a R$ 5,20 e ICMS de 17%, cai para cerca de R$ 49 mil. A faixa realista é de R$ 49 a 58 mil.
+Sem os dois atuadores reserva, o total é de R$ 52 mil. Com dólar a R$ 5,20 e ICMS de 17%, cai para cerca de R$ 49 mil. A faixa realista é de R$ 49 a 58 mil.
 
 ## Peças importadas
 
@@ -49,13 +49,30 @@ O RobStride 00 custa US$ 125 na Seeed Studio e € 139,95 com imposto europeu na
 | Câmera USB, microfone USB, alto-falante e amplificador | 600 |
 | Botão de emergência, fusíveis, conversores de tensão, cabos e conectores XT30(2+2) e XT60 | 1.400 |
 | Parafusos, insertos M3 e pinos | 800 |
+| Ferragens dos dois tornozelos (lista abaixo) | 200 |
 | Filamento: 2 kg de PA-CF, 12 kg de ASA e PETG-CF, 0,5 kg de TPU, 2 kg de PLA | 3.100 |
 | Ferramentas que faltam: multímetro, paquímetro digital, fonte de bancada, alicate de crimpar, chaves | 1.100 |
 | Visor de acrílico fumê, lixa, primer e tinta | 550 |
 | Aluguel de GPU para treino e uso da API de conversa | 300 |
-| **Total** | **11.850** |
+| **Total** | **12.050** |
 
 Saíram da lista os rolamentos dos redutores impressos (R$ 3.000) e metade do PA-CF.
+
+### Ferragens de cada tornozelo
+
+Entraram na versão 0.16 da especificação, com o tornozelo de biela. As medidas e as cargas vêm de catálogos de fabricantes; o preço é estimativa minha, como o das outras peças nacionais. A conta de cada peça está em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+
+| Peça | Qtd por tornozelo | Para quê |
+|---|---|---|
+| Terminal rotular fêmea M5, série de dimensões K da ISO 12240-4 (furo de 5 mm, rótula de 8 mm de largura, cabeça de 18 mm, 27 mm do centro à ponta) | 2 | As duas pontas da biela. Carga estática de catálogo de 5,2 kN ou mais; a biela leva 700 N no pico |
+| Haste roscada M5 de 30 mm, com 2 porcas baixas | 1 | Une os dois terminais e regula o comprimento da biela, 63 mm entre centros |
+| Parafuso M5 de cabeça chata (ISO 10642), classe 10.9: um de 20 mm e um de 25 mm, com porca autotravante | 2 | Prendem as rótulas na manivela e na orelha do berço |
+| Arruela larga M5, de 15 mm de diâmetro | 2 | Fica embutida no plástico, sob cada rótula |
+| Parafuso sextavado M8 × 75 de haste lisa (DIN 931), classe 10.9, com porca autotravante e 2 arruelas | 1 | Pino em que o pé inclina para o lado |
+| Bucha de bronze sinterizado com aba, 8 × 12 × 12 mm | 2 | O pino gira nelas; ficam prensadas no olhal da canela |
+| Parafuso M4 × 16 com porca e arruela | 4 | Prendem o suporte em L na chapa do pé |
+
+Para os dois tornozelos é o dobro. Vale comprar um terminal rotular e uma bucha a mais, para medir a folga antes de montar.
 
 ## Compras por etapa
 
@@ -64,13 +81,13 @@ Cada etapa só começa quando a anterior passa no critério da especificação, 
 | Etapa | O que comprar | Valor aproximado (R$) |
 |---|---|---|
 | 2. Teste de bancada | 1 RobStride 06, 1 RobStride 00, os dois adaptadores CAN, placas de separação, fonte de 36 V, ferramentas, cabos, filamento, e os parafusos, a tábua e os grampos da [bancada](03-bancada-de-teste.md) | 6.100 |
-| 3. Uma perna | 2 RobStride 06, 2 RobStride 00, filamento, cabos, parafusos | 9.100 |
-| 4. Metade inferior | 3 RobStride 06, 3 RobStride 00, 1 adaptador CAN, central inercial, chave com pré-carga, mini PC, bateria, parte elétrica, filamento | 19.300 |
+| 3. Uma perna | 2 RobStride 06, 2 RobStride 00, filamento, cabos, parafusos, ferragens de um tornozelo | 9.200 |
+| 4. Metade inferior | 3 RobStride 06, 3 RobStride 00, 1 adaptador CAN, central inercial, chave com pré-carga, mini PC, bateria, parte elétrica, filamento, ferragens do outro tornozelo | 19.400 |
 | 5. Tronco, braços e cabeça | 8 RobStride 00, 2 adaptadores CAN, 6 servos e adaptador, câmera e áudio, filamento, visor | 16.200 |
 | Reservas | 1 RobStride 06 e 1 RobStride 00, junto com a etapa 4 ou 5 | 3.900 |
 | 6. Software | Aluguel de GPU e uso da API de conversa | 300 |
 | 7. Carenagem | Filamento branco e acabamento | 800 |
-| **Total** | | **55.700** |
+| **Total** | | **55.900** |
 
 ## Onde dá para cortar custo
 

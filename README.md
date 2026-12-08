@@ -79,7 +79,9 @@ Gerar a prévia da carenagem (cerca de dois minutos):
 | `cad/humanoide/atuadores.py` | Atuadores e suas furações |
 | `cad/humanoide/esqueleto.py` | Posição de cada atuador e chapas de ligação |
 | `cad/humanoide/carenagem.py` | Cascas da prévia de forma da carenagem |
+| `cad/humanoide/perfil.py` | Cascas desenhadas pela silhueta e a forma da canela, que também é estrutura |
 | `cad/humanoide/bancada.py` | Peças da bancada de teste |
 | `cad/humanoide/render.py` | Geração das imagens |
 | `cad/varrer_juntas.py` | Teste extra: varre cada junta da perna de 5 em 5° à procura de colisão (cerca de um minuto) |
 | `cad/conferir_carenagem.py` | Teste das cascas da prévia com as juntas dobradas, pernas e braços (cerca de um minuto). O resultado fica em `cad/saida/carenagem-poses.md` |
+| `cad/resistencia.py` | Conta de resistência das pernas, do tornozelo ao quadril, peça por peça (segundos). O resultado fica em `cad/saida/resistencia-pernas.md` |

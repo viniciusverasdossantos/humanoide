@@ -43,7 +43,10 @@ MASSA = {
     "servo": 0.06,            # Feetech STS3215, 55 g
     "pe": 0.20,
     "canela": 0.30,           # estrutura + carenagem
-    "coxa": 0.40,
+    # ferragens do tornozelo com biela, pesos de catálogo e de tabela de parafuso:
+    "biela": 0.055,           # 2 terminais rotulares M5 (18 g cada), haste M5 com 2 porcas, 2 parafusos M5
+    "pino_tornozelo": 0.060,  # parafuso M8 x 75, porca, 2 arruelas e 2 buchas de bronze 8 x 12 x 12
+    "coxa": 0.65,             # elo do quadril, suporte do giro e coxa maciços (0,56) mais a casca
     "pelve": 0.60,
     "tronco": 1.20,
     "bateria": 1.20,          # 10S, cerca de 6 Ah
@@ -90,6 +93,7 @@ def massa_perna():
     (atuador dentro da coxa).
     """
     return (m("pe") + 2 * m("atuador_pequeno")          # tornozelo: 2 juntas
+            + m("biela") + m("pino_tornozelo")
             + m("canela") + m("atuador_grande")          # joelho
             + m("coxa") + 2 * m("atuador_grande")        # quadril: lado e frente
             + m("atuador_pequeno"))                      # giro da coxa
@@ -137,6 +141,7 @@ def torques():
     total = massa_total()
     # massa da perna de apoio abaixo do joelho (metade do atuador do joelho)
     abaixo_joelho = (m("pe") + 2 * m("atuador_pequeno") + m("canela")
+                     + m("biela") + m("pino_tornozelo")
                      + 0.5 * m("atuador_grande"))
     acima_joelho = total - abaixo_joelho
     acima_dois_joelhos = total - 2 * abaixo_joelho
@@ -168,7 +173,7 @@ def torques():
         (m("coxa"), L_COXA / 2),
         (m("atuador_grande"), L_COXA),
         (m("canela"), L_COXA + L_CANELA / 2),
-        (2 * m("atuador_pequeno"), L_COXA + L_CANELA),
+        (2 * m("atuador_pequeno") + m("biela") + m("pino_tornozelo"), L_COXA + L_CANELA),
         (m("pe"), L_COXA + L_CANELA + 0.03),
     ]
     casos.append(("Quadril (frente)", "G", "perna esticada na horizontal",

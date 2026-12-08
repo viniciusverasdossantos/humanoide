@@ -1,0 +1,644 @@
+"""Conta de resistência das pernas: tornozelo com biela, canela, joelho, coxa e quadril.
+
+Uso:  python cad/resistencia.py      (grava cad/saida/resistencia-pernas.md)
+
+É conta de mão, peça por peça, com fórmulas de viga e de junta aparafusada.
+Serve para achar o que está fraco antes de imprimir; não substitui o ensaio
+da perna impressa (etapa 3). Cada verificação dá a tensão em dois casos de
+carga e a folga, que é a tensão admissível dividida pela tensão calculada:
+1,0x é o limite, abaixo disso não passa.
+
+As medidas das peças vêm de cad/humanoide/parametros.py e, onde não há
+parâmetro, estão escritas aqui com o mesmo valor de esqueleto.perna(). Se a
+peça mudar lá, tem de mudar aqui.
+"""
+import math
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent
+sys.path.insert(0, str(RAIZ.parent / "spec"))
+sys.path.insert(0, str(RAIZ))
+
+import dimensionamento as dim                      # noqa: E402
+from humanoide import parametros as P              # noqa: E402
+from humanoide.atuadores import RS00, RS06         # noqa: E402
+from humanoide.perfil import perfil_canela, perfil_coxa   # noqa: E402
+
+# ------------------------------------------------------------------- materiais
+# PA-CF seco. As folhas de dados dão de 63 a 88 MPa de tração no plano das
+# camadas e de 47 a 64 MPa entre camadas (as fontes estão no relatório). A
+# conta parte de valores abaixo do pior de cada faixa e divide por 2.
+PLANO = 70.0 / 2          # tração, compressão e flexão no plano das camadas (MPa)
+CAMADAS = 40.0 / 2        # tração entre camadas
+CORTE_PLANO = 0.58 * PLANO
+CORTE_CAMADAS = 0.5 * CAMADAS
+ESMAGA = PLANO            # pressão de parafuso ou pino no furo
+# aço: escoamento dividido por 1,5
+ACO_88 = 640.0 / 1.5
+ACO_109 = 940.0 / 1.5
+E_ACO = 210000.0
+BRONZE = 50.0             # bucha de bronze sinterizado: carga estática de catálogo (N/mm²)
+ROTULA = 5168.0           # menor carga estática radial entre os terminais M5 consultados (N)
+
+# -------------------------------------------------------------------- medidas
+ESP = P.ESP
+yq = P.Y_QUADRIL
+yf = yq + 24.0                      # face de fixação dos atuadores de eixo lateral
+zp, za, zj = P.Z_TORNOZELO_LADO, P.Z_ATUADOR_TORNOZELO, P.Z_JOELHO
+rb = P.BRACO_BIELA
+X_OR = 21.0                         # as orelhas do berço começam a 21 mm do meio
+E_FRENTE, E_TRAS = ESP, P.ORELHA_DE_TRAS
+X_FRENTE = X_OR + E_FRENTE / 2      # meio de cada orelha
+X_TRAS = -(X_OR + E_TRAS / 2)
+X_ANT = -24.0 - ESP                 # face de trás da antepara e da manivela
+X_BIELA = X_ANT - 4.0               # plano da biela: meia rótula atrás dessa face
+D_PINO = P.PINO_TORNOZELO
+BUCHA = 12.0                        # comprimento e diâmetro de fora da bucha do pino
+MEIO_OLHAL = X_OR - 2.0             # o olhal vai até 2 mm de cada orelha
+E_BERCO = P.ESP_BERCO
+Y_BERCO = yf + E_BERCO / 2          # meio da chapa do berço
+Y_CANELA = yf + ESP / 2             # meio da chapa de fora da canela, abaixo do joelho
+Y_SUPORTE = yf + E_BERCO + P.FOLGA + 5.0    # meio da chapa em pé do suporte do pé (10 mm)
+Y_DENTRO = yq + P.PE_PARA_FORA - P.PE_LARGURA / 2    # borda de dentro do pé
+Y_MEIO_PE = yq + P.PE_PARA_FORA
+M5_RAIZ = 4.02                      # diâmetro do fundo da rosca M5
+M5_AREA = 14.2                      # área resistente da rosca M5 (mm²)
+M3_AREA = 5.03                      # área resistente da rosca M3 (mm²)
+D_DISCO = 96.0                      # disco da canela preso ao atuador do joelho
+E_DISCO = P.DISCO_ATUADOR           # espessura dele e do disco do elo do quadril
+yj = yf - P.RECUO_JOELHO            # face do atuador do joelho
+yh = yf - P.RECUO_QUADRIL           # face do atuador da frente do quadril
+Y_DISCO = yj + E_DISCO / 2          # meio do disco da canela
+Y_CJ = yj + E_DISCO + P.FOLGA       # face de dentro da chapa de fora da coxa, no joelho
+Y_CQ = yh + E_DISCO + P.FOLGA       # e a do suporte do giro, no quadril
+zq, z_giro, y_giro = P.Z_QUADRIL, P.Z_GIRO_COXA, P.Y_GIRO_COXA
+E_GIRO = P.ESP_GIRO                 # prateleiras acima e abaixo do atuador de giro
+Z_SH = z_giro - E_GIRO              # face de baixo da prateleira do suporte do giro
+Z_CX = Z_SH - P.FOLGA               # face de cima da prateleira da coxa
+X_ELO = P.X_QUADRIL_LADO - ESP - P.FOLGA    # face da frente da chapa de trás do elo do quadril
+E_ELO = P.ELO_TRAS
+M4_AREA = 8.78                      # área resistente da rosca M4 (mm²)
+PAREDE = P.PAREDE_CANELA
+
+
+def w_ret(b, h):
+    """Módulo de flexão de uma seção retangular; h é a medida no sentido da flexão."""
+    return b * h * h / 6
+
+
+def w_com_furos(b, h, n=2, d_furo=3.4, d_rebaixo=7.5, p_rebaixo=2.2):
+    """Módulo de flexão de uma chapa de largura b e espessura h na linha de n
+    parafusos M3: a seção cheia menos os furos e menos os rebaixos da cabeça e
+    da arruela, que ficam na face de fora."""
+    largura = b - n * d_furo
+    dente = n * (d_rebaixo - d_furo)                    # o que o rebaixo tira além do furo
+    area = largura * h - dente * p_rebaixo
+    cg = (largura * h * h / 2 - dente * p_rebaixo * p_rebaixo / 2) / area   # a partir da face de fora
+    inercia = (largura * h ** 3 / 12 + largura * h * (h / 2 - cg) ** 2
+               - dente * (p_rebaixo ** 3 / 12 + p_rebaixo * (cg - p_rebaixo / 2) ** 2))
+    return inercia / max(cg, h - cg)
+
+
+def secao_coxa(z, y0, x=(-28.0, 28.0)):
+    """Chapa de fora da coxa na altura z: de y0 até a casca, menos a pele.
+    Devolve o módulo de flexão para o momento de lado, o meio (y), a área e a
+    espessura média."""
+    cx, cy, ax, ay, n = perfil_coxa().em(z)
+    partes = 400
+    dx = (x[1] - x[0]) / partes
+    tiras = []
+    for i in range(partes):
+        u = min(1.0, abs(x[0] + dx * (i + 0.5) - cx) / ax)
+        y1 = cy + ay * (1 - u ** n) ** (1 / n) - P.PELE_COXA
+        if y1 > y0:
+            tiras.append((y0, y1))
+    area = sum(dx * (b - a) for a, b in tiras)
+    cg = sum(dx * (b - a) * (a + b) / 2 for a, b in tiras) / area
+    inercia = sum(dx * ((b - a) ** 3 / 12 + (b - a) * ((a + b) / 2 - cg) ** 2) for a, b in tiras)
+    return inercia / max(max(b for _, b in tiras) - cg, cg - y0), cg, area, area / (x[1] - x[0])
+
+
+def tau_torcao(momento, b, t):
+    """Corte máximo na torção de uma seção retangular b x t (t é o lado menor)."""
+    return momento / ((1 / 3 - 0.21 * t / b * (1 - t ** 4 / (12 * b ** 4))) * b * t * t)
+
+
+def w_red(d):
+    return math.pi * d ** 3 / 32
+
+
+# ---------------------------------------------------------------------- cargas
+PESO = dim.massa_total() * dim.G
+PICO_00 = dim.CAPACIDADE["P"][1]
+PICO_06 = dim.CAPACIDADE["G"][1]
+
+
+def casos():
+    v = dim.FATOR_DINAMICO * PESO
+    ponta = dim.PE_COMPRIMENTO - dim.PE_CALCANHAR
+    abaixo = (dim.m("pe") + 2 * dim.m("atuador_pequeno") + dim.m("canela") + dim.m("biela")
+              + dim.m("pino_tornozelo") + 0.5 * dim.m("atuador_grande"))
+    joelho_30 = (dim.massa_total() - abaixo) * dim.G * dim.L_CANELA * math.sin(math.radians(15))
+    normal = dict(
+        nome="Passo normal",
+        texto=(f"o peso todo numa perna, vezes {dim.FATOR_DINAMICO:.0f} pelo impacto do passo, "
+               "com o apoio no meio do pé; tornozelo da frente com 40% do torque que tomba o "
+               "robô na ponta do pé; joelho dobrado 30°"),
+        V=v, H=0.0, y_cop=Y_MEIO_PE, x_cop=0.4 * ponta * 1000 * PESO / v,
+        biela=-v * (Y_MEIO_PE - yq) / rb,
+        frente=0.4 * PESO * ponta * 1000,
+        joelho=dim.FATOR_DINAMICO * joelho_30 * 1000,
+        giro=0.0)
+    h = dim.EMPURRAO_LATERAL * v
+    extremo = dict(
+        nome="Caso extremo",
+        texto=(f"o mesmo peso apoiado na borda de dentro do pé, com força de lado de "
+               f"{dim.EMPURRAO_LATERAL * 100:.0f}% dele, e os atuadores do tornozelo, do joelho e "
+               "do giro da perna todos no torque de pico ao mesmo tempo"),
+        V=v, H=h, y_cop=Y_DENTRO, x_cop=PICO_00 * 1000 / v,
+        biela=PICO_00 * 1000 / rb,
+        frente=PICO_00 * 1000, joelho=PICO_06 * 1000, giro=PICO_00 * 1000)
+    return normal, extremo
+
+
+def forcas_no_pino(c):
+    """Força do pino em cada orelha do berço (N), no pior sinal do torque da
+    frente. Equilíbrio do berço: o pé empurra para cima no meio, a biela puxa
+    ou empurra a orelha de trás, 36 mm atrás do meio, e o pino segura."""
+    pior_t = pior_f = 0.0
+    for sinal_b in (1, -1):
+        for sinal_t in (1, -1):
+            f, t = sinal_b * abs(c["biela"]), sinal_t * c["frente"]
+            if c["nome"] == "Passo normal" and sinal_b == 1:
+                continue            # no passo normal a biela tem sentido certo
+            if c["nome"] == "Passo normal":
+                f = c["biela"]
+            tras = (X_FRENTE * (c["V"] + f) - X_BIELA * f - t) / (X_FRENTE - X_TRAS)
+            frente = c["V"] + f - tras
+            pior_t, pior_f = max(pior_t, abs(tras)), max(pior_f, abs(frente))
+    return pior_t, pior_f
+
+
+def momento_lado(c, y_ref, z_ref):
+    """Momento em torno do eixo de frente para trás numa peça que fica em
+    y_ref, na altura z_ref: o peso fora de linha mais a força de lado (N·mm)."""
+    return c["V"] * abs(y_ref - c["y_cop"]) + c["H"] * z_ref
+
+
+# ------------------------------------------------------------- casca da canela
+def secao_casca(z, com_antepara=True):
+    """Seção da casca da canela na altura z, como tubo de parede fina, sem a
+    tampa de trás (que é aparafusada e não conta). Devolve área, módulos de
+    flexão nos dois sentidos, área fechada pela antepara e soma de s·t³/3."""
+    cx, cy, ax, ay, n = perfil_canela().em(z)
+    ax, ay = ax - PAREDE / 2, ay - PAREDE / 2
+    pts = []
+    for i in range(1441):
+        t = 2 * math.pi * i / 1440
+        co, si = math.cos(t), math.sin(t)
+        pts.append((cx + ax * math.copysign(abs(co) ** (2 / n), co),
+                    cy + ay * math.copysign(abs(si) ** (2 / n), si)))
+    x_meio = X_ANT + ESP / 2
+    elementos = []                         # (x, y, comprimento, espessura)
+    contorno = []
+    for a, b in zip(pts, pts[1:]):
+        xm, ym = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        if xm < X_ANT:
+            continue                       # tampa de trás
+        elementos.append((xm, ym, math.hypot(b[0] - a[0], b[1] - a[1]), PAREDE))
+        if xm >= x_meio:
+            contorno.append(a)
+    z_haste = za - RS00.d_corpo / 2 - 1.0
+    if com_antepara and z_haste <= z <= za + RS00.d_corpo / 2 + 13.5:
+        dentro = [p[1] for p in pts if abs(p[0] - x_meio) < 0.6]
+        y0, y1 = min(dentro), max(dentro)
+        dz = abs(z - za)
+        furo = (yq - math.sqrt(19 ** 2 - dz ** 2), yq + rb + 12) if dz < 19 else None
+        passo = 0.5
+        y = y0 + passo / 2
+        while y < y1:
+            if furo is None or not furo[0] < y < furo[1]:
+                elementos.append((x_meio, y, passo, ESP))
+            y += passo
+    area = sum(s * t for _, _, s, t in elementos)
+    xg = sum(x * s * t for x, _, s, t in elementos) / area
+    yg = sum(y * s * t for _, y, s, t in elementos) / area
+    i_y = sum((x - xg) ** 2 * s * t for x, _, s, t in elementos)      # flexão em torno de Y
+    i_x = sum((y - yg) ** 2 * s * t for _, y, s, t in elementos)      # flexão em torno de X
+    w_y = i_y / max(abs(x - xg) for x, _, _, _ in elementos)
+    w_x = i_x / max(abs(y - yg) for _, y, _, _ in elementos)
+    # área fechada: da antepara para a frente
+    celula = 0.0
+    for a, b in zip(contorno, contorno[1:] + contorno[:1]):
+        celula += a[0] * b[1] - b[0] * a[1]
+    aberta = sum(s * t ** 3 / 3 for _, _, s, t in elementos)
+    return dict(area=area, w_y=w_y, w_x=w_x, celula=abs(celula) / 2, aberta=aberta,
+                largura=2 * ay + PAREDE, fundo=2 * ax + PAREDE)
+
+
+def massa_casca(z0, z1, passo=2.0):
+    """Massa da casca com a parede dada, entre duas alturas (g)."""
+    volume = 0.0
+    z = z0 + passo / 2
+    while z < z1:
+        cx, cy, ax, ay, n = perfil_canela().em(z)
+        ax, ay = ax - PAREDE / 2, ay - PAREDE / 2
+        per = 0.0
+        ant = None
+        for i in range(361):
+            t = 2 * math.pi * i / 360
+            co, si = math.cos(t), math.sin(t)
+            p = (ax * math.copysign(abs(co) ** (2 / n), co), ay * math.copysign(abs(si) ** (2 / n), si))
+            if ant:
+                per += math.hypot(p[0] - ant[0], p[1] - ant[1])
+            ant = p
+        volume += per * PAREDE * passo
+        z += passo
+    return volume / 1000 * P.DENSIDADE["PA-CF"]
+
+
+# ----------------------------------------------------------------- verificações
+def conta(c):
+    """Lista de (peça, verificação, tensão ou carga, admissível, unidade)."""
+    r = []
+    biela = abs(c["biela"])
+    tras, frente = forcas_no_pino(c)
+
+    # ---- biela
+    r.append(("Biela", "terminal rotular M5: carga radial", biela, ROTULA, "N"))
+    r.append(("Biela", "haste roscada M5: tração", biela / M5_AREA, ACO_88, "MPa"))
+    critica = math.pi ** 2 * E_ACO * (math.pi * M5_RAIZ ** 4 / 64) / (za - zp) ** 2
+    r.append(("Biela", "flambagem da biela inteira (carga crítica dividida por 3)",
+              biela, critica / 3, "N"))
+    r.append(("Biela", "parafuso M5 10.9 de cada rótula: flexão, com a força a 4 mm da peça",
+              biela * 4.0 / w_red(M5_RAIZ), ACO_109, "MPa"))
+
+    # ---- manivela (7 mm, impressa deitada)
+    e_man = ESP - RS00.h_flange
+    r_par = RS00.d_circ_m4 / 2
+    por_parafuso = PICO_00 * 1000 / (RS00.n_m4 * r_par) * biela / (PICO_00 * 1000 / rb) + biela / RS00.n_m4
+    r.append(("Manivela", f"furos dos {RS00.n_m4} parafusos M3 do flange: pressão",
+              por_parafuso / (3.0 * e_man), ESMAGA, "MPa"))
+    d = RS00.d_flange / 2                               # o braço começa na borda do flange
+    largura = 2 * (18.0 - (18.0 - 11.0) * d / rb)
+    no_plano = biela * (rb - d) / w_ret(e_man, largura)
+    fora = biela * (4.0 + e_man / 2) / w_ret(largura, e_man)
+    r.append(("Manivela", "braço, na borda do flange: flexão no plano mais flexão pela biela "
+              "estar 4 mm atrás", no_plano + fora, PLANO, "MPa"))
+    r.append(("Manivela", "furo do pivô da biela (parafuso de cabeça chata): pressão",
+              biela / (5.0 * (e_man - 1.2 - 3.1) + 8.1 * 3.1), ESMAGA, "MPa"))
+    aperto = 2000.0
+    arruela = math.pi / 4 * (15.0 ** 2 - 5.5 ** 2)
+    w_arr = math.pi * (15.0 ** 4 - 5.5 ** 4) / (32 * 15.0)
+    r.append(("Manivela", "plástico sob a arruela de 15 mm da rótula, com 2 kN de aperto",
+              aperto / arruela + biela * 4.0 / w_arr, ESMAGA, "MPa"))
+
+    # ---- berço (impresso com as orelhas deitadas)
+    braco = yf - yq                                    # do pino à raiz da orelha
+    raiz = 25.7                                        # altura da orelha na raiz (z de 81 a 106,7)
+    r.append(("Berço", f"orelha de trás ({E_TRAS:.0f} mm): flexão na raiz",
+              tras * braco / w_ret(E_TRAS, raiz), PLANO, "MPa"))
+    r.append(("Berço", f"orelha da frente ({E_FRENTE:.0f} mm): flexão na raiz",
+              frente * braco / w_ret(E_FRENTE, raiz), PLANO, "MPa"))
+    r.append(("Berço", "furo do pino na orelha de trás: pressão",
+              tras / (D_PINO * E_TRAS), ESMAGA, "MPa"))
+    r.append(("Berço", "furo do pivô da biela na orelha de trás: pressão",
+              biela / (5.0 * (E_TRAS - 1.2 - 3.1) + 8.1 * 3.1), ESMAGA, "MPa"))
+    # chapa do berço, fora do plano: pino de um lado, biela do outro
+    if c["nome"] == "Passo normal":
+        m_chapa = abs((c["V"] + c["biela"]) * (Y_BERCO - yq) - c["biela"] * (Y_BERCO - yq - rb))
+    else:
+        m_chapa = (c["V"] + biela) * (Y_BERCO - yq) - biela * (Y_BERCO - yq - rb)
+    largura_chapa = X_OR + E_FRENTE + X_OR + E_TRAS
+    r.append(("Berço", f"chapa de {E_BERCO:.0f} mm entre as orelhas e os parafusos do atuador: flexão",
+              m_chapa / w_ret(largura_chapa, E_BERCO), PLANO, "MPa"))
+    # parafusos M3 da carcaça do atuador da frente: a chapa faz alavanca na borda de baixo
+    r_car = RS00.d_circ_m3 / 2
+    bracos = [RS00.d_corpo / 2 + r_car * math.cos(math.radians(60 * k)) for k in range(6)]
+    tracao = m_chapa * max(bracos) / sum(b * b for b in bracos)
+    r.append(("Berço", "parafuso M3 da carcaça mais puxado: plástico sob arruela de 7 mm",
+              tracao / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+
+    # ---- pino e buchas
+    a_pino = E_TRAS / 2 + 2.0 + BUCHA / 2              # do meio da orelha ao meio da bucha
+    r.append(("Pino", "parafuso M8 10.9: flexão entre a orelha de trás e a bucha",
+              tras * a_pino / w_red(D_PINO), ACO_109, "MPa"))
+    r.append(("Pino", "parafuso M8: corte", tras / (math.pi / 4 * D_PINO ** 2), 0.58 * ACO_109, "MPa"))
+    apoio = MEIO_OLHAL - BUCHA / 2                     # meio de cada bucha
+    na_bucha = (tras * (apoio - X_TRAS) + frente * (X_FRENTE - apoio)) / (2 * apoio)
+    r.append(("Pino", "bucha de bronze 8 x 12 x 12: pressão", na_bucha / (D_PINO * BUCHA),
+              BRONZE, "MPa"))
+    r.append(("Canela", "olhal, em volta da bucha: pressão", na_bucha / (BUCHA * BUCHA), ESMAGA, "MPa"))
+
+    # ---- canela (impressa com a frente para baixo: camadas no plano Y-Z)
+    m_haste = biela * abs(X_BIELA) + c["frente"]
+    r.append(("Canela", "haste de 32 x 24 mm acima do pino: flexão (a biela fica 36 mm atrás) "
+              "mais compressão", m_haste / w_ret(24.0, 32.0) + (c["V"] + biela) / (32.0 * 24.0),
+              PLANO, "MPa"))
+    r.append(("Canela", "haste: torção do giro da perna (corte entre camadas)",
+              c["giro"] / (0.22 * 32.0 * 24.0 ** 2), CORTE_CAMADAS, "MPa"))
+    por_m3 = PICO_00 * 1000 / (4 * r_car) * biela / (PICO_00 * 1000 / rb) + biela / 4
+    r.append(("Canela", "antepara: furos dos 4 parafusos M3 do atuador lateral: pressão",
+              por_m3 / (3.0 * ESP), ESMAGA, "MPa"))
+    pior_s = pior_t = 0.0
+    for z in ALTURAS:
+        s = secao_casca(z)
+        sigma = ((c["V"] + biela) / s["area"] + c["joelho"] / s["w_y"]
+                 + momento_lado(c, yq, zj) / s["w_x"])
+        pior_s = max(pior_s, sigma)
+        pior_t = max(pior_t, c["giro"] / (2 * s["celula"] * PAREDE))
+    r.append(("Canela", f"casca de {PAREDE:.1f} mm na panturrilha".replace(".", ",") + ": flexão nos dois sentidos mais "
+              "compressão, somadas", pior_s, PLANO, "MPa"))
+    r.append(("Canela", "casca na panturrilha: torção, com a antepara fechando a seção",
+              pior_t, CORTE_CAMADAS, "MPa"))
+    m_joelho = momento_lado(c, Y_CANELA, zj)
+    e_pescoco = ESP + yj + E_DISCO - yf     # reforço de 8 mm mais a chapa, que acaba na face do disco
+    r.append(("Canela", f"pescoço da chapa de fora, abaixo do joelho, com o reforço ({e_pescoco:.0f} mm): "
+              "flexão", m_joelho / w_ret(55.0, e_pescoco), PLANO, "MPa"))
+    # disco da canela, preso à carcaça do atuador do joelho por 8 parafusos M3.
+    # O momento de lado entra por baixo e tem de passar pela linha dos dois
+    # parafusos de baixo, onde o disco já não tem o reforço do pescoço. Se o
+    # disco tenta descolar da carcaça, esses dois parafusos seguram, com
+    # alavanca até a fileira seguinte
+    m_disco = momento_lado(c, Y_DISCO, zj)
+    r_m3 = RS06.d_circ_m3 / 2
+    z_baixo, z_seguinte = (r_m3 * math.sin(math.radians(a)) for a in (67.5, 22.5))
+    corda = 2 * math.sqrt((D_DISCO / 2) ** 2 - z_baixo ** 2)
+    r.append(("Canela", f"disco de {E_DISCO:.0f} mm preso ao atuador do joelho, na linha dos 2 parafusos "
+              "de baixo, descontados os furos e os rebaixos das cabeças: flexão",
+              m_disco / w_com_furos(corda, E_DISCO), PLANO, "MPa"))
+    por_m3_disco = m_disco / (z_baixo - z_seguinte) / 2
+    r.append(("Canela", "2 parafusos M3 de baixo do disco do joelho: plástico sob arruela de 7 mm",
+              por_m3_disco / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+    r.append(("Canela", "os mesmos parafusos M3, classe 8.8: tração", por_m3_disco / M3_AREA,
+              ACO_88, "MPa"))
+    r += conta_coxa(c)
+
+    # ---- pé
+    m_pe = momento_lado(c, Y_SUPORTE, 0.0)
+    r.append(("Suporte do pé", "chapa em pé de 10 x 56 mm: flexão", m_pe / w_ret(56.0, 10.0),
+              PLANO, "MPa"))
+    por_m4 = m_pe / 28.0 / 2                            # duas fileiras de 2 parafusos, a 28 mm
+    r.append(("Suporte do pé", "4 parafusos M4 da aba, com porca: plástico sob arruela de 9 mm",
+              por_m4 / (math.pi / 4 * (9.0 ** 2 - 4.3 ** 2)), ESMAGA, "MPa"))
+    por_flange = m_pe / (3 * RS00.d_circ_m4 / 2)
+    r.append(("Suporte do pé", "parafuso M3 do flange mais puxado: plástico sob arruela de 7 mm",
+              por_flange / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+    return r
+
+
+ALTURAS = (140.0, 150.0, za, 185.0, 200.0)
+
+
+def pior_secao(c, y0, z0, z1):
+    """Maior tensão de flexão na chapa de fora da coxa entre duas alturas:
+    (tensão, altura)."""
+    pior = (0.0, z0)
+    z = z0
+    while z <= z1:
+        w, cg, _, _ = secao_coxa(z, y0)
+        pior = max(pior, (momento_lado(c, cg, z) / w, z))
+        z += 2.0
+    return pior
+
+
+def conta_coxa(c):
+    """Coxa e quadril. As chapas ficam só do lado de fora da perna, e o peso
+    desce pelo meio: o que manda é o momento de lado (em torno do eixo de
+    frente para trás)."""
+    r = []
+    # ---- coxa (do joelho ao atuador de giro), impressa de lado
+    sigma, z = pior_secao(c, Y_CJ, zj + 20.0, Z_CX - E_GIRO)
+    r.append(("Coxa", "chapa de fora, do joelho à prateleira do giro, no pior ponto: flexão",
+              sigma, PLANO, "MPa"))
+    _, _, area, media = secao_coxa(zj + 40.0, Y_CJ)
+    r.append(("Coxa", "chapa de fora: torção do giro da perna (corte entre camadas)",
+              tau_torcao(c["giro"], 56.0, media), CORTE_CAMADAS, "MPa"))
+    r.append(("Coxa", f"prateleira de {E_GIRO:.0f} mm sob o atuador de giro, no canto com a chapa de "
+              "fora: flexão", momento_lado(c, Y_CJ, Z_CX) / w_ret(56.0, E_GIRO), PLANO, "MPa"))
+    # o atuador de giro fica no caminho: por ele passam o momento de lado e o
+    # momento do joelho (em torno do eixo lateral), somados
+    m_giro = math.hypot(momento_lado(c, y_giro, z_giro), c["joelho"])
+    por_flange = 2 * m_giro / (RS00.n_m4 * RS00.d_circ_m4 / 2)
+    r.append(("Coxa", "6 parafusos M3 8.8 do flange do atuador de giro: tração no mais puxado",
+              por_flange / M3_AREA, ACO_88, "MPa"))
+    # ---- suporte do giro (do atuador de giro ao da frente do quadril), impresso de lado
+    y_perto = y_giro + RS00.d_circ_m3 / 2 * math.cos(math.radians(30))
+    r.append(("Suporte do giro", f"prateleira de {E_GIRO:.0f} mm, na linha dos 2 parafusos M3 mais "
+              "perto da chapa de fora, descontados furos e rebaixos: flexão",
+              momento_lado(c, y_perto, Z_SH) / w_com_furos(56.0, E_GIRO), PLANO, "MPa"))
+    por_carcaca = m_giro / (2 * (y_perto - y_giro)) / 2
+    r.append(("Suporte do giro", "2 parafusos M3 mais puxados da carcaça do atuador de giro: "
+              "plástico sob arruela de 7 mm", por_carcaca / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)),
+              ESMAGA, "MPa"))
+    sigma, z = pior_secao(c, Y_CQ, z_giro, zq - 18.0)
+    r.append(("Suporte do giro", "chapa de fora, do atuador de giro ao quadril, no pior ponto: "
+              "flexão", sigma, PLANO, "MPa"))
+    m_quadril = momento_lado(c, yh + RS06.h_flange, zq)
+    r.append(("Suporte do giro", "6 parafusos M4 8.8 do flange do atuador da frente do quadril: "
+              "tração no mais puxado", 2 * m_quadril / (RS06.n_m4 * RS06.d_circ_m4 / 2) / M4_AREA,
+              ACO_88, "MPa"))
+    # ---- elo do quadril (do atuador da frente ao lateral), impresso deitado
+    # sobre a chapa de lado. O momento de lado da perna sai do atuador da
+    # frente pelo disco e vai para trás, até a chapa de trás, torcendo a
+    # chapa de lado
+    m_elo = momento_lado(c, yh + E_DISCO / 2, zq)
+    r.append(("Elo do quadril", f"chapa de lado de {E_DISCO:.0f} mm, entre o atuador e a chapa de "
+              "trás: torção com o momento de lado", tau_torcao(m_elo, 57.0, E_DISCO), CORTE_PLANO,
+              "MPa"))
+    r_m3 = RS06.d_circ_m3 / 2
+    braco = r_m3 * (math.sin(math.radians(67.5)) - math.sin(math.radians(22.5)))
+    r.append(("Elo do quadril", "2 parafusos M3 mais puxados do disco, na carcaça do atuador da "
+              "frente: plástico sob arruela de 7 mm",
+              m_elo / braco / 2 / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+    # a chapa de trás fica atrás da linha da perna: o peso, que desce mais à
+    # frente, dobra essa chapa
+    x_meio = X_ELO - E_ELO / 2
+    m_tras = c["V"] * (c["x_cop"] - x_meio)
+    largura = yh + E_DISCO - (yq - 28.0)
+    r.append(("Elo do quadril", f"chapa de trás de {E_ELO:.0f} mm: flexão, com o peso descendo à "
+              "frente dela", m_tras / w_ret(largura, E_ELO), PLANO, "MPa"))
+    r.append(("Elo do quadril", "chapa de trás: torção do giro da perna (corte entre camadas)",
+              tau_torcao(c["giro"], largura, E_ELO), CORTE_CAMADAS, "MPa"))
+    m_lado = c["V"] * (c["x_cop"] - (P.X_QUADRIL_LADO - RS06.h_flange))
+    r.append(("Elo do quadril", "6 parafusos M4 8.8 do flange do atuador lateral do quadril: tração "
+              "no mais puxado", 2 * m_lado / (RS06.n_m4 * RS06.d_circ_m4 / 2) / M4_AREA, ACO_88, "MPa"))
+    return r
+
+
+def atuadores(c):
+    """Esforços que passam pelo rolamento de saída de cada atuador e que o
+    manual não diz se ele aguenta: (atuador, força radial N, momento N·m)."""
+    biela = abs(c["biela"])
+    return [
+        ("Tornozelo, lado (RobStride 00)", biela, biela * (abs(X_BIELA) - 24.0 - RS00.h_flange) / 1000),
+        ("Tornozelo, frente (RobStride 00)", c["V"], momento_lado(c, Y_SUPORTE, 0.0) / 1000),
+        ("Joelho (RobStride 06)", c["V"], momento_lado(c, Y_CANELA, zj) / 1000),
+        ("Giro do quadril (RobStride 00); a força é ao longo do eixo", c["V"],
+         math.hypot(momento_lado(c, y_giro, z_giro), c["joelho"]) / 1000),
+        ("Quadril, frente (RobStride 06)", c["V"], momento_lado(c, yh + RS06.h_flange, zq) / 1000),
+        ("Quadril, lado (RobStride 06)", c["V"],
+         c["V"] * (c["x_cop"] - (P.X_QUADRIL_LADO - RS06.h_flange)) / 1000),
+    ]
+
+
+def num(v):
+    if v >= 100:
+        return f"{v:.0f}"
+    duas = v > 10 and round(v, 1) != round(v, 2)       # 15,85 kg, mas 35,0 MPa
+    return (f"{v:.2f}" if duas and v < 20 else f"{v:.1f}").replace(".", ",")
+
+
+def relatorio():
+    normal, extremo = casos()
+    r = ["# Resistência das pernas\n",
+         "Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta "
+         "aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. "
+         "Não substitui o ensaio da perna impressa, na etapa 3.\n",
+         "## Cargas\n",
+         f"O robô pesa {num(dim.massa_total())} kg ({PESO:.0f} N). A conta usa dois casos:\n"]
+    for c in (normal, extremo):
+        r.append(f"- **{c['nome']}**: {c['texto']}. Peso na perna: {c['V']:.0f} N; força de lado: "
+                 f"{c['H']:.0f} N; biela: {abs(c['biela']):.0f} N; tornozelo da frente: "
+                 f"{c['frente'] / 1000:.1f} N·m; joelho: {c['joelho'] / 1000:.1f} N·m; "
+                 f"giro: {c['giro'] / 1000:.1f} N·m.".replace(".", ",").replace(",;", ".;")
+                 .replace(", Peso", ". Peso").rstrip(",") + ".")
+    tn, fn = forcas_no_pino(normal)
+    te, fe = forcas_no_pino(extremo)
+    r.append(f"\nForça do pino em cada orelha do berço: {tn:.0f} N atrás e {fn:.0f} N na frente no "
+             f"passo normal; {te:.0f} N atrás e {fe:.0f} N na frente no caso extremo. A orelha de "
+             "trás leva mais porque a biela fica 36 mm atrás do meio da perna.\n")
+    r.append("O caso extremo soma coisas que quase nunca acontecem juntas. Ele existe para mostrar "
+             "o que quebra primeiro numa queda ou num tranco.\n")
+
+    r.append("## Material e tensões admissíveis\n")
+    r.append("Peças impressas em PA-CF, secas. As folhas de dados consultadas dão de 63 a 88 MPa "
+             "de tração no plano das camadas e de 47 a 64 MPa entre camadas, conforme a marca. A "
+             "conta parte de 70 e de 40 MPa e divide por 2:\n")
+    r.append("| Esforço | Admissível |")
+    r.append("|---|---|")
+    for nome, v in (("Tração, compressão e flexão no plano das camadas", PLANO),
+                    ("Tração entre camadas", CAMADAS),
+                    ("Corte entre camadas", CORTE_CAMADAS),
+                    ("Pressão de parafuso ou pino no furo", ESMAGA),
+                    ("Parafuso de aço 8.8 (escoamento de 640 MPa dividido por 1,5)", ACO_88),
+                    ("Parafuso de aço 10.9 (940 MPa dividido por 1,5)", ACO_109),
+                    ("Bucha de bronze sinterizado (carga estática de catálogo)", BRONZE)):
+        r.append(f"| {nome} | {v:.0f} MPa |")
+    r.append(f"\nTerminal rotular M5: {ROTULA:.0f} N, a menor carga estática radial entre os "
+             "modelos consultados.\n")
+    r.append("Para a conta valer, cada peça tem de ser impressa com as camadas no sentido do "
+             "esforço:\n")
+    r.append("| Peça | Como imprimir | Por quê |")
+    r.append("|---|---|---|")
+    for linha in (
+            ("Canela (casca, chapa do joelho e haste numa peça só)",
+             "com a frente da canela na mesa e a abertura de trás para cima",
+             "o esforço ao longo da perna fica no plano das camadas; o furo do pino sai de pé, redondo"),
+            ("Antepara da panturrilha", "deitada", "é uma chapa"),
+            ("Manivela", "deitada", "é uma chapa"),
+            ("Berço do tornozelo", "com a orelha de trás na mesa, e suporte sob a orelha da frente",
+             "as duas orelhas e a flexão da chapa ficam no plano das camadas"),
+            ("Suporte do pé", "de lado, com o perfil em L na mesa",
+             "a dobra do L não fica entre camadas"),
+            ("Chapa do pé", "deitada", "é uma chapa"),
+            ("Coxa e suporte do giro (chapa de fora, prateleira e disco numa peça só)",
+             "de lado, com o perfil em L na mesa",
+             "a dobra do L e a flexão da chapa de fora ficam no plano das camadas"),
+            ("Elo do quadril", "deitado sobre a chapa de lado, com o disco na mesa",
+             "a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas")):
+        r.append("| " + " | ".join(linha) + " |")
+
+    r.append("\n## Verificações\n")
+    r.append("Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.\n")
+    r.append("| Peça | Verificação | Passo normal | Folga | Caso extremo | Folga | Admissível |")
+    r.append("|---|---|---|---|---|---|---|")
+    fracos = []
+    for a, b in zip(conta(normal), conta(extremo)):
+        peca, item, vn, adm, un = a
+        ve = b[2]
+        fn_, fe_ = adm / max(vn, 1e-9), adm / max(ve, 1e-9)
+
+        def folga(f):
+            return "mais de 20x" if f > 20 else f"{f:.1f}x".replace(".", ",")
+        marca = " **não passa**" if fe_ < 1.0 else ""
+        r.append(f"| {peca} | {item} | {num(vn)} {un} | {folga(fn_)} | {num(ve)} {un} | "
+                 f"{folga(fe_)}{marca} | {num(adm)} {un} |")
+        if fe_ < 1.3:
+            fracos.append((peca, item, fn_, fe_))
+    r.append("\n### O que ficou com menos de 1,3x no caso extremo\n")
+    for peca, item, f1, f2 in fracos:
+        r.append(f"- {peca}, {item}: {f2:.1f}x no caso extremo e {f1:.1f}x no passo normal."
+                 .replace(".", ",").replace(",x", "x").rstrip(",") + ".")
+
+    r.append("\n## Casca da canela como estrutura\n")
+    r.append(f"Da panturrilha para baixo a casca é a estrutura, com parede de {num(PAREDE)} mm, "
+             "impressa numa peça só com a chapa do joelho e a haste do tornozelo. A antepara de "
+             f"{ESP:.0f} mm, com o contorno de dentro da casca, segura o atuador lateral pela face e "
+             "fecha a seção. A parte de trás da antepara é uma tampa aparafusada, que a conta não "
+             "considera. Seções, sem a tampa:\n")
+    r.append("| Altura (mm) | Largura x fundo (mm) | Área (mm²) | Módulo de flexão, frente-trás "
+             "(mm³) | Módulo de flexão, lado (mm³) | Tensão no caso extremo (MPa) | Torção com a "
+             "seção fechada (MPa) | Torção se a antepara não fechasse (MPa) |")
+    r.append("|---|---|---|---|---|---|---|---|")
+    biela = abs(extremo["biela"])
+    for z in ALTURAS:
+        s = secao_casca(z)
+        sigma = ((extremo["V"] + biela) / s["area"] + extremo["joelho"] / s["w_y"]
+                 + momento_lado(extremo, yq, zj) / s["w_x"])
+        fechada = extremo["giro"] / (2 * s["celula"] * PAREDE)
+        aberta = extremo["giro"] * PAREDE / secao_casca(z, com_antepara=False)["aberta"]
+        r.append(f"| {z:.0f} | {s['largura']:.0f} x {s['fundo']:.0f} | {s['area']:.0f} | "
+                 f"{s['w_y']:.0f} | {s['w_x']:.0f} | {num(sigma)} | {num(fechada)} | {num(aberta)} |")
+    r.append(f"\nA casca com parede de {num(PAREDE)} mm, do tornozelo até abaixo do joelho, pesa "
+             f"perto de {massa_casca(zp - 7, 209):.0f} g em PA-CF.\n")
+    r.append("O que essa conta supõe: a seção inteira trabalha junta (a chapa do joelho entra só "
+             "de um lado, e a carga leva alguns centímetros para se espalhar); a antepara, "
+             "aparafusada em volta, fecha a seção para a torção, apesar da abertura da manivela. "
+             "A última coluna mostra quanto a torção sobe se ela não fechar.\n")
+
+    r.append("## Joelho, coxa e quadril\n")
+    r.append("As chapas da perna ficam só do lado de fora, e o peso desce pelo meio. No caso "
+             "extremo isso dá de 31 a 44 N·m de momento de lado, do joelho ao quadril. Com as "
+             "chapas de 8 mm da versão 0.15, o disco do joelho ficava em 0,7x, a chapa da coxa em "
+             "0,6x e a do suporte do giro em 0,5x. O que mudou:\n")
+    w_j, _, _, media_j = secao_coxa(zj + 40.0, Y_CJ)
+    w_q, _, _, media_q = secao_coxa(z_giro + 40.0, Y_CQ)
+    r.append(f"- **Atuadores recuados**: o do joelho foi {P.RECUO_JOELHO:.0f} mm para dentro e o da "
+             f"frente do quadril, {P.RECUO_QUADRIL:.0f} mm. A espessura a mais das chapas cresce para "
+             "dentro, e a perna não alarga por fora.")
+    r.append(f"- **Discos presos às carcaças** (o da canela, no joelho, e o do elo, no quadril): "
+             f"{E_DISCO:.0f} mm. A conta desconta os furos e os rebaixos de 7,5 mm das cabeças, com "
+             "arruela.")
+    r.append("- **Chapas de fora da coxa**: enchem a casca, de dentro até "
+             f"{P.PELE_COXA:.0f} mm da superfície. Ficam com {media_j:.0f} mm de espessura média "
+             f"abaixo do atuador de giro e {media_q:.0f} mm acima dele, mais grossas no meio que "
+             "nas bordas. Por fora a peça tem a forma da casca e é pintada de branco, como a canela.")
+    r.append(f"- **Prateleiras do atuador de giro**: {E_GIRO:.0f} mm cada, no lugar de 8. A emenda "
+             f"da coxa desceu {E_GIRO - ESP:.0f} mm.")
+    r.append(f"- **Elo do quadril**: a chapa de lado tem {E_DISCO:.0f} mm e a de trás, {E_ELO:.0f} "
+             "mm, engrossada para trás, por baixo da almofada branca. Com 8 mm, a de trás já "
+             "ficava no limite no passo normal, porque o peso desce 7 cm à frente dela.\n")
+
+    r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
+    r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "
+             "pelo rolamento de saída. Os manuais não dizem quanto ele aguenta de lado. Reforçar as "
+             "chapas não muda esses números.\n")
+    r.append("| Atuador | Passo normal: força (N) | Momento de lado (N·m) | Caso extremo: força (N) "
+             "| Momento de lado (N·m) |")
+    r.append("|---|---|---|---|---|")
+    for a, b in zip(atuadores(normal), atuadores(extremo)):
+        r.append(f"| {a[0]} | {a[1]:.0f} | {num(a[2])} | {b[1]:.0f} | {num(b[2])} |")
+    r.append("\nÉ para medir na bancada (etapa 2) e perguntar ao fabricante. Regra para o "
+             "tornozelo lateral: se o rolamento do RobStride 00 não aguentar a força da biela, "
+             "entram duas bielas, uma de cada lado do eixo, que dão torque puro e metade da força "
+             "em cada uma.\n")
+    return "\n".join(r) + "\n"
+
+
+if __name__ == "__main__":
+    texto = relatorio()
+    saida = RAIZ / "saida" / "resistencia-pernas.md"
+    saida.write_text(texto, encoding="utf-8", newline="\n")
+    print(f"Gravado {saida}")

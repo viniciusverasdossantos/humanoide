@@ -18,11 +18,12 @@ import math
 from dataclasses import dataclass, replace
 
 from build123d import (Axis, Box, CenterOf, Circle, Cylinder, Plane, Polygon, Pos,
-                       Rectangle, Sphere, Vector, extrude, fillet, make_hull, mirror, scale)
+                       Rectangle, Rot, Sphere, Vector, extrude, fillet, make_hull, mirror, scale)
 
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
                         zona_plugue)
+from .perfil import perfil_canela, perfil_coxa
 
 ESP = P.ESP
 FOLGA = P.FOLGA
@@ -189,17 +190,27 @@ def perna():
     za = P.Z_ATUADOR_TORNOZELO  # eixo dele, na panturrilha
     zp = P.Z_TORNOZELO_LADO   # pino em que o pé inclina para o lado
     rb = P.BRACO_BIELA        # a biela fica a esta distância dos dois eixos, do lado de fora
-    x_or = 21.0               # orelhas do berço: de 21 a 29 mm do meio, na frente e atrás
-    y_fora = yf + ESP + FOLGA  # chapas externas: elo da coxa, coxa, chapa do pé
+    x_or = 21.0               # orelhas do berço: começam a 21 mm do meio, na frente e atrás
+    esp_tras = P.ORELHA_DE_TRAS   # a de trás é mais grossa: leva a biela
+    d_pino = P.PINO_TORNOZELO
+    y_fora = yf + P.ESP_BERCO + FOLGA  # suporte do pé, por fora da chapa do berço
+    # os atuadores da frente do quadril e do joelho ficam mais para dentro, e
+    # as chapas presas neles engrossam para dentro (ver parametros.py)
+    yj = yf - P.RECUO_JOELHO
+    yh = yf - P.RECUO_QUADRIL
+    e_disco = P.DISCO_ATUADOR
+    y_cj = yj + e_disco + FOLGA    # face de dentro da chapa da coxa, no joelho
+    y_cq = yh + e_disco + FOLGA    # e a do suporte do giro, no quadril
+    e_giro = P.ESP_GIRO
 
     p = []
     p += atuador("Quadril, lado", RS06, (x_lado, yq, z_lado), (-1, 0, 0), g,
                  elo_corpo=0, elo_flange=1)
-    p += atuador("Quadril, frente", RS06, (0, yf, zq), (0, 1, 0), g,
+    p += atuador("Quadril, frente", RS06, (0, yh, zq), (0, 1, 0), g,
                  elo_corpo=1, elo_flange=2)
     p += atuador("Giro do quadril", RS00, (0, y_giro, z_giro), (0, 0, -1), g,
                  ref=(-1, 0, 0), elo_corpo=2, elo_flange=3)
-    p += atuador("Joelho", RS06, (0, yf, zj), (0, 1, 0), g, elo_corpo=4, elo_flange=3)
+    p += atuador("Joelho", RS06, (0, yj, zj), (0, 1, 0), g, elo_corpo=4, elo_flange=3)
     # tornozelo: o atuador lateral fica deitado na panturrilha, de frente para
     # trás, com o plugue para cima. O flange dele gira a manivela. O da frente
     # fica no lugar do osso do tornozelo, preso ao berço, e gira o pé; o
@@ -214,73 +225,118 @@ def perna():
 
     # elo do quadril: desce por trás, do atuador lateral (na pelve) ao da frente.
     # Abaixo do eixo do quadril ele não passa de 10 mm, para a coxa poder ir
-    # para trás sem bater.
+    # para trás sem bater. A chapa de trás leva, dobrando, o peso que desce
+    # 5 cm à frente dela: por isso é grossa, para trás, por baixo da almofada
+    # branca do quadril. A chapa de lado torce com o momento de lado da perna.
     xh = x_lado - ESP - FOLGA
+    e_tras = P.ELO_TRAS
     s = pino(RS06, (x_lado, yq, z_lado), (-1, 0, 0), x_lado - xh)
-    s += disco((xh - ESP, yq, z_lado), (1, 0, 0), 60)
-    s += caixa((xh - ESP, xh), (yq - 28, yf + ESP), (zq - 10, z_lado))
-    s += caixa((xh - ESP, 0), (yf, yf + ESP), (zq - 10, zq + 47))
-    s += disco((0, yf, zq), (0, 1, 0), 94)
-    s -= furo((0, yf, zq), (0, 1, 0), RS06.d_ressalto + 0.4)
+    s += disco((xh - e_tras, yq, z_lado), (1, 0, 0), 60, e_tras)
+    s += caixa((xh - e_tras, xh), (yq - 28, yh + e_disco), (zq - 10, z_lado))
+    s += caixa((xh - e_tras, 0), (yh, yh + e_disco), (zq - 10, zq + 47))
+    s += disco((0, yh, zq), (0, 1, 0), 94, e_disco)
+    s -= furo((0, yh, zq), (0, 1, 0), RS06.d_ressalto + 0.4)
     p.append(Peca("Elo do quadril", s, "estrutura", g, chave_massa="coxa",
                   impressa=True, elo=1))
 
+    # As chapas de fora da coxa enchem a casca, de dentro até 1 mm da
+    # superfície: por fora a peça tem a forma da casca. É o que dá espessura
+    # para o momento de lado sem a coxa alargar.
+    z_sh = z_giro - e_giro                 # face de baixo da prateleira do suporte do giro
+    z_cx = z_sh - FOLGA                    # face de cima da prateleira da coxa
+    y_face = yq + 47.0 - P.PELE_COXA / 2   # face dos discos pretos do quadril e do joelho
+
+    def de_fora(y0, z0, z1, z_disco):
+        """Chapa de fora de y0 até a casca, entre duas alturas, mais o disco
+        reto de 60 mm em volta do eixo de uma junta."""
+        cheio = perfil_coxa().miolo(P.PELE_COXA, z0, z1, passo=8.0)
+        return ((cheio & caixa((-28, 28), (y0, 200), (z0, z1)))
+                + disco((0, y0, z_disco), (0, 1, 0), 60, y_face - y0))
+
     # suporte do giro: do atuador da frente ao de giro, que fica dentro da coxa
-    s = pino(RS06, (0, yf, zq), (0, 1, 0), y_fora - yf)
-    s += disco((0, y_fora, zq), (0, 1, 0), 60)
-    s += caixa((-28, 28), (y_fora, y_fora + ESP), (z_giro - ESP, zq))
-    s += caixa((-28, 28), (y_giro, y_fora + ESP), (z_giro - ESP, z_giro))
-    s += disco((0, y_giro, z_giro - ESP), (0, 0, 1), RS00.d_corpo + 4)
+    s = pino(RS06, (0, yh, zq), (0, 1, 0), y_cq - yh)
+    s += de_fora(y_cq, z_sh, zq, zq)
+    s += caixa((-28, 28), (y_giro, y_cq + 4), (z_sh, z_giro))
+    s += disco((0, y_giro, z_sh), (0, 0, 1), RS00.d_corpo + 4, e_giro)
     s -= furo((0, y_giro, z_giro), (0, 0, 1), RS00.d_flange + 4)
     p.append(Peca("Suporte do giro da coxa", s, "estrutura", g, chave_massa="coxa",
                   impressa=True, elo=2))
 
     # coxa: do atuador de giro ao joelho
-    z_cx = z_giro - ESP - FOLGA
     s = pino(RS00, (0, y_giro, z_giro), (0, 0, -1), z_giro - z_cx)
-    s += disco((0, y_giro, z_cx - ESP), (0, 0, 1), 56)
-    s += caixa((-28, 28), (y_giro, y_fora + ESP), (z_cx - ESP, z_cx))
-    s += caixa((-28, 28), (y_fora, y_fora + ESP), (zj, z_cx))
-    s += disco((0, y_fora, zj), (0, 1, 0), 60)
-    s += pino(RS06, (0, yf, zj), (0, 1, 0), y_fora - yf)
+    s += disco((0, y_giro, z_cx - e_giro), (0, 0, 1), 56, e_giro)
+    s += caixa((-28, 28), (y_giro, y_cj + 4), (z_cx - e_giro, z_cx))
+    s += de_fora(y_cj, zj, z_cx, zj)
+    s += pino(RS06, (0, yj, zj), (0, 1, 0), y_cj - yj)
     p.append(Peca("Coxa", s, "estrutura", g, chave_massa="coxa", impressa=True, elo=3))
 
-    # canela: a chapa de fora desce do joelho até logo acima do atuador
-    # lateral do tornozelo. Dali uma chapa atravessada, atrás, segura esse
-    # atuador pela face e desce até a haste do tornozelo, que termina no olhal
-    # do pino, entre as duas orelhas do berço.
+    # canela. Do joelho até logo acima do atuador lateral do tornozelo ela é
+    # uma chapa do lado de fora. Dali para baixo quem leva a carga é a casca,
+    # impressa junto, numa peça só (ver perfil.perfil_canela). Uma antepara
+    # atravessada, com o contorno de dentro da casca, segura o atuador pela
+    # face e fecha a seção; embaixo dele um piso liga as paredes à haste do
+    # tornozelo, que termina no olhal do pino, entre as duas orelhas do berço.
     z_ch = za + RS00.d_corpo / 2 + 1.5
     # atrás, a chapa de fora para em x = -30: mais que isso, ela encosta na
     # casca da coxa com o joelho a 120°
     perfil = Polygon((-30, z_ch), (8, z_ch), (25, z_ch + 30), (25, zj), (-30, zj), align=None)
-    s = extrude(Plane.XZ.offset(-yf) * perfil, amount=-ESP)
-    s += disco((0, yf, zj), (0, 1, 0), 96)
+    # por fora a chapa acaba na face do disco do joelho: dali para fora passam
+    # a chapa e a casca da coxa quando o joelho dobra
+    y_pl = yj + e_disco
+    s = extrude(Plane.XZ.offset(-yf) * perfil, amount=-(y_pl - yf))
+    # reforço do pescoço: entre os dois atuadores a chapa de fora tem o dobro
+    # da espessura, para dentro, até 1 mm das orelhas do atuador do joelho
+    s += (caixa((-30, 25), (yf - ESP, yf), (z_ch, zj - 20))
+          - furo((0, yf - ESP / 2, zj), (0, 1, 0), RS06.d_orelhas + 2, ESP + 2))
+    # disco preso à carcaça do atuador do joelho. O atuador fica recuado para
+    # dentro, e o disco é mais grosso que a chapa nesse tanto: é nele, na
+    # linha dos parafusos de baixo, que passa o momento de lado da perna
+    s += disco((0, yj, zj), (0, 1, 0), 96, e_disco)
     s -= furo((0, yf, zj), (0, 1, 0), RS06.d_ressalto + 0.4)
-    s += disco((x_tl - ESP, yq, za), (1, 0, 0), RS00.d_corpo)
-    s += caixa((x_tl - ESP, x_tl), (yq - 22, yq + 10), (za, z_ch + 18))
-    s += caixa((x_tl - ESP, x_tl), (yq - 22, yf + ESP), (z_ch, z_ch + 18))
+    # a chapa da coxa passa rente à face de fora desse disco. Onde ela varre
+    # quando o joelho dobra, a chapa da canela não passa dessa face
+    varrido = Circle(49.0)
+    for dobra in range(0, 121, 8):
+        varrido += Rot(0, 0, dobra) * Pos(0, 200) * Rectangle(59, 400)
+    s -= extrude(Plane.XZ.offset(-(yj + e_disco)) * (Pos(0, zj) * varrido), amount=-20)
     z_haste = za - RS00.d_corpo / 2 - 1.0     # 1 mm abaixo do atuador
-    s += caixa((x_tl - ESP, x_tl), (yq - 14, yq + 14), (z_haste, za))
-    # a manivela fica no mesmo plano da chapa, presa direto no flange: a chapa
-    # é aberta no meio e do lado de fora, onde ela balança. Dos 6 parafusos da
-    # carcaça ficam os 4 que não caem nessa abertura
+    z_ant = z_ch + 12                         # alto da antepara: acima disso a casca é cortada
+    dentro = perfil_canela().miolo(P.PAREDE_CANELA, z_haste - 6, z_ant)
+    # antepara: peça separada, que entra por trás com o atuador já preso nela
+    # e é aparafusada em volta
+    ant = dentro & caixa((x_tl - ESP, x_tl), (yq - 60, yq + 60), (z_haste, z_ch))
+    # acima do atuador ela para na chapa de fora: mais para fora passa a faixa
+    # da casca da coxa quando o joelho dobra 120°
+    ant += dentro & caixa((x_tl - ESP, x_tl), (yq - 60, y_pl), (z_ch, z_ant))
+    # ponte da antepara à chapa de fora
+    ant += caixa((x_tl - ESP, x_tl), (yq - 22, y_pl), (z_ch, z_ch + 18))
+    # a manivela fica no mesmo plano da antepara, presa direto no flange: a
+    # antepara é aberta no meio e do lado de fora, onde ela balança. Dos 6
+    # parafusos da carcaça ficam os 4 que não caem nessa abertura
     cantos = [(Pos(yq + rb * math.cos(math.radians(a)), za + rb * math.sin(math.radians(a)))
-               * Circle(9.5)).edges() for a in (-22, 0, 22)]
+               * Circle(12.0)).edges() for a in (-22, 0, 22)]
     abertura = make_hull((Pos(yq, za) * Circle(19)).edges() + [e for c in cantos for e in c])
-    s -= extrude(Plane.YZ.offset(x_tl - ESP - 1) * abertura, amount=ESP + 2)
+    ant -= extrude(Plane.YZ.offset(x_tl - ESP - 1) * abertura, amount=ESP + 2)
+    ant -= s                  # onde encontra a chapa de fora, quem fica é a chapa
+    p.append(Peca("Antepara da panturrilha", ant, "estrutura", g, chave_massa="canela",
+                  impressa=True, elo=4))
+    # piso, embaixo do atuador, da antepara para a frente
+    s += dentro & caixa((x_tl - ESP, 60), (yq - 60, yq + 60), (z_haste - 6, z_haste))
     # haste do tornozelo: maciça, de 32 x 24 mm, passa entre as orelhas do
     # berço; 18 mm acima do pino, onde as orelhas não chegam mais, ela abre
-    # para trás até a chapa do atuador
+    # para trás até a antepara
     haste = Polygon((-16, zp), (16, zp), (16, zp + 24), (10, z_haste), (x_tl - ESP, z_haste),
                     (-16, zp + 18), align=None)
     s += extrude(Plane.XZ.offset(-(yq - 12)) * haste, amount=-24)
-    s += colocar(Cylinder(11.0, 2 * (x_or - FOLGA)), (0, yq, zp), (1, 0, 0))
+    # olhal: entre ele e cada orelha ficam 2 mm, que é a aba da bucha de bronze
+    s += colocar(Cylinder(11.0, 2 * (x_or - 2.0)), (0, yq, zp), (1, 0, 0))
+    s -= furo((0, yq, zp), (1, 0, 0), d_pino + 0.6)
     p.append(Peca("Canela", s, "estrutura", g, chave_massa="canela", impressa=True, elo=4))
 
     # manivela: presa no flange do atuador lateral, com o furo da biela a rb
     # do eixo, para o lado de fora
     desenho = make_hull((Pos(yq, za) * Circle(18)).edges()
-                        + (Pos(yq + rb, za) * Circle(8.5)).edges())
+                        + (Pos(yq + rb, za) * Circle(11.0)).edges())
     s = extrude(Plane.YZ.offset(x_tl - ESP) * desenho, amount=ESP - RS00.h_flange)
     p.append(Peca("Manivela do tornozelo", s, "estrutura", g, chave_massa="canela",
                   impressa=True, elo=4, movida=eixo_manivela))
@@ -292,41 +348,59 @@ def perna():
     for z in (za, zp):
         s += colocar(Cylinder(9.0, 6.0), (x_b, yq + rb, z), (1, 0, 0))     # cabeça do terminal
         s += colocar(Cylinder(4.0, 7.6), (x_b, yq + rb, z), (1, 0, 0))     # rótula
-    p.append(Peca("Biela do tornozelo", s, "estrutura", g, chave_massa="canela", elo=4,
+    p.append(Peca("Biela do tornozelo", s, "estrutura", g, massa=P.dim.MASSA["biela"], elo=4,
                   movida=(4, (0, yq, za), (1, 0, 0), (x_b, yq + rb, za))))
 
     # berço do tornozelo: segura o atuador da frente pela face, do lado de
     # fora, e tem duas orelhas, uma na frente e outra atrás desse atuador, que
-    # sobem até o pino. A de trás leva a ponta de baixo da biela
+    # sobem até o pino. A de trás leva a ponta de baixo da biela, encostada
+    # nela, e por isso é mais grossa
+    x_tras = -x_or - esp_tras
     chapa = make_hull((Pos(0, zt) * Circle(RS00.d_corpo / 2 + 2)).edges()
-                      + (Pos(0, zp - 14) * Rectangle(2 * (x_or + ESP), 16)).edges())
-    s = extrude(Plane.XZ.offset(-yf) * chapa, amount=-ESP)
+                      + (Pos((x_tras + x_or + ESP) / 2, zp - 14)
+                         * Rectangle(x_or + ESP - x_tras, 16)).edges())
+    s = extrude(Plane.XZ.offset(-yf) * chapa, amount=-P.ESP_BERCO)
     s -= furo((0, yf, zt), (0, 1, 0), RS00.d_flange + 2)
     orelha = make_hull((Pos(yq, zp) * Circle(15)).edges()
                        + (Pos(yq + rb, zp) * Circle(8.5)).edges()
-                       + (Pos(yf, zp - 14) * Rectangle(2 * ESP, 16)).edges())
+                       + (Pos(yf + (P.ESP_BERCO - ESP) / 2, zp - 14)
+                          * Rectangle(ESP + P.ESP_BERCO, 16)).edges())
     s += extrude(Plane.YZ.offset(x_or) * orelha, amount=ESP)
-    s += extrude(Plane.YZ.offset(-x_or - ESP) * orelha, amount=ESP)
-    # calço na orelha de trás, para a biela ficar de pé
-    s += colocar(Cylinder(6.0, -x_or - ESP - (x_b + 4.0), align=BAIXO),
-                 (-x_or - ESP, yq + rb, zp), (-1, 0, 0))
+    s += extrude(Plane.YZ.offset(x_tras) * orelha, amount=esp_tras)
+    s -= furo((0, yq, zp), (1, 0, 0), d_pino + 0.4, 90)
+    s -= furo((x_tras + esp_tras / 2, yq + rb, zp), (1, 0, 0), 5.2, esp_tras + 2)
     p.append(Peca("Berço do tornozelo", s, "estrutura", g, chave_massa="canela",
                   impressa=True, elo=5))
 
-    # pé: a chapa e, em pé sobre ela, por fora do berço, a chapa presa ao
-    # flange do atuador da frente
+    # pino: parafuso M8 x 75 de haste lisa, com a cabeça na frente, arruelas e
+    # porca autotravante atrás. Gira em duas buchas de bronze com aba,
+    # prensadas no olhal da canela (não desenhadas; a massa delas está aqui)
+    x_cab = x_or + ESP + 1.6
+    s = colocar(Cylinder(d_pino / 2, 75.0, align=BAIXO), (x_cab, yq, zp), (-1, 0, 0))
+    s += colocar(Cylinder(7.0, 5.3, align=BAIXO), (x_cab, yq, zp), (1, 0, 0))
+    s += colocar(Cylinder(8.0, 1.6, align=BAIXO), (x_or + ESP, yq, zp), (1, 0, 0))
+    s += colocar(Cylinder(8.0, 1.6, align=BAIXO), (x_tras, yq, zp), (-1, 0, 0))
+    s += colocar(Cylinder(7.0, 8.0, align=BAIXO), (x_tras - 1.6, yq, zp), (-1, 0, 0))
+    p.append(Peca("Pino do tornozelo", s, "estrutura", g,
+                  massa=P.dim.MASSA["pino_tornozelo"], elo=5))
+
+    # pé: a chapa de baixo e o suporte, uma peça em L aparafusada nela. O
+    # suporte tem uma aba deitada sobre a chapa do pé, embaixo do atuador da
+    # frente, e uma chapa em pé, por fora do berço, presa ao flange desse
+    # atuador. São duas peças para cada uma ser impressa com as camadas no
+    # sentido do esforço
     p.append(Peca("Sola", extrude(contorno_pe(), 3), "borracha", g,
                   chave_massa="pe", elo=6))
-    s = Pos(0, 0, 3) * extrude(contorno_pe(), 6)
-    em_pe = make_hull((Pos(0, zt) * Circle(22)).edges()
-                      + (Pos(0, 14) * Rectangle(48, 10)).edges())
-    s += extrude(Plane.XZ.offset(-y_fora) * em_pe, amount=-ESP)
+    p.append(Peca("Pé", Pos(0, 0, 3) * extrude(contorno_pe(), 6), "casca", g,
+                  chave_massa="pe", impressa=True, elo=6))
+    esp_sup = 10.0
+    em_pe = make_hull((Pos(0, zt) * Circle(26)).edges()
+                      + (Pos(0, 14) * Rectangle(56, 10)).edges())
+    s = extrude(Plane.XZ.offset(-y_fora) * em_pe, amount=-esp_sup)
+    s += caixa((-28, 28), (yq - 5, y_fora + esp_sup), (9, 15))
     s += pino(RS00, (0, yf, zt), (0, 1, 0), y_fora - yf)
-    p.append(Peca("Pé", s, "casca", g, chave_massa="pe", impressa=True, elo=6))
+    p.append(Peca("Suporte do pé", s, "estrutura", g, chave_massa="pe", impressa=True, elo=6))
     return p
-
-
-# ------------------------------------------------------------------------ braço    return p
 
 
 # ------------------------------------------------------------------------ braço
@@ -725,8 +799,10 @@ def _mover(forma, movida, graus, grupo):
     eixo = Axis(Vector(*ponto), Vector(*direcao))
     if pino is None:
         return forma.rotate(eixo, graus)
-    antes = Vector(*pino)
-    return forma.translate(antes.rotate(eixo, graus) - antes)
+    # Vector.rotate gira em torno da origem, só com a direção do eixo: o que
+    # gira é o braço, do eixo até o pino
+    braco = Vector(*pino) - Vector(*ponto)
+    return forma.translate(braco.rotate(eixo, graus) - braco)
 
 
 def posar(pecas, esq=None, dir=None, braco_e=None, braco_d=None):

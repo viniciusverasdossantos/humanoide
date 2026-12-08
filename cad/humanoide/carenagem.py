@@ -10,7 +10,6 @@ oval no peito, na pelve, nas coxas, nas canelas, nos braços e na cabeça, que
 terminam em arco em volta das juntas; juntas, cintura, pescoço, mãos e sapatos
 pretos.
 """
-import bisect
 import math
 from dataclasses import replace
 
@@ -22,6 +21,7 @@ from . import parametros as P
 from .atuadores import RS00, RS06
 from .esqueleto import (DESVIO_COTOVELO, Peca, centro_da_cabeca, circulos_pe, contorno_pe,
                         espelhar, meia_largura_pe, montar, ovo)
+from .perfil import Perfil, perfil_canela, perfil_coxa, secao
 
 # peças do esqueleto que a carenagem substitui ou escurece
 SUBSTITUIDAS = ("Tronco", "Pelve", "Cabeça", "Visor")
@@ -29,110 +29,6 @@ ESCURAS = ("Pé", "Palma")
 
 
 # ------------------------------------------------------------------ utilitários
-def secao(z, cx, cy, ax, ay, n, pontos=64):
-    """Superelipse horizontal: n = 2 é uma elipse, n maior deixa mais quadrada.
-    Os pontos ficam à mesma distância um do outro ao longo da curva, a partir
-    da frente. Assim todas as seções têm a mesma parametrização e a superfície
-    que passa por elas não sai enrugada."""
-    fino = []
-    for i in range(721):
-        t = 2 * math.pi * i / 720
-        c, s = math.cos(t), math.sin(t)
-        fino.append((cx + ax * math.copysign(abs(c) ** (2 / n), c),
-                     cy + ay * math.copysign(abs(s) ** (2 / n), s)))
-    soma = [0.0]
-    for a, b in zip(fino, fino[1:]):
-        soma.append(soma[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
-    pts, j = [], 0
-    for i in range(pontos):
-        alvo = soma[-1] * i / pontos
-        while soma[j + 1] < alvo:
-            j += 1
-        f = (alvo - soma[j]) / (soma[j + 1] - soma[j])
-        pts.append(Vector(fino[j][0] + f * (fino[j + 1][0] - fino[j][0]),
-                          fino[j][1] + f * (fino[j + 1][1] - fino[j][1]), z))
-    curva = Edge.make_spline(pts, periodic=True, scale=False,
-                             parameters=[i / pontos for i in range(pontos + 1)])
-    return make_face(curva)
-
-
-def _curva(xs, ys):
-    """Curva suave que passa pelos pontos sem criar barriga entre eles
-    (interpolação cúbica monótona)."""
-    n = len(xs)
-    h = [xs[i + 1] - xs[i] for i in range(n - 1)]
-    d = [(ys[i + 1] - ys[i]) / h[i] for i in range(n - 1)]
-    m = [d[0]] + [0.0] * (n - 2) + [d[-1]]
-    for i in range(1, n - 1):
-        if d[i - 1] * d[i] > 0:
-            w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
-            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
-
-    def f(x):
-        i = max(0, min(n - 2, bisect.bisect_right(xs, x) - 1))
-        t = (x - xs[i]) / h[i]
-        return ((2 * t ** 3 - 3 * t ** 2 + 1) * ys[i] + (t ** 3 - 2 * t ** 2 + t) * h[i] * m[i]
-                + (-2 * t ** 3 + 3 * t ** 2) * ys[i + 1] + (t ** 3 - t ** 2) * h[i] * m[i + 1])
-    return f
-
-
-class Perfil:
-    """Casca desenhada pela silhueta. Cada chave dá, numa altura z, onde a casca
-    passa atrás e na frente (x) e dos dois lados (y), e quão quadrada é a seção:
-    (z, x de trás, x da frente, y de um lado, y do outro[, n]). Entre as chaves
-    as quatro linhas seguem curvas suaves, como numa vista de frente e numa de
-    lado. `fecho` é a altura das pontas de baixo e de cima que fecham em cúpula.
-    """
-
-    def __init__(self, chaves, n=2.6, fecho=(0.0, 0.0), p=2.4):
-        chaves = sorted(chaves)
-        zs = [c[0] for c in chaves]
-        self.z0, self.z1 = zs[0], zs[-1]
-        colunas = zip(*[(c[1], c[2], c[3], c[4], c[5] if len(c) > 5 else n) for c in chaves])
-        self._linhas = [_curva(zs, list(coluna)) for coluna in colunas]
-        self.fecho, self.p = fecho, p
-
-    def _fator(self, z):
-        baixo, cima = self.fecho
-        u = 0.0
-        if cima and z > self.z1 - cima:
-            u = (z - (self.z1 - cima)) / cima
-        elif baixo and z < self.z0 + baixo:
-            u = (self.z0 + baixo - z) / baixo
-        return (1 - min(u, 1.0) ** self.p) ** (1 / self.p)
-
-    def em(self, z):
-        """(x do centro, y do centro, meia medida em x, meia medida em y, n)."""
-        xt, xf, y0, y1, n = (linha(z) for linha in self._linhas)
-        k = self._fator(z)
-        return (xt + xf) / 2, (y0 + y1) / 2, k * (xf - xt) / 2, k * (y1 - y0) / 2, n
-
-    def contem(self, x, y, z, folga=0.0):
-        if not self.z0 <= z <= self.z1:
-            return False
-        cx, cy, ax, ay, n = self.em(z)
-        ax, ay = ax - folga, ay - folga
-        if ax <= 0 or ay <= 0:
-            return False
-        return (abs(x - cx) / ax) ** n + (abs(y - cy) / ay) ** n <= 1.0
-
-    def alturas(self, passo):
-        baixo, cima = self.fecho
-        a, b = self.z0 + baixo, self.z1 - cima
-        partes = max(1, round((b - a) / passo))
-        zs = [a + (b - a) * i / partes for i in range(partes + 1)]
-        graus = (12, 24, 36, 48, 59, 69, 78, 86)
-        if baixo:
-            zs = [a - baixo * math.sin(math.radians(g)) for g in reversed(graus)] + zs
-        if cima:
-            zs += [b + cima * math.sin(math.radians(g)) for g in graus]
-        return zs
-
-    def solido(self, passo=6.0, liso=True):
-        faces = [secao(z, *self.em(z)) for z in self.alturas(passo)]
-        return loft(faces, ruled=not liso)
-
-
 def perfil_xz(y0, y1, desenho):
     """Sólido de perfil constante ao longo de Y, de y0 a y1. O desenho é feito
     no plano XZ (x para a frente, z para cima)."""
@@ -288,60 +184,30 @@ def cabeca():
 MEIA_FAIXA = 34.0        # meia largura da faixa de fora da coxa, na altura do joelho
 
 
-def perfil_coxa():
-    """Seção oval que afina do quadril para o joelho. Por dentro ela afina
-    mais; por fora ela cobre a chapa que desce do quadril ao joelho."""
-    yq = P.Y_QUADRIL
-    return Perfil([
-        (222, -37, 38, yq - 20, yq + 47, 3.8),      # cantos cheios: cobre a chapa da coxa
-        (255, -38, 39, yq - 21, yq + 47, 3.8),
-        (300, -39, 40, yq - 25, yq + 47, 3.4),
-        (346, -43, 44, yq - 30, yq + 47, 2.8),
-        (375, -46, 46, yq - 32, yq + 47, 2.5),
-        (405, -47, 46, yq - 33, yq + 47, 2.5),
-        (440, -45, 45, yq - 33, yq + 47, 2.5),
-        (474, -42, 42, yq - 30, yq + 47, 2.5),
-    ], fecho=(24, 30))
-
-
-def perfil_canela():
-    """Canela numa peça só, do joelho ao tornozelo. Do joelho até a panturrilha
-    ela é cheia: ali dentro ficam o atuador do joelho e, deitado, o que inclina
-    o pé para o lado. Abaixo desse atuador ela afina: vista de frente, em
-    linha quase reta até o tornozelo; vista de lado, depressa, até os 39 mm
-    que passam entre as duas orelhas do berço. Embaixo fecha em cúpula, logo
-    acima do pino."""
-    yq, zp, za = P.Y_QUADRIL, P.Z_TORNOZELO_LADO, P.Z_ATUADOR_TORNOZELO
-    return Perfil([
-        (zp - 7, -19.5, 19.5, yq - 18.5, yq + 18.5, 4.0),
-        (zp + 5, -19.5, 19.5, yq - 20, yq + 20.5, 4.0),
-        (zp + 17, -19.5, 19.5, yq - 23, yq + 24, 4.0),
-        (za - 31, -34.5, 27.5, yq - 27, yq + 28.5, 4.2),
-        (za - 16, -44.5, 33, yq - 31.5, yq + 34.5, 4.8),
-        (za, -46, 34.5, yq - 33.5, yq + 36.5, 5.0),
-        (za + 24, -45, 36, yq - 33.7, yq + 37.5, 4.2),
-        (218, -44, 37.5, yq - 34, yq + 37.5, 3.4),
-        (250, -41, 38, yq - 32, yq + 37, 3.0),
-        (262, -40, 38, yq - 31, yq + 37, 3.0),
-    ], fecho=(12, 0))
-
-
 def passagem_da_biela():
     """Espaço que a manivela, a biela e o terminal de cima dela varrem quando o
     pé inclina 20° para cada lado, com pelo menos 1 mm de folga. É tirado da
     casca da canela: por dentro é um oco, e a biela sai dele por um rasgo
-    atrás, do lado de fora. Devolve (oco da manivela, rasgo da biela)."""
+    atrás, do lado de fora. O oco tem três fundos: o da manivela, no plano da
+    antepara; o da cabeça do terminal rotular, 1 mm atrás da rótula; e o da
+    porca que prende a rótula, mais 5 mm para trás. Devolve (oco, rasgo)."""
     yq, zp, za, rb = P.Y_QUADRIL, P.Z_TORNOZELO_LADO, P.Z_ATUADOR_TORNOZELO, P.BRACO_BIELA
+    x_ant = -24.0 - P.ESP            # face de trás da antepara e da manivela
     x0 = -40.8                       # 1 mm atrás da rótula
     pontas = [(yq + rb * math.cos(math.radians(a)), za + rb * math.sin(math.radians(a)))
               for a in (-21, 0, 21)]
-    arestas = [e for y, z in pontas for e in (Pos(y, z) * Circle(10.2)).edges()]
-    manivela = make_hull(arestas + (Pos(yq, za) * Circle(19.3)).edges())
+
+    def varrido(raio):
+        return [e for y, z in pontas for e in (Pos(y, z) * Circle(raio)).edges()]
+
+    manivela = make_hull(varrido(12.7) + (Pos(yq, za) * Circle(19.3)).edges())
+    oco = extrude(Plane.YZ.offset(x_ant - 0.5) * manivela, amount=-24.5 - (x_ant - 0.5))
+    oco += extrude(Plane.YZ.offset(x0) * make_hull(varrido(10.2)), amount=x_ant - x0)
+    oco += extrude(Plane.YZ.offset(x0 - 5.2) * make_hull(varrido(5.6)), amount=5.2)
     y_min = min(y for y, _ in pontas)
     haste = Pos((y_min + yq + rb) / 2, (zp - 20 + za) / 2) * Rectangle(
         yq + rb - y_min + 8.4, za - zp + 20)
-    return (extrude(Plane.YZ.offset(x0) * manivela, amount=-24.5 - x0),
-            extrude(Plane.YZ.offset(x0) * haste, amount=-31.5 - x0))
+    return oco, extrude(Plane.YZ.offset(x0) * haste, amount=-31.5 - x0)
 
 
 def perfil_cabedal():
@@ -380,7 +246,7 @@ def sapato():
     cabedal = Rot(0, 90, 0) * perfil_cabedal().solido(passo=8.0)
     cabedal &= Pos(0, yp, 10 + 150) * Box(600, 400, 300)      # da sola para cima
     yq, zt = P.Y_QUADRIL, P.Z_TORNOZELO
-    y0, y1 = yq + 24 - RS00.l_corpo - RS00.l_tampa - 1.5, yq + 24 + P.ESP + 0.5
+    y0, y1 = yq + 24 - RS00.l_corpo - RS00.l_tampa - 1.5, yq + 24 + P.ESP_BERCO + 0.5
     cabedal -= perfil_xz(y0, y1, Pos(0, zt) * Circle(32))
     y_pl = y0 + 1.5 + 6.5                 # meio do plugue, a 6,5 mm do fundo do atuador
     # o plugue tem 17 mm de largura: visto do pé, ele vai 54° para a frente
@@ -395,8 +261,10 @@ def perna():
     g = "perna_e"
     yq = P.Y_QUADRIL
     zq, zj, zt = P.Z_QUADRIL, P.Z_JOELHO, P.Z_TORNOZELO
-    y_div = yq + 32.5                # daqui para fora ficam as chapas externas da coxa
-    z_emenda = P.Z_GIRO_COXA - P.ESP - 0.5   # onde a coxa gira (atuador de giro)
+    # daqui para fora ficam as chapas externas da coxa: no joelho e no quadril
+    y_div = yq + 24 - P.RECUO_JOELHO + P.DISCO_ATUADOR + 0.5
+    y_div_q = yq + 24 - P.RECUO_QUADRIL + P.DISCO_ATUADOR + 0.5
+    z_emenda = P.Z_GIRO_COXA - P.ESP_GIRO - 0.5   # onde a coxa gira (atuador de giro)
     em_cima = Pos(0, 0, z_emenda + 0.5 + 300) * Box(600, 600, 600)
     em_baixo = Pos(0, 0, z_emenda - 0.5 - 300) * Box(600, 600, 600)
     p = []
@@ -421,11 +289,14 @@ def perna():
     # presas ao corpo de cada um. Ficam dentro do raio que as cascas da coxa e
     # da canela já deixam livre em volta da junta, então nada passa por elas.
     y0, y1 = yq + 24 - RS06.l_corpo + 0.5, yq + 24 - 0.5     # trecho do corpo de 84 mm
+    # os dois ficam mais para dentro que a face dos outros atuadores de eixo lateral
+    yj0, yj1 = y0 - P.RECUO_JOELHO, y1 - P.RECUO_JOELHO
+    y0, y1 = y0 - P.RECUO_QUADRIL, y1 - P.RECUO_QUADRIL
     r0, r1 = RS06.d_orelhas / 2 + 0.6, RS06.d_orelhas / 2 + 4.3
     # no quadril ela para antes do alto, onde o atuador passa a 2,5 mm da pelve
     s = perfil_xz(y0, y1, Pos(0, zq) * (setor(r1, -75, 55, 32) - Circle(r0)))
     p.append(Peca("Casca da junta do quadril", s, "casca", g, elo=1))
-    s = perfil_xz(y0, y1, Pos(0, zj) * (setor(r1, -120, 120, 48) - Circle(r0)))
+    s = perfil_xz(yj0, yj1, Pos(0, zj) * (setor(r1, -120, 120, 48) - Circle(r0)))
     p.append(Peca("Casca do joelho", s, "casca", g, elo=4))
 
     # coxa: a metade de cima é presa ao suporte do giro, a de baixo gira com a
@@ -434,8 +305,8 @@ def perna():
     # disco da chapa. Atrás do joelho ela é cortada em diagonal, para a canela
     # caber quando o joelho dobra 120°.
     coxa = perfil_coxa().solido()
-    s = recorte_junta(coxa & em_cima, zq, 49.5, (-134, -34), y=(-400, y_div))
-    s = recorte_junta(s, zq, 31.5, y=(y_div, 400))
+    s = recorte_junta(coxa & em_cima, zq, 49.5, (-134, -34), y=(-400, y_div_q))
+    s = recorte_junta(s, zq, 31.5, y=(y_div_q, 400))
     p.append(Peca("Casca da coxa, em cima", s, "casca", g, elo=2))
     s = recorte_junta(coxa & em_baixo, zj, 50.5, (-5, 112), y=(-400, y_div))
     # por fora, a coxa fica numa faixa em volta da chapa dela, reta atrás, e a
@@ -449,7 +320,7 @@ def perna():
     # canela: termina em arco embaixo do joelho. Do lado de fora, perto do
     # joelho, ela dá passagem à chapa da coxa, que fica por fora da chapa dela.
     # Embaixo ela afina até o pino do tornozelo.
-    y_ch = yq + 32.4
+    y_ch = y_div - 0.1
     canela = perfil_canela().solido()
     s = recorte_junta(canela, zj, 50.5, (-124, 5), y=(-400, y_ch))
     varrido = Circle(45)
@@ -461,7 +332,16 @@ def perna():
     s -= Pos(-60, yq, zj - 46 + 50) * Box(80, 200, 100)
     oco, rasgo = passagem_da_biela()
     s -= oco + rasgo
+    # da panturrilha para baixo a casca é a estrutura da canela, impressa numa
+    # peça só com a chapa do joelho e a haste do tornozelo. Atrás da antepara
+    # que segura o atuador ela é uma tampa separada, por onde se chega à
+    # manivela e à biela; a emenda aparece como uma linha de 0,8 mm
+    x_ant = -24.0 - P.ESP                             # face de trás da antepara
+    z_ant = P.Z_ATUADOR_TORNOZELO - RS00.d_corpo / 2 - 1.0
+    tampa = s & (Pos(x_ant - 0.8 - 50, yq, z_ant + 0.8 + 100) * Box(100, 200, 200))
+    s -= Pos(x_ant - 50, yq, z_ant + 100) * Box(100, 200, 200)
     p.append(Peca("Casca da canela", s, "casca", g, elo=4))
+    p.append(Peca("Tampa da panturrilha", tampa, "casca", g, elo=4))
     sola, cabedal = sapato()
     p.append(Peca("Sapato", cabedal, "borracha", g, elo=6))
     p.append(Peca("Sapato, sola", sola, "borracha", g, elo=6))

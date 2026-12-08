@@ -10,15 +10,15 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 | Largura total, braços em repouso (mm) | 366 | — |
 | Profundidade total (mm) | 201 | — |
 | Mais para trás / mais para a frente (mm) | -91 / 110 | — |
-| Massa total (kg) | 15.62 | 15.62 |
+| Massa total (kg) | 16.35 | 16.35 |
 
 ### Centro de massa, em pé
 
 | Eixo | Posição (mm) | Referência |
 |---|---|---|
-| X (frente) | -3 | apoio dos pés vai de -50 a +110; centro em +30 |
+| X (frente) | -4 | apoio dos pés vai de -50 a +110; centro em +30 |
 | Y (lado) | -0 | 0 = simétrico |
-| Z (altura) | 493 | 55% da altura |
+| Z (altura) | 485 | 54% da altura |
 
 ### Interferência entre atuadores, bateria e computador
 
@@ -71,9 +71,9 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 
 | Conjunto | Peças | Chapas maciças (g) | Estimativa da especificação (g) |
 |---|---|---|---|
-| Quadril e coxa | 3 | 337 | 400 |
-| Canela e tornozelo | 4 | 178 | 300 |
-| Pé | 2 | 156 | 200 |
+| Quadril e coxa | 3 | 559 | 650 |
+| Canela e tornozelo | 4 | 235 | 300 |
+| Pé | 3 | 190 | 200 |
 | Ombro e braço | 3 | 167 | 150 |
 | Antebraço | 1 | 219 | 150 |
 | Garra | 3 | 121 | 120 |

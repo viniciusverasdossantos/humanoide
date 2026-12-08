@@ -83,6 +83,21 @@ Z_PESCOCO = GOLA_CENTRO[2] - GOLA_RAIO   # 741: fundo da gola
 Z_TORNOZELO_LADO = mm(dim.Z_TORNOZELO_LADO)   # altura do pino
 Z_ATUADOR_TORNOZELO = 166.0                  # eixo do atuador lateral, na panturrilha
 BRACO_BIELA = mm(dim.BRACO_BIELA)
+PAREDE_CANELA = 2.5      # parede da casca da canela onde ela trabalha como estrutura
+PINO_TORNOZELO = 8.0     # diâmetro do pino (parafuso M8 de haste lisa)
+ORELHA_DE_TRAS = 11.0    # espessura da orelha de trás do berço, que leva a biela
+ESP_BERCO = 10.0         # chapa do berço, entre as orelhas e o atuador da frente do tornozelo
+# As chapas da perna ficam só do lado de fora, e o peso desce pelo meio: o
+# momento de lado pede chapas mais grossas que os 8 mm padrão (ver
+# cad/resistencia.py). Para a perna não alargar por fora, os atuadores da
+# frente do quadril e do joelho ficam mais para dentro que a face dos outros
+# de eixo lateral, e a espessura a mais cresce para dentro.
+RECUO_JOELHO = 6.0
+RECUO_QUADRIL = 8.0
+DISCO_ATUADOR = 13.0     # disco preso à carcaça desses dois atuadores (canela e elo do quadril)
+ESP_GIRO = 14.0          # prateleiras acima e abaixo do atuador de giro da coxa
+ELO_TRAS = 12.0          # chapa de trás do elo do quadril, por baixo da almofada branca
+PELE_COXA = 1.0          # as chapas de fora da coxa enchem a casca até este tanto da superfície
 
 # impressora
 VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)
