@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Humanoide.Atuadores/Humanoide.Atuadores.csproj" />
+    <Project Path="src/Humanoide.Bancada/Humanoide.Bancada.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Humanoide.Atuadores.Testes/Humanoide.Atuadores.Testes.csproj" />
+  </Folder>
+</Solution>

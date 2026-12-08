@@ -1,0 +1,84 @@
+# Humanoide de 90 cm
+
+Robô humanoide bípede de 90 cm com estrutura e carenagem impressas em 3D, atuadores comprados prontos e visual de carenagem branca com visor preto. Qualquer peça impressa que quebrar pode ser reimpressa.
+
+Estado: especificação na versão 0.12; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
+
+![Prévia da carenagem](docs/imagens/previa-vistas.png)
+
+A imagem acima é a prévia de forma da carenagem sobre o esqueleto real. O estilo segue a [imagem de referência](docs/referencia/visual-alvo.png), mas as proporções são mais robustas; a comparação está na seção 9.1 da especificação.
+
+![Esqueleto de layout](docs/imagens/esqueleto-3-4.png)
+
+Por baixo fica o esqueleto de layout: atuadores e chapas de ligação.
+
+## Documentos
+
+- [Especificação técnica](docs/01-especificacao.md): dimensões, juntas, atuadores, torque, eletrônica, software, materiais, riscos e etapas.
+- [Lista de materiais](docs/02-lista-de-materiais.md): peças, preços, compras por etapa e opções para cortar custo.
+- [Bancada de teste](docs/03-bancada-de-teste.md): peças para imprimir, parafusos, montagem e o que medir na etapa 2.
+- [Compras da etapa 2](docs/04-compras-etapa-2.md): o que comprar para a bancada, onde e por quanto.
+- [Software do robô](robo/README.md): driver dos atuadores em C# e programa da bancada, ainda sem teste em hardware.
+- [Imagem de referência do visual](docs/referencia/visual-alvo.png): arte conceitual, não saiu de CAD.
+
+## Linguagens
+
+- Software do robô e aplicativo de operação: C# com .NET 11 (ainda não começado).
+- CAD e contas de dimensionamento: Python.
+- Treino da caminhada em simulação: Python, na nuvem.
+
+## Contas de dimensionamento
+
+```
+python spec/dimensionamento.py
+```
+
+Imprime massa, torque por junta e autonomia. Precisa só de Python 3. No Windows, se os acentos saírem trocados, rode antes `$env:PYTHONIOENCODING = 'utf-8'`.
+
+As massas da estrutura no topo do arquivo são estimativas e as dos atuadores vêm dos manuais; troque pelos valores medidos depois do teste de bancada.
+
+## CAD
+
+O modelo é paramétrico, escrito em Python com [build123d](https://build123d.readthedocs.io). A geometria básica e as massas são lidas de `spec/dimensionamento.py`.
+
+Preparar o ambiente (uma vez):
+
+```
+uv venv .venv --python 3.13
+uv pip install --python .venv\Scripts\python.exe -r cad\requirements.txt
+```
+
+Gerar tudo (cerca de 35 segundos):
+
+```
+.venv\Scripts\python cad\gerar.py
+```
+
+| Saída | O que é |
+|---|---|
+| `cad/saida/esqueleto.step` | Robô inteiro, para abrir em qualquer programa de CAD |
+| `cad/saida/atuador_rs06.step`, `atuador_rs00.step` | Modelos dos atuadores, com as medidas dos manuais do fabricante |
+| `cad/saida/bancada/` | Peças da bancada em STEP, STL e 3MF |
+| `cad/saida/relatorio.md` | Medidas, massa, centro de massa e testes de interferência, em pé, com as pernas dobradas e dos braços em repouso |
+| `docs/imagens/` | Imagens do modelo |
+
+Gerar a prévia da carenagem (cerca de 40 segundos):
+
+```
+.venv\Scripts\python cad\previa.py
+```
+
+| Saída | O que é |
+|---|---|
+| `cad/saida/previa-carenagem.step` | Esqueleto com as cascas, para abrir em CAD. Fica fora do repositório por passar de 70 MB; `cad/previa.py` gera de novo |
+| `docs/imagens/previa-vistas.png`, `previa-passo.png`, `previa-comparacao.png` | Frente, lado e costas; andando; referência ao lado da prévia |
+
+| Arquivo | Conteúdo |
+|---|---|
+| `cad/humanoide/parametros.py` | Medidas do robô em milímetros |
+| `cad/humanoide/atuadores.py` | Atuadores e suas furações |
+| `cad/humanoide/esqueleto.py` | Posição de cada atuador e chapas de ligação |
+| `cad/humanoide/carenagem.py` | Cascas da prévia de forma da carenagem |
+| `cad/humanoide/bancada.py` | Peças da bancada de teste |
+| `cad/humanoide/render.py` | Geração das imagens |
+| `cad/varrer_juntas.py` | Teste extra: varre cada junta da perna de 5 em 5° à procura de colisão (cerca de um minuto) |

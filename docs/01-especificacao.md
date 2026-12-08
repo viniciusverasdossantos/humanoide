@@ -1,0 +1,570 @@
+# Especificação técnica — humanoide de 90 cm
+
+Versão 0.12, 7 de dezembro de 2026. Documento da etapa 1 do projeto.
+
+Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
+
+## 1. Resumo
+
+| Item | Definição |
+|---|---|
+| Altura | 90 cm |
+| Massa | 15,6 kg (estimativa; faixa provável de 15,5 a 17,5 kg) |
+| Juntas | 26: 6 por perna, 5 por braço, 1 por mão (os quatro dedos fecham juntos), 2 no pescoço |
+| Atuadores | 20 comprados prontos, de dois modelos: 6 RobStride 06 (quadril, lado e frente, e joelho) e 14 RobStride 00 (giro do quadril, tornozelos e braços) |
+| Servos seriais | 6 Feetech STS3215: punhos, mãos e pescoço |
+| Estrutura e carenagem | Impressas na Creality K2 Plus; qualquer peça quebrada pode ser reimpressa |
+| Alimentação | Bateria de lítio 10S (36 V), cerca de 6 Ah, no tronco |
+| Autonomia | Cerca de 55 min andando (estimativa) |
+| Computador embarcado | Mini PC Intel N100 ou N150, compacto (até 90 × 90 × 40 mm) |
+| Comunicação com os motores | 4 barramentos CAN de 1 Mbps, um por membro |
+| Visual | Carenagem branca lisa, juntas e estrutura pretas, cabeça com visor preto ([imagem de referência](referencia/visual-alvo.png)) |
+| Custo das peças | R$ 49 a 58 mil (estimativa; ver [lista de materiais](02-lista-de-materiais.md)) |
+
+### O que mudou da versão 0.1
+
+- **Atuadores**: saem os redutores cicloidais impressos, entram atuadores prontos com redutor planetário de metal, driver e dois encoders no mesmo módulo. O preço por junta é quase o mesmo.
+- **Bateria**: de 24 V para 36 V, porque os atuadores prontos trabalham de 24 a 60 V.
+- **Requisito novo**: tudo o que não for comprado tem de poder ser reimpresso em casa quando quebrar (seção 10).
+- **Massa**: de 17,6 para 16,9 kg.
+
+### O que mudou da versão 0.2
+
+- **Software do robô**: C# com .NET 11 em vez de Python. O CAD e o treino em simulação continuam em Python.
+- **Dados dos manuais oficiais dos atuadores** (seção 5.1): furação de fixação, velocidade, conector único para energia e CAN, protocolo de fábrica e posição ao ligar. A massa do RobStride 02 é 380 g, não 405 g.
+- **Massa**: de 16,9 para 16,6 kg.
+- **Primeiro modelo 3D** do robô inteiro e da bancada de teste (seção 3.1).
+- **Mini PC**: precisa ser do tipo compacto para caber no tronco.
+
+### O que mudou da versão 0.3
+
+- **Quadril**: a ordem das três juntas passou a ser lado, frente e giro. Os atuadores que abrem as pernas ficam dentro da pelve e o de giro desceu para dentro da coxa. Nada do quadril passa para trás do tronco, e a profundidade do robô caiu de 223 para 172 mm (seção 3.1).
+- **Tornozelo**: o eixo subiu de 55 para 60 mm e a canela ficou com 195 mm. Com 55 mm, o pé encostava na canela ao inclinar para o lado.
+- **Teste com as juntas dobradas**: o modelo 3D agora procura colisão com as pernas dobradas até o limite de cada junta. Ele achou três encostos no tornozelo da versão 0.3, já corrigidos.
+- **Prévia da carenagem**: as cascas foram modeladas por cima do esqueleto, para ver a aparência com as medidas reais antes de comprar (seção 9.1).
+
+### O que mudou da versão 0.4
+
+- **Braços com atuadores menores**: as quatro juntas de cada braço passam do RobStride 02 (78,5 mm, 380 g) para o RobStride 00 (57 mm, 310 g). O braço afina de 94 para 66 mm, o robô perde 0,6 kg e a lista de importados fica US$ 35 mais barata (seções 5.4 e 9.1).
+- **Ombros mais juntos**: a distância entre os ombros cai de 270 para 248 mm, e a largura nos ombros, com a carenagem, de 364 para 314 mm.
+- **Braço em repouso 8° aberto**: a pelve (236 mm) é mais larga que os ombros, então o braço pendurado reto bateria nela. O limite de baixo do ombro lateral passa de 0° para 8°, e a maior largura do robô passa a ser nas mãos (seção 3.1).
+- **O que falta confirmar**: do RobStride 00 só tenho os dados das lojas. A furação e o flange estão no modelo como suposição, até ler o manual oficial.
+
+### O que mudou da versão 0.5
+
+- **Tornozelos com atuadores menores**: as duas juntas de cada tornozelo passam do RobStride 02 (78,5 mm) para o RobStride 00 (57 mm). O atuador deitado sobre o pé desceu 20 mm, e o bico do sapato caiu de 105 para 73 mm de altura (seções 5.4 e 9.1).
+- **O que se perde**: o tornozelo não segura mais o peso todo do robô na ponta de um pé só (folga de 0,8x; antes era 1,0x). Em pé e andando a folga é de 2,1x.
+- **Eixos do tornozelo desencontrados**: o eixo que inclina o pé para o lado fica 20 mm abaixo do eixo que leva o pé para cima e para baixo. O software de cinemática tem de levar isso em conta.
+- **Massa**: de 16,0 para 15,8 kg, tirados dos pés, que é onde mais ajuda a perna a balançar.
+
+### O que mudou da versão 0.6
+
+- **Giro do quadril com atuador menor**: as duas juntas passam do RobStride 02 para o RobStride 00. A coxa afina de 103 para 82 mm em cima e fica com a mesma largura do quadril ao joelho (seções 5.4 e 9.1).
+- **Dois modelos de atuador em vez de três**: o RobStride 02 sai do projeto. A bancada testa um RobStride 06 e um RobStride 00, e a reserva é de um de cada. A lista de importados cai de US$ 3.905 para US$ 3.720.
+- **Eixo de giro na linha da perna**: ele passa a cruzar o joelho e o tornozelo. Antes ficava 8 mm para dentro.
+- **Massa**: de 15,8 para 15,6 kg.
+- **O que falta confirmar**: 14 dos 20 atuadores agora são RobStride 00, com furação suposta no modelo. Falta também saber quanto esforço de lado o rolamento de saída dele aguenta, porque no giro do quadril o peso do robô passa por ele (seção 5.4).
+
+### O que mudou da versão 0.7
+
+- **Manual do RobStride 00 lido**: a furação do modelo 3D deixou de ser suposição (seção 5.1). O flange de saída usa 6 parafusos M3 em círculo de 27 mm, diferente do RobStride 06 (M4 em círculo de 24 mm), então cada atuador tem a sua alavanca e o seu espaçador na bancada.
+- **Torque parado menor que o nominal**: o manual dá 5 N·m contínuos girando, mas só 3,6 N·m com o eixo parado, que é como o robô segura uma postura. A folga do ombro para segurar 300 g com o braço esticado cai de 1,7x para 1,3x, e a do tornozelo em pé, de 2,2x para 1,6x (seções 6.2 e 6.3).
+- **Conector na lateral**: o plugue do RobStride 00 entra de lado, perto do fundo do atuador. O modelo passou a reservar 12 mm para ele em cada um dos 14 atuadores. Por causa disso o sapato subiu de 73 para 82 mm no bico, e o atuador de giro do braço desceu 14 mm (seções 3.1 e 9.1).
+- **Bancada**: gabarito, espaçador, alavanca e suporte do RobStride 00 modelados.
+- **O que o manual não diz**: a carga que o rolamento de saída aguenta de lado e a profundidade dos furos M3 da carcaça (seção 13).
+
+### O que mudou da versão 0.8
+
+- **Pernas mais juntas**: a distância entre os eixos das pernas caiu de 140 para 100 mm. A pelve estreitou de 236 para 196 mm com a carenagem, e o vão entre as coxas, de 71 para 31 mm (seções 3.1 e 9.1).
+- **Braços junto ao corpo**: com a pelve mais estreita, o braço pendurado reto não encosta mais em nada (passa a 1 mm da pelve). O repouso passou de 8° para 3° de abertura, e a largura nas mãos, de 410 para 368 mm.
+- **Pé deslocado para fora**: o pé continua com 85 mm de largura, mas fica 6,5 mm para fora da linha da perna (36 mm para dentro, 49 mm para fora). Sem isso os dois pés ficariam a 15 mm um do outro; assim ficam a 28 mm.
+- **Quadril lateral mais folgado**: com o apoio mais perto do centro, o torque para ficar numa perna só cai de 17,2 para 12,3 N·m (folga de 2,1x para 2,9x).
+- **O que se perde**: a base de apoio de lado, de borda a borda dos pés, cai de 225 para 198 mm (12% a menos). Com a outra perna parada, uma perna fecha 2° antes de encostar nela (eram 5°). Com os dois pés no chão lado a lado, o pé gira 18° para dentro antes de a ponta encostar no outro pé (eram 30°). O torque pedido ao tornozelo lateral sobe de 6,5 para 7,5 N·m (folga de 2,2x para 1,9x).
+- **Driver e compras**: a primeira versão do driver dos atuadores em C# está em [`robo`](../robo/README.md), e a compra da etapa 2 está detalhada em [compras da etapa 2](04-compras-etapa-2.md).
+
+### O que mudou da versão 0.9
+
+- **Cabeça oval**: a esfera de 116 mm virou um ovo de 132 mm de altura, 110 mm de largura e 124 mm de profundidade, que afina para o queixo. O visor acompanha a forma (seção 9.1).
+- **Pescoço numa gola**: o alto do peito ganhou um rebaixo redondo de onde sai o pescoço. O servo de giro do pescoço desceu para dentro do peito, entre os atuadores da frente dos ombros, e os plugues desses dois atuadores passaram a apontar para trás.
+- **Mão no lugar da garra de duas hastes**: palma, quatro dedos que fecham juntos e polegar fixo. Continua sendo um servo por mão; os dedos não se mexem um a um (seção 4).
+- **Peito arredondado**: o alto do peito fecha em curva, descendo do pescoço para os ombros, em vez da tampa reta. A altura do robô e a posição dos ombros não mudaram.
+- **O que não se resolveu**: o pescoço quase não aparece. Para ele ficar à mostra como na referência, os ombros teriam de descer uns 30 mm ou o robô crescer para cerca de 93 cm (seção 13).
+
+### O que mudou da versão 0.10
+
+- **Ombros 20 mm mais baixos**: o eixo do ombro desceu de 735 para 715 mm. Na imagem de referência, ampliada para 90 cm, ele fica a cerca de 712 mm. A altura do robô continua em 900 mm.
+- **Pescoço à mostra**: entre o alto do peito e o queixo ficam 16 mm de pescoço preto, visível de frente, de lado e de costas. A cabeça passou a ficar a 19 mm do peito (eram 3,6 mm).
+- **Braço inteiro 20 mm mais baixo**: cotovelo a 565 mm, punho a 415 mm e ponta dos dedos a 315 mm do chão. Os comprimentos do braço não mudaram.
+- **Peito mais curto**: a casca branca do peito tem 100 mm de altura (eram 120). Os atuadores da frente dos ombros ficam a 5 mm da bateria e do mini PC, então os ombros não descem mais que isso sem refazer o tronco.
+- **Centro de massa**: de 488 para 483 mm de altura.
+
+### O que mudou da versão 0.11
+
+- **Cascas com superfície lisa**: o peito, as coxas, os braços e os sapatos da prévia deixaram de ter faixas horizontais. A canela ficou como estava, porque lisa ela enruga. As medidas não mudaram.
+- **Cintura estudada e mantida**: ela não afina só com a casca, porque a bateria (106 mm de largura) e o mini PC (90 mm) ocupam essa altura. As duas saídas possíveis estão na seção 13; por decisão do projeto, fica como está.
+- **Cotovelo e pernas avaliados**: o atuador do cotovelo já está centrado no braço e não pode ir mais para dentro, por causa da pelve. A parte de baixo da pelve tem de ser redonda em volta do eixo que abre a perna, e a coxa não afina por causa dos atuadores do joelho e do giro. Sem trocar atuador, a casca muda pouco nesses pontos.
+
+## 2. Requisitos
+
+Definidos na conversa de planejamento:
+
+- Andar sobre duas pernas, pegar objetos, conversar e enxergar, e ter modelo de simulação para treino por IA.
+- Atuadores comprados prontos; estrutura e carenagem impressas em 3D.
+- Conserto por impressão: se uma peça quebrar, deve dar para imprimir outra.
+- Punho com encaixe trocável, começando com uma garra em forma de mão: quatro dedos que fecham juntos e polegar fixo (na versão 0.9 era uma garra de 2 dedos).
+- Bateria embarcada, com entrada para fonte na bancada.
+- Conversa e visão processadas na nuvem por Wi-Fi; equilíbrio e caminhada dentro do robô.
+- Eletrônica com placas prontas e o mínimo de solda (quem monta programa, mas tem pouca prática de eletrônica).
+- Software do robô em C# com .NET 11.
+- Compras no Brasil quando existir; o resto importado.
+- Filamentos disponíveis: PLA, PETG e PETG-CF, ABS e ASA, nylon com fibra (PA-CF, PPA-CF).
+- Projeto de hobby, sem prazo.
+
+## 3. Dimensões
+
+| Medida | Valor (mm) |
+|---|---|
+| Altura total | 900 |
+| Eixo do tornozelo acima do chão | 60 |
+| Canela (tornozelo ao joelho) | 195 |
+| Coxa (joelho ao quadril) | 200 |
+| Eixo do quadril acima do chão | 455 |
+| Eixo do ombro acima do chão | 715 |
+| Braço (ombro ao cotovelo) | 150 |
+| Antebraço (cotovelo ao punho) | 150 |
+| Mão (punho à ponta dos dedos) | 100 |
+| Distância entre os eixos das pernas | 100 |
+| Distância entre os ombros | 248 |
+| Pé (comprimento × largura) | 160 × 85, com o centro 6,5 mm para fora da linha da perna |
+
+### 3.1 Conferência no modelo 3D
+
+![Esqueleto de layout, frente e lado](imagens/esqueleto-frente-lado.png)
+
+O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na orientação finais, ligados por chapas simplificadas. O tronco, a pelve e a cabeça são só volumes, e a carenagem ainda não existe. Ele não mostra a aparência final. O relatório completo fica em [`cad/saida/relatorio.md`](../cad/saida/relatorio.md).
+
+| Medida | Valor |
+|---|---|
+| Altura | 900 mm |
+| Largura, braços em repouso (3° abertos) | 361 mm, nas mãos |
+| Largura da pelve | 192 mm |
+| Vão entre os pés | 28 mm |
+| Profundidade | 172 mm, de 62 mm atrás do eixo do tornozelo a 110 mm na frente |
+| Interferência entre atuadores, bateria e computador | Nenhuma, na pose em pé |
+| Colisão com as pernas dobradas | Nenhuma, em 17 poses nos limites de movimento; o giro para dentro com os pés lado a lado para em 18° |
+| Centro de massa, em pé | 483 mm de altura; 2 mm à frente do eixo do tornozelo |
+| Braços em repouso | Nenhuma colisão com o tronco, a pelve e as pernas |
+| Espaço para os plugues dos 14 RobStride 00 | Livre, em pé e nas 17 poses das pernas |
+
+#### Quadril
+
+![Quadril visto por trás, com a pelve transparente](imagens/quadril.png)
+
+A ordem das juntas, da pelve para a perna, é lado, frente e giro:
+
+1. O atuador que abre a perna fica deitado dentro da pelve, com a saída para trás.
+2. O atuador que leva a perna para a frente fica no eixo do quadril, do lado de fora da perna.
+3. O atuador de giro fica dentro da coxa, logo abaixo, com o eixo ao longo dela.
+
+Na versão 0.3 a ordem era giro, lado e frente, e o atuador lateral sobrava 113 mm para trás. Agora o ponto mais recuado do robô é a parte de trás do tronco, a 62 mm.
+
+O que essa ordem custa:
+
+- **Coxa na horizontal**: com a coxa levantada a 90°, o eixo de giro fica alinhado com o eixo que abre a perna, e os dois motores passam a fazer o mesmo movimento. Nessa posição (sentado ou agachado fundo) o robô não consegue virar o pé para os lados. Andando, a coxa vai a cerca de 30° e o giro perde uns 13% do efeito.
+- **Atuador no caminho da carga**: o atuador de giro fica no alto da coxa, entre o quadril e o joelho, e o esforço da perna passa pelo rolamento de saída dele (seção 5.4). Com o RobStride 00 de 57 mm ele cabe na largura que os atuadores do quadril e do joelho já pedem, e sobram 39 mm entre as duas pernas.
+- **Perna um pouco mais pesada para balançar**: o atuador de giro agora vai junto com a coxa. A folga de torque do quadril é de 3,0x (seção 6.2).
+
+A alternativa sem o limite da coxa na horizontal é a ordem frente, lado e giro. Ela põe dois atuadores lado a lado na pelve e afasta as pernas de 100 para mais de 200 mm, por isso ficou de fora.
+
+#### Pernas dobradas
+
+![Passo largo e agachamento](imagens/pernas-dobradas.png)
+
+O modelo dobra as juntas das duas pernas e procura peças ocupando o mesmo espaço. São 17 poses nos limites da tabela da seção 4, sozinhos e combinados, mais uma varredura de cada junta de 5 em 5° ([`cad/varrer_juntas.py`](../cad/varrer_juntas.py)). Com a outra perna fora do caminho, nenhuma junta sozinha colide dentro dos limites; a primeira colisão aparece de 5° a 15° depois deles. As exceções são os encontros de uma perna com a outra, descritos abaixo.
+
+O que o teste não cobre, ou mostrou como limite:
+
+- **Uma perna contra a outra**: as pernas ficam a 100 mm uma da outra e os pés a 28 mm, então os encontros são mais fáceis que na versão 0.8. Com a outra perna parada em pé, uma perna só fecha 2° antes de encostar nela. Os 20° da tabela valem quando as duas vão para o mesmo lado, como ao pôr o peso todo numa perna. Com os dois pés no chão lado a lado, o pé gira 18° para dentro antes de a ponta encostar no outro pé; os 30° da tabela valem com a perna aberta 10° ou com o pé no ar. Com a coxa a 50°, o joelho a 120° e o giro de 30° para fora, o pé bate no joelho da outra perna. Na varredura, 4 de 108 combinações de quadril e joelho colidem, todas com um pé cruzando para o lado da outra perna. O software tem de evitar esses encontros.
+- **Braços**: ficam fora do teste das pernas. Em repouso, eles estão no caminho da perna aberta e do joelho levantado.
+- **Cabos e carenagem**: ainda não existem no modelo.
+
+#### O que mais o layout mostrou
+
+- **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (248 mm). Pendurado reto, o braço não encosta em nada, mas o cotovelo passa a 0,5 mm da casca da pelve. O modelo usa 3° de abertura como repouso, como na imagem de referência; ali a menor folga do braço é de 5 mm, e as mãos ficam a 361 mm uma da outra, por fora.
+- **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica dentro da cabeça. Parada, a cabeça fica a 19 mm do peito; o movimento dela (±70° de giro, ±30° de inclinação) ainda não foi conferido no modelo.
+- **Mão**: o servo fica dentro da palma, com o eixo na linha dos nós dos dedos. O mecanismo que leva o movimento aos quatro dedos ainda não foi desenhado.
+- **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. A peça que segura os dois tem de caber nesse espaço e ainda não foi desenhada.
+- **Centro de massa**: cai 2 mm à frente do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 52 mm, e até a ponta do pé, de 108 mm.
+- **Tornozelo**: os dois atuadores só cabem com um deles deitado sobre o peito do pé, com o eixo 20 mm abaixo do outro. Para o pé subir 45°, a chapa da canela é estreita e recuada perto do tornozelo, e a carenagem da canela respeita esse recorte. O suporte entre os dois atuadores para 30 mm acima do chão, para não encostar no pé inclinado.
+- **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo da frente, para cima, para dentro da canela; no tornozelo lateral, para cima, perto da ponta do pé; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para trás.
+- **Mini PC**: os modelos de 115 mm não cabem abaixo dos atuadores dos ombros; o limite é 90 × 90 × 40 mm.
+
+## 4. Juntas
+
+| Junta | Qtd | Atuador | Faixa de movimento |
+|---|---|---|---|
+| Quadril, lado | 2 | RobStride 06 | 20° para dentro, 30° para fora |
+| Quadril, frente | 2 | RobStride 06 | 100° para a frente, 30° para trás |
+| Quadril, giro (atuador dentro da coxa) | 2 | RobStride 00 | ±30° |
+| Joelho | 2 | RobStride 06 | 0 a 120° |
+| Tornozelo, frente | 2 | RobStride 00 | 45° para cima, 35° para baixo |
+| Tornozelo, lado | 2 | RobStride 00 | ±20°; eixo 20 mm abaixo do eixo da frente |
+| Ombro, frente | 2 | RobStride 00 | 180° para a frente, 60° para trás |
+| Ombro, lado | 2 | RobStride 00 | 0 a 110°; repouso a 3° |
+| Braço, giro | 2 | RobStride 00 | ±90° |
+| Cotovelo | 2 | RobStride 00 | 0 a 120° |
+| Punho, giro | 2 | servo | ±90° |
+| Mão | 2 | servo | os quatro dedos fecham juntos contra o polegar fixo; abertura a definir no desenho do mecanismo |
+| Pescoço, giro | 1 | servo | ±70° |
+| Pescoço, inclinação | 1 | servo | ±30° |
+
+As juntas do quadril estão na ordem em que são montadas, da pelve para a perna. Não há junta na cintura nesta versão.
+
+## 5. Atuadores
+
+### 5.1 Dados do fabricante
+
+| | RobStride 06 (6 unidades) | RobStride 00 (14 unidades) |
+|---|---|---|
+| Onde | Quadril (lado e frente) e joelho | Giro do quadril, tornozelo (frente e lado), ombro (frente e lado), giro do braço e cotovelo |
+| Torque de pico | 36 N·m | 14 N·m |
+| Torque nominal, girando a 100 rpm | 11 N·m | 5 N·m |
+| Torque contínuo com o eixo parado | O trecho que li do manual não diz | 3,6 N·m |
+| Redutor | Planetário 9:1 | Planetário 10:1 |
+| Velocidade sem carga, a 48 V | 480 rpm | 315 rpm |
+| Corrente de fase, nominal e de pico | 14,3 A e 57 A | 4,7 A e 15,5 A |
+| Massa | 621 g | 310 g |
+| Tamanho (diâmetro × comprimento) | 88 × 50,5 mm | 57 × 51 mm, mais 1 mm de flange |
+| Fixação da carcaça | 8 furos M3 de 8,5 mm, em círculo de 82 mm | 6 furos M3 em círculo de 50 mm (profundidade não cotada) e 2 furos de pino de 3 mm; atrás, 4 furos M3 de 4 mm em círculo de 38 mm |
+| Flange de saída | 6 furos M4 de 6 mm em círculo de 24 mm, mais 3 furos de pino de 4 mm | 6 furos M3 de 5 mm em círculo de 27 mm, mais 3 furos de pino de 3 mm |
+| Tensão | 15 a 60 V, nominal 48 V | 24 a 60 V, nominal 48 V |
+| Encoders | Dois, magnéticos, absolutos de 14 bits | Dois, magnéticos, absolutos de 14 bits |
+| Comunicação | CAN, 1 Mbps, quadros de 29 bits | O mesmo |
+| Protocolo de fábrica | Próprio do fabricante; CANopen e MIT por configuração | O mesmo |
+| Conector | XT30(2+2): energia e CAN no mesmo conector | XT30(2+2) embutido na lateral, de 4 a 9 mm do fundo; o plugue entra de lado |
+| Preço | US$ 210 | US$ 125 |
+
+Os dados vêm dos manuais do fabricante (versão 260713 dos dois) e, para a posição do conector do 00, do modelo 3D oficial.
+
+Em 36 V a velocidade sem carga cai para cerca de três quartos: 360 rpm (38 rad/s) no 06 e 235 rpm (25 rad/s) no 00. Os dois ficam acima dos 10 rad/s que a caminhada pede.
+
+O torque nominal dos dois manuais foi medido com o atuador preso a um dissipador de alumínio: 130 × 160 mm no 06 e 90 × 85 mm no 00. No robô eles ficam presos em plástico, que conduz mal o calor, então o torque contínuo real deve ser menor. A bancada mede isso.
+
+Com o eixo parado o RobStride 00 aguenta menos, porque a corrente fica sempre nas mesmas bobinas. O manual dá o tempo que ele segura cada torque antes de a proteção de temperatura desligar:
+
+| Torque parado (N·m) | 14 | 12 | 10 | 8 | 7 | 6 | 5 | 3,6 |
+|---|---|---|---|---|---|---|---|---|
+| Tempo | 1,5 s | 2 s | 5 s | 16 s | 43 s | 74 s | 110 s | sem limite |
+
+Girando a 100 rpm os tempos são maiores: 3 s a 14 N·m, 20 s a 10 N·m, 285 s a 6 N·m e sem limite a 5 N·m.
+
+Os manuais não cotam o ângulo do primeiro furo M3 nem a posição dos pinos no flange; esses valores foram medidos no desenho. O do 00 também não dá a profundidade dos furos M3 da carcaça. Por isso a bancada inclui um gabarito fino de cada furação, para conferir no atuador real antes de imprimir peça grande, e o parafuso da carcaça do 00 foi escolhido para pegar só 3,5 mm de rosca.
+
+O RobStride 02 (17 N·m de pico, 78,5 mm, 380 g) era o atuador médio até a versão 0.6 e saiu do projeto; a seção 5.4 explica.
+
+### 5.2 Por que não o modelo de 60 N·m
+
+O RobStride 03 (60 N·m de pico, US$ 225 a 269) é mais forte, mas pesa 880 g e mede 106 mm. Em seis juntas seriam 1,6 kg a mais e pernas visivelmente mais grossas num robô de 90 cm. O RobStride 06 já cobre todas as posturas calculadas, inclusive agachar numa perna só. Se o teste mostrar falta de torque no joelho, a troca só nessa junta é possível com outro suporte impresso.
+
+### 5.3 Por que não o redutor impresso
+
+O projeto aberto mais parecido, o Berkeley Humanoid Lite (80 cm, 16 kg), usa redutores cicloidais impressos. Ele anda com o torque das pernas limitado a 6 N·m, a folga dos redutores cresce com o uso, e os mantenedores estudam atuadores comprados para a versão seguinte. Como motor, driver e rolamentos do redutor impresso custam quase o mesmo que um atuador pronto, a troca elimina o maior risco do projeto sem aumentar o custo.
+
+### 5.4 Por que o RobStride 00 em todas as juntas pequenas
+
+A prévia da carenagem (seção 9.1) mostrou que os braços eram a parte mais distante da imagem de referência: 94 mm de largura, por causa do RobStride 02 de 78,5 mm dentro deles. Os braços pedem pouco torque (2,9 N·m contínuos no ombro e 1,1 N·m no cotovelo, seção 6.2), então cabe um modelo menor.
+
+| | RobStride 02 (antes) | RobStride 00 (escolhido) | RobStride 05 |
+|---|---|---|---|
+| Diâmetro | 78,5 mm | 57 mm | 46 mm |
+| Massa | 380 g | 310 g | 191 g |
+| Torque nominal e de pico | 6 e 17 N·m | 5 e 14 N·m | 1,6 a 1,8 e 5,5 N·m |
+| Preço | US$ 145 | US$ 125 | US$ 110 a 155 |
+
+O RobStride 05 não serve no ombro (1,6 N·m contínuos para 2,9 exigidos). No giro do braço e no cotovelo ele caberia, com folga de 1,5x no contínuo, e afinaria o braço de 66 para cerca de 55 mm. Fiquei com o RobStride 00 nas quatro juntas pela folga maior e por ser uma peça só para comprar, desenhar e ter de reserva.
+
+O que essa troca custa:
+
+- **Menos folga no ombro**: segurar 300 g com o braço esticado na horizontal pede 2,9 N·m, e o RobStride 00 aguenta 3,6 N·m parado (1,3x). Com o RobStride 02 a folga era maior, mas não tenho o número parado dele.
+- **Plugue de lado**: o cabo sai pela lateral do atuador, e cada um dos oito atuadores dos braços precisa de 12 mm livres num ponto da volta (seção 3.1).
+
+Nos tornozelos o motivo é o mesmo. Com o RobStride 02 deitado sobre o pé, o sapato precisava de 105 mm de altura, e a junta do tornozelo (78,5 mm) era mais larga que a canela (72 mm). Com o RobStride 00, e com o atuador deitado 20 mm mais baixo, o sapato fica com 82 mm e a junta com 57 mm. Seriam 73 mm sem o plugue do atuador deitado, que aponta para cima perto da ponta do pé.
+
+O que essa troca custa nos tornozelos:
+
+- **Ponta do pé**: pôr o peso todo na ponta de um pé pede 16,9 N·m, e o RobStride 00 dá 14 de pico (0,8x). Com o RobStride 02 isso já estava no limite (1,0x). O centro de apoio alcança até 90 mm à frente do tornozelo, num pé que vai até 110 mm.
+- **Menos reserva para se equilibrar pelo tornozelo**: cerca de 18% a menos de torque para corrigir um empurrão sem dar um passo. Em pé e andando a folga continua em 2,1x ou mais.
+- **Eixos desencontrados**: o eixo lateral fica 20 mm abaixo do eixo da frente. Não atrapalha o movimento, mas entra na cinemática.
+
+O RobStride 05 não serve aqui: o tornozelo lateral pede 7,5 N·m de pico e ele dá 5,5.
+
+O giro do quadril foi o último a trocar. Com o RobStride 02 dentro dela, a coxa tinha 103 mm de largura em cima; com o RobStride 00 ela fica com 82 mm do quadril ao joelho, e o RobStride 02 deixa de existir no robô. O torque em torno desse eixo é limitado pelo atrito do pé no chão: com o peso todo num pé e atrito de 0,8, o pé escorrega girando com 6,6 N·m, e o RobStride 00 dá 14 de pico (2,1x; o RobStride 02 dava 2,6x).
+
+O que essa troca custa no giro do quadril:
+
+- **Esforço de lado no rolamento de saída**: o atuador de giro fica no meio do caminho entre o quadril e o joelho. O que a perna transmite ao quadril passa pelo flange dele como flexão: até cerca de 17 N·m nos casos da seção 6.2, mais o peso do robô. Isso já valia para o RobStride 02, mas o 00 é menor, e o manual dele não informa a carga que o rolamento admite. Se o fabricante der um valor baixo, ou se a bancada mostrar folga, a coxa ganha um rolamento de apoio em volta do atuador, o que devolve parte da largura.
+
+### 5.5 Servos seriais (6 unidades)
+
+Feetech STS3215 de 12 V: 30 kg·cm (2,9 N·m) travado, 55 g, com leitura de posição. Ligados em série a um adaptador USB.
+
+### 5.6 Posição ao ligar
+
+Segundo o manual, o atuador informa ao ligar a posição absoluta da saída dentro de uma volta (de 0 a 360°, ou de −180° a +180° por configuração). Como nenhuma junta do robô gira mais que uma volta, não é preciso procedimento de zeragem a cada partida; basta gravar o zero de cada junta uma vez, na montagem. Isso será confirmado na bancada. Se não se confirmar, o robô é ligado numa posição conhecida, num suporte com pinos de alinhamento impressos.
+
+## 6. Massa e torque
+
+### 6.1 Massa
+
+| Conjunto | Massa (kg) |
+|---|---|
+| Uma perna (6 atuadores) | 3,69 |
+| Um braço (4 atuadores, 2 servos) | 1,78 |
+| Tronco, pelve, cabeça, bateria e eletrônica | 4,67 |
+| **Robô completo** | **15,6** |
+
+Os atuadores somam 8,4 kg, 54% do robô.
+
+### 6.2 Torque por junta
+
+"Pico" compara o dobro do torque estático (para cobrir passo e impacto) com o pico do atuador. "Contínuo" compara uma postura mantida por minutos com o torque contínuo: o nominal no RobStride 06 e o valor com o eixo parado, 3,6 N·m, no RobStride 00.
+
+| Junta | Atuador | Postura | Tipo | Exigido (N·m) | Disponível (N·m) | Folga |
+|---|---|---|---|---|---|---|
+| Joelho | 06 | em pé nas duas pernas, joelhos dobrados 30° | contínuo | 3,2 | 11 | 3,5x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 30° | pico | 14,0 | 36 | 2,6x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 45° | pico | 20,8 | 36 | 1,7x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 60° | pico | 27,1 | 36 | 1,3x |
+| Joelho | 06 | agachado nas duas pernas, joelhos a 90° | pico | 17,3 | 36 | 2,1x |
+| Quadril, lado | 06 | apoio em uma perna, corpo ereto | pico | 12,3 | 36 | 2,9x |
+| Quadril, frente | 06 | perna esticada na horizontal | pico | 11,9 | 36 | 3,0x |
+| Quadril, frente | 06 | apoio em uma perna, tronco inclinado 30° | pico | 16,1 | 36 | 2,2x |
+| Quadril, giro | 00 | girar o pé no chão com o peso todo nele (atrito de 0,8) | pico | 6,6 | 14 | 2,1x |
+| Tornozelo, frente | 00 | em pé, peso 3 cm à frente do tornozelo | contínuo | 2,3 | 3,6 | 1,6x |
+| Tornozelo, frente | 00 | andando (40% do limite do pé) | pico | 6,7 | 14 | 2,1x |
+| Tornozelo, frente | 00 | peso todo na ponta de um pé | pico | 16,9 | 14 | 0,8x |
+| Tornozelo, lado | 00 | peso todo na borda de fora de um pé | pico | 7,5 | 14 | 1,9x |
+| Ombro | 00 | segurando 300 g com o braço na horizontal | contínuo | 2,9 | 3,6 | 1,3x |
+| Ombro | 00 | levantando 300 g com o braço esticado | pico | 5,8 | 14 | 2,4x |
+| Cotovelo | 00 | segurando 300 g com o antebraço na horizontal | contínuo | 1,1 | 3,6 | 3,2x |
+
+### 6.3 Limites de uso que saem dessas contas
+
+- **Caminhada e agachamento**: todas as posturas calculadas ficam dentro do pico, inclusive apoio numa perna com o joelho a 60°.
+- **Ponta do pé**: o tornozelo não segura o peso todo na ponta de um pé só (0,8x). O robô não fica na ponta do pé numa perna; com as duas pernas, fica.
+- **Carga na garra com o braço esticado**: segurar 300 g com o braço na horizontal usa 2,9 dos 3,6 N·m que o ombro aguenta parado, e esse número do manual é com dissipador de alumínio. Preso em plástico, o ombro pode não segurar essa pose por tempo indeterminado; a bancada dá o tempo real. Com o cotovelo dobrado a carga no ombro cai para menos da metade.
+- **Em pé parado**: o centro de massa cai 2 mm à frente do tornozelo, e nessa posição o tornozelo faz perto de 0,2 N·m. Os 2,3 N·m da tabela são com o corpo inclinado 3 cm para a frente.
+
+## 7. Eletrônica
+
+### 7.1 Controle
+
+| Item | Definição |
+|---|---|
+| Computador | Mini PC Intel N100 ou N150, 16 GB, Ubuntu, alimentado em 12 V, de até 90 × 90 × 40 mm |
+| Motores | 4 adaptadores USB para CAN, um por membro: 6 atuadores por perna, 4 por braço |
+| Servos | Adaptador USB Waveshare Bus Servo Adapter (A), 12 V |
+| Central inercial | BNO085 na pelve, ligada por USB |
+| Cabeça | Câmera USB atrás do visor, microfone USB e alto-falante |
+| Laço dos motores | 250 Hz |
+| Política de caminhada | 50 Hz |
+
+Com 6 atuadores num barramento de 1 Mbps a 250 Hz, a ocupação fica perto de 40%. É a mesma arquitetura do projeto de referência (quatro barramentos de 1 Mbps a 250 Hz).
+
+### 7.2 Energia
+
+| Item | Definição |
+|---|---|
+| Bateria | Lítio 10S (36 V nominais, 42 V cheia), cerca de 6 Ah, com proteção de 30 A |
+| Consumo | 60 W parado, 180 W andando, picos de 900 W (estimativas; o projeto de referência gasta cerca de 180 W andando) |
+| Corrente | 5 A andando, 25 A nos picos |
+| Fusível | 40 A junto à bateria |
+| Ligação | Chave com pré-carga, para não ligar os 20 drivers com faísca |
+| Botão de emergência | Corta só o barramento dos motores; o computador continua ligado |
+| Conversores | 36 V para 12 V (computador e servos) e para 5 V |
+| Cabos | Tronco de 14 AWG com conectores XT60; ramais com XT30(2+2), que levam energia e CAN no mesmo cabo, de um atuador para o seguinte |
+
+Por que 36 V: é o formato comum de bateria de bicicleta elétrica no Brasil, a corrente cai a ponto de caber na proteção dessas baterias, e sobra margem até os 60 V máximos dos atuadores quando eles freiam e devolvem energia. Uma bateria 12S (44 V) dá mais velocidade nas juntas e fica como alternativa.
+
+Cuidados:
+
+- Ao frear, os motores devolvem energia e a tensão do barramento sobe. A bateria absorve; uma fonte de bancada comum não. Na bancada, testes com frenagem forte só com a bateria ligada.
+- 42 V em corrente contínua está abaixo do limite considerado seguro ao toque, mas um curto na bateria solta centenas de amperes. O fusível fica o mais perto possível dela.
+
+## 8. Software
+
+| Camada | Onde roda | O que faz |
+|---|---|---|
+| Drivers | Dentro de cada atuador | Controle de corrente, posição e velocidade |
+| Controle de juntas | Mini PC | Lê os 20 atuadores e a central inercial, envia comandos por CAN |
+| Caminhada | Mini PC | Rede neural treinada em simulação, exportada em ONNX |
+| Braços e garras | Mini PC | Cinemática e movimentos de pegar |
+| Operação | Seu PC, pela rede | Aplicativo com painel, joystick e telemetria |
+| Conversa e visão | Nuvem, por Wi-Fi | Fala para texto, modelo de linguagem com imagem, texto para fala |
+
+### 8.1 Linguagem
+
+| Parte | Linguagem |
+|---|---|
+| Tudo o que roda no robô e o aplicativo de operação | C# com .NET 11 |
+| Treino da caminhada em simulação | Python, na nuvem; devolve a rede em ONNX |
+| CAD | Python (build123d); gera STEP, STL e 3MF |
+
+O .NET 11 saiu em 10 de novembro de 2026, com suporte até novembro de 2028, e o SDK 11.0.100 já está instalado no seu PC.
+
+Peças do lado .NET:
+
+- **CAN**: SocketCAN do Linux, chamado direto pelo driver, sem biblioteca de terceiros. Para a bancada há também uma ligação pelo adaptador serial da RobStride, que funciona em Windows.
+- **Driver dos atuadores**: escrito no projeto, em [`robo`](../robo/README.md); a primeira versão existe e roda com atuadores simulados, ainda sem teste em hardware. Os atuadores falam um protocolo próprio sobre CAN e não achei biblioteca pronta em .NET; o driver é portado do manual oficial e das implementações abertas em Python e Rust. O manual descreve o protocolo de fábrica quadro a quadro (seção 4 do manual) e é ele que o driver implementa: quadros de 29 bits a 1 Mbps, com o modo de controle que recebe posição, velocidade, rigidez, amortecimento e torque num único comando.
+- **Rede de caminhada**: ONNX Runtime para C#.
+- **Laço de 250 Hz**: thread dedicada, sem alocação de memória dentro do laço, para o coletor de lixo não causar pausas.
+
+### 8.2 Simulação e treino
+
+- **Modelo**: gerado a partir do CAD, no formato do MuJoCo.
+- **No seu PC (GTX 1070)**: ver o robô no simulador, ajustar o modelo, testar recompensas em pequena escala e rodar a política treinada. Tudo em CPU.
+- **Na nuvem**: o treino de verdade, com milhares de robôs simulados em paralelo no MuJoCo Playground. Uma placa RTX 4090 alugada custa de US$ 0,34 a 0,89 por hora; cada treino leva de 1 a 2 horas.
+- **Por que não na GTX 1070**: o Isaac Sim exige placa RTX, e as versões atuais das bibliotecas de treino em GPU (CUDA 13) não suportam mais a série GTX 10. Existem versões antigas compatíveis, mas não encontrei relato de alguém treinando assim, então não conto com isso.
+
+## 9. Estrutura, carenagem e materiais
+
+| Parte | Material |
+|---|---|
+| Suportes dos atuadores: pelve, quadril, garfos do joelho e do tornozelo, ombro | PA-CF (seco) |
+| Coxas, canelas, tronco, braços | PETG-CF ou ASA preto |
+| Carenagem | ASA ou PETG branco, lixado e pintado onde se quiser acabamento liso |
+| Solas dos pés e protetores de impacto | TPU (a comprar; não estava na sua lista) |
+| Testes de encaixe | PLA |
+| Visor | Acrílico fumê de 2 mm, com a câmera atrás |
+
+A forma externa segue o estilo da [imagem de referência](referencia/visual-alvo.png): cascas brancas lisas, juntas pretas e visor preto. As proporções não são as da imagem; a seção 9.1 mostra a diferença.
+
+Insertos metálicos M3 a quente em todas as uniões desmontáveis.
+
+### 9.1 Prévia da carenagem
+
+![Referência ao lado da prévia](imagens/previa-comparacao.png)
+
+À esquerda está a arte conceitual; à direita, as cascas modeladas por cima do esqueleto real (`cad/previa.py`). Com as cascas o robô mede 900 mm de altura, 314 mm de largura nos ombros, 368 mm nas mãos (braços em repouso, 3° abertos) e 187 mm de profundidade.
+
+![Antes e depois](imagens/previa-antes-depois.png)
+
+Na versão 0.9 as pernas passaram de 140 para 100 mm uma da outra e o braço em repouso, de 8° para 3°. Na versão 0.10 mudaram a cabeça, as mãos e o alto do peito. Na versão 0.11 os ombros desceram 20 mm para o pescoço aparecer, e na 0.12 as cascas ganharam superfície lisa; a imagem acima compara essas duas.
+
+![Frente, lado e costas](imagens/previa-vistas.png)
+
+![Andando](imagens/previa-passo.png)
+
+O que fica igual à referência: a linguagem de forma (branco liso, juntas e cintura pretas, sapato preto), a cabeça oval com visor grande, as mãos com dedos e polegar, o peito que afina para a cintura, a largura dos ombros e os braços um pouco abertos.
+
+O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
+
+| Parte | Referência | Prévia | Por quê |
+|---|---|---|---|
+| Largura nos ombros | cerca de 310 mm | 314 mm | |
+| Cabeça | cerca de 145 mm de altura | 132 mm de altura, 110 mm de largura | Não sobra altura acima dos ombros |
+| Pescoço | à mostra, cerca de 35 mm | 16 mm à mostra | A bateria e o mini PC não deixam os ombros descer mais |
+| Altura dos ombros | cerca de 712 mm | 715 mm | |
+| Mãos | cinco dedos | quatro dedos unidos e polegar fixo | Um servo por mão |
+| Largura do peito | cerca de 160 mm | 174 mm | Os atuadores da frente dos ombros ficam dentro do peito |
+| Cintura | bem fina | 126 mm de largura, 138 mm de profundidade | Bateria e mini PC |
+| Largura da pelve | cerca de 180 mm | 196 mm | Dois atuadores de 88 mm lado a lado, a 16 mm um do outro |
+| Largura da coxa | cerca de 87 mm | 82 mm | |
+| Vão entre as coxas | pequeno | 31 mm | Os eixos das pernas ficam a 100 mm um do outro |
+| Largura da canela | cerca de 71 mm | 72 mm | |
+| Braço | fino, cerca de 60 mm | 66 mm de largura, 85 mm de profundidade | Atuador de giro de 57 mm dentro do braço, com uma chapa e o plugue por trás |
+| Largura nas mãos | pouco mais que os ombros | 368 mm | Braço 3° aberto |
+| Altura do sapato | baixo | 82 mm no bico | Atuador de 57 mm deitado sobre o pé, com o plugue por cima |
+| Junta do tornozelo | menor que a canela | 57 mm, numa canela de 72 mm | |
+
+As juntas pretas do quadril e do joelho têm de 88 a 96 mm de diâmetro em membros de 200 mm de comprimento. Por isso cada trecho branco das pernas fica curto e largo, e o robô parece mais robusto que o da imagem da cintura para baixo. Com as pernas a 100 mm, a pelve ficou a 16 mm da medida da referência e os braços caem junto ao corpo. O que mais se afasta agora são as juntas grandes das pernas, a cintura larga, o peito curto e reto dos lados e a altura do sapato.
+
+O que a prévia não é:
+
+- As cascas são volumes fechados. Ainda não têm espessura, encaixes, divisão para impressão nem passagem de cabo.
+- Elas não entram no teste de colisão das pernas. Os recortes do joelho e do ombro foram desenhados para o movimento da junta, mas não conferidos em todas as poses. Com os braços em repouso, as cascas dos braços não encostam no resto.
+- O tronco estrutural do esqueleto ainda é uma caixa de 174 mm de largura de cima a baixo. Para a cintura da prévia existir, ele precisa ser redesenhado mais estreito na altura da bateria.
+- A pose andando só gira as juntas; os pés não foram ajustados ao chão.
+- Os plugues do tornozelo, do cotovelo e de baixo do ombro ficam à mostra, como blocos pretos pequenos. Os outros ficam dentro das cascas.
+
+## 10. Conserto por impressão
+
+O que dá para imprimir e o que não dá:
+
+| Parte | Quebrou, e agora? |
+|---|---|
+| Estrutura, suportes, carenagem, pés, garras, cabeça | Reimprime na K2 Plus. São todas as peças desenhadas neste projeto |
+| Atuadores, servos, placas, bateria | Não dá para imprimir; troca-se a peça. Por isso a lista de materiais inclui um atuador reserva de cada tamanho |
+
+Como o projeto garante isso:
+
+- **Peças pequenas e separadas**: cada segmento é dividido em módulos parafusados, para reimprimir só o pedaço quebrado e não a perna inteira. Nenhuma peça é colada.
+- **O plástico quebra antes do metal**: os suportes entre o atuador e a estrutura são dimensionados para ceder perto de 1,5 vez o torque de pico do atuador. Numa queda, quebra uma peça de poucos reais em vez de um atuador de cerca de R$ 2 mil. O valor exato é ajustado em teste.
+- **Proteção contra queda**: protetores de TPU nos joelhos, cotovelos, quadril e cabeça, e limite de torque por software.
+- **Arquivos prontos**: cada peça terá no repositório o modelo, o arquivo para impressão e uma ficha com material, orientação, preenchimento e tempo.
+- **Jogo de reposição**: as peças mais expostas (suportes do tornozelo e do joelho, dedos da garra) são impressas em dobro desde o início.
+
+## 11. Riscos
+
+| Risco | Como o projeto trata |
+|---|---|
+| Dados de catálogo não se confirmam (torque, velocidade em 36 V, aquecimento) | Teste de bancada com um atuador de cada tamanho antes de comprar os outros 18 |
+| Queda quebra peças | Suportes que cedem antes do atuador, protetores de TPU, peças reimprimíveis, cabo de segurança nos primeiros passos |
+| Atuador com defeito e reposição demorada | Um reserva de cada tamanho; importação leva de 2 a 6 semanas |
+| Caminhada treinada em simulação não funciona no robô real | Medir atrito e resposta reais na bancada e colocá-los no simulador |
+| Documentação do protocolo dos atuadores é irregular, e o driver em C# é escrito no projeto | Portar a partir do manual e de três implementações abertas; validar na bancada antes de montar a perna |
+| Pausas do coletor de lixo do .NET no laço de controle | Laço sem alocação, medido na bancada; se não bastar, o laço crítico vai para código nativo |
+| Custo e imposto de importação | Compras por etapa |
+| Bateria de lítio | Fusível, pré-carga, botão de emergência e carregador próprio |
+
+## 12. Etapas e critério para passar de cada uma
+
+1. **Especificação**: este documento e a lista de materiais aprovados.
+2. **Teste de bancada**, com um RobStride 06 e um RobStride 00. Passa se cada um entregar pelo menos 80% do torque de pico de catálogo por 3 segundos, ficar abaixo de 70 °C no torque nominal por 10 minutos, informar a posição certa depois de desligar e ligar, e responder a 250 Hz pelo driver em C#. Na mesma etapa imprime-se o primeiro suporte e mede-se com que torque ele quebra.
+3. **Uma perna**: seis atuadores montados, movimentos de agachar e levantar com a perna suspensa e depois carregando 9 kg.
+4. **Metade inferior**: duas pernas, pelve, bateria e computador; fica em pé sozinho e dá passos preso a um cabo de segurança.
+5. **Tronco, braços, garras e cabeça**: robô completo em pé, braços levantando 300 g.
+6. **Software**: anda por joystick, conversa, reconhece e pega um objeto.
+7. **Carenagem e acabamento**.
+
+## 13. Pontos em aberto
+
+- Ângulo dos furos M3 e posição dos pinos no flange, que o manual não cota: conferir com o gabarito impresso ou com o modelo 3D oficial do fabricante.
+- Posição absoluta ao ligar: o manual diz que sim; confirmar na bancada.
+- Limite do quadril com a coxa na horizontal (seção 3.1): ver na simulação se atrapalha ao sentar e agachar.
+- Modelo do adaptador USB para CAN: a bancada compara o adaptador da RobStride, que usa porta serial, com um do tipo CANable, que aparece no Linux como interface CAN ([compras da etapa 2](04-compras-etapa-2.md)).
+- Número de conectores por atuador: os desenhos dos manuais mostram um só no RobStride 00 e no RobStride 06. Com um só, o cabo não segue por dentro do atuador para o seguinte, e cada atuador precisa de uma derivação no cabo (seção 7.2). Conferir com a peça na mão.
+- Bateria: 10S de prateleira ou 12S sob encomenda.
+- RobStride 00, rolamento de saída: o manual não informa a carga admissível de lado, que importa no giro do quadril (seção 5.4). Perguntar ao fabricante e medir a folga na bancada.
+- RobStride 00, furos M3 da carcaça: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô.
+- Plugue XT30(2+2): os 12 mm reservados no modelo são estimativa. Medir com o cabo na mão; se for menos, o sapato pode voltar a ficar mais baixo.
+- Torque contínuo com o atuador preso em plástico, sem dissipador de alumínio: medir na bancada, parado e girando.
+- Torque contínuo do RobStride 06 com o eixo parado: procurar no manual ou medir.
+- Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 22 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.
+- Mecanismo da mão: como um servo move os quatro dedos, quanto ela abre e se segura os 300 g da carga útil.
+- Movimento da cabeça (giro e inclinação): conferir no modelo se ela encosta no peito.
+- Peça da pelve entre os dois atuadores laterais do quadril, que ficam a 16 mm um do outro: desenhar e conferir a resistência.
+- RobStride 05 no giro do braço e no cotovelo, se quiser o braço ainda mais fino (seção 5.4).
+- Cintura mais fina (hoje 126 × 138 mm). Há duas saídas, nenhuma adotada: (a) bateria 10S1P sob encomenda, de 10 células e 5 Ah, em pé no centro do tronco, com o mini PC nas costas do peito: cintura perto de 80 × 90 mm, robô uns 0,35 kg mais leve e autonomia andando de 58 para cerca de 48 min; (b) bateria atual girada de lado e mini PC para fora das costas uns 25 mm: cintura perto de 85 mm de largura e 120 mm de profundidade. São contas de layout, ainda não modeladas.
+- Cascas esculpidas como malha por cima do esqueleto, para chegar às curvas da imagem de referência. As cascas de hoje são geradas por código e ficam geométricas.
+- Preços em reais das peças nacionais, que não consegui conferir nas lojas.
+
+## 14. Fontes
+
+- RobStride 06: https://www.seeedstudio.com/Robostride-06-Actuator-p-6668.html
+- RobStride 02: https://www.seeedstudio.com/Robostride-02-Actuator-p-6665.html
+- RobStride 00: https://www.seeedstudio.com/Robostride-00-Actuator-p-6664.html e https://openelab.io/products/robstride00-qdd-14n-m-integrated-joint-motor-module
+- RobStride 05: https://aifitlab.com/collections/robstride-motor/products/robstride-05-motor e https://openelab.io/blogs/learn/what-is-robstride05-lightweight-qdd-motor-wrists-grippers
+- RobStride 03: https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html
+- Dados elétricos e velocidade dos atuadores: https://openelab.io/products/robstride06-qdd-joint-motor-module e https://openelab.io/products/robstride02-qdd-17n-m-joint-motor-module-dual-encoders
+- Manuais e modelos 3D oficiais: https://github.com/RobStride/Product_Information (usados: manuais do RS06, do RS00 e do RS02, versão 260713, seções 1.1, 1.3, 1.4, 2 e 4; modelo 3D RS00-20261117.stp)
+- Lançamento do .NET 11: https://www.infoq.com/news/2026/11/dotnet-11-release
+- Biblioteca de controle RobStride: https://wiki.seeedstudio.com/robstride_control/
+- Controle por MotorBridge: https://wiki.seeedstudio.com/rebot_arm_b601_rs_mit_control/
+- Berkeley Humanoid Lite, artigo: https://arxiv.org/html/2504.17249v1
+- Berkeley Humanoid Lite, notas de versão: https://github.com/HybridRobotics/Berkeley-Humanoid-Lite/releases
+- Feetech STS3215: https://openelab.io/products/feetech-sts3215-c018-servo-12v
+- Requisitos do Isaac Sim: https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html
+- Suporte de GPUs no CUDA: https://developer.nvidia.com/blog/navigating-gpu-architecture-support-a-guide-for-nvidia-cuda-developers
+- MuJoCo Playground: https://github.com/google-deepmind/mujoco_playground
+- Preços de GPU na nuvem: https://www.runpod.io/pricing

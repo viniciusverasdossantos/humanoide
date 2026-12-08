@@ -1,0 +1,80 @@
+"""Parâmetros do robô em milímetros.
+
+A geometria básica (alturas e comprimentos dos membros) e as massas vêm de
+spec/dimensionamento.py, para existir um lugar só onde mudar. Aqui ficam as
+medidas que só o CAD usa.
+
+Eixos: X para a frente, Y para a esquerda do robô, Z para cima. Origem no chão,
+no meio dos dois pés.
+"""
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ / "spec"))
+import dimensionamento as dim  # noqa: E402
+
+
+def mm(metros):
+    return metros * 1000.0
+
+
+ALTURA = mm(dim.ALTURA)
+Z_TORNOZELO = mm(dim.Z_TORNOZELO)
+Z_JOELHO = mm(dim.Z_JOELHO)
+Z_QUADRIL = mm(dim.Z_QUADRIL)
+Z_OMBRO = mm(dim.Z_OMBRO)
+Z_COTOVELO = Z_OMBRO - mm(dim.L_BRACO)
+Z_PUNHO = Z_COTOVELO - mm(dim.L_ANTEBRACO)
+Z_PONTA_GARRA = Z_PUNHO - mm(dim.L_GARRA)
+Y_QUADRIL = mm(dim.DIST_QUADRIS) / 2
+Y_OMBRO = mm(dim.DIST_OMBROS) / 2
+PE_COMPRIMENTO = mm(dim.PE_COMPRIMENTO)
+PE_LARGURA = mm(dim.PE_LARGURA)
+PE_PARA_FORA = mm(dim.PE_PARA_FORA)
+PE_CALCANHAR = mm(dim.PE_CALCANHAR)
+
+# chapas e folgas
+ESP = 8.0                # espessura padrão das chapas que seguram atuador
+FOLGA = 1.0              # entre peças que giram uma em relação à outra
+D_FURO_M3 = 3.4          # furo passante
+D_FURO_M4 = 4.4
+D_CABECA_M3 = 6.5        # rebaixo para cabeça cilíndrica
+H_CABECA_M3 = 3.4
+
+# tronco
+TRONCO_LARGURA = 174.0
+TRONCO_X = (-62.0, 66.0)             # de trás para a frente
+TRONCO_Z = (592.0, 752.0)
+PELVE_LARGURA = 2 * (Y_QUADRIL + 44.0)   # até a borda dos atuadores laterais do quadril
+PELVE_X = (-46.0, 50.0)
+
+# quadril: ordem das juntas lado -> frente -> giro
+Z_QUADRIL_LADO = 548.0   # eixo do atuador lateral, que fica dentro da pelve
+X_QUADRIL_LADO = -38.0   # face de fixação desse atuador (saída para trás)
+Y_GIRO_COXA = Y_QUADRIL   # eixo do giro, na linha da perna (passa pelo joelho e pelo tornozelo)
+Z_GIRO_COXA = 355.0      # face de fixação do atuador de giro (saída para baixo)
+RAIO_LOBO_PELVE = 46.0   # a pelve envolve cada atuador lateral com este raio
+BATERIA = (71.0, 106.0, 85.0)        # 10S2P de células 21700 deitadas
+MINI_PC = (40.0, 90.0, 90.0)         # limite de tamanho que cabe no tronco
+
+# cabeça em forma de ovo: mais larga em cima, afinando para o queixo
+CABECA_RX, CABECA_RY = 62.0, 55.0    # meia profundidade e meia largura no ponto mais largo
+CABECA_RZ_CIMA = 56.0                # do ponto mais largo ao alto da cabeça
+CABECA_Z0 = 768.0                    # queixo
+CABECA_X = 8.0
+# gola: o alto do peito é rebaixado em volta do pescoço, entre os dois
+# atuadores da frente dos ombros (esfera de raio GOLA_RAIO)
+GOLA_RAIO = 31.0
+GOLA_CENTRO = (5.0, 0.0, 772.0)
+Z_PESCOCO = GOLA_CENTRO[2] - GOLA_RAIO   # 741: fundo da gola
+
+# tornozelo: o atuador lateral fica deitado sobre o pé, com o eixo abaixo do
+# eixo da frente, para o sapato ficar baixo
+Z_TORNOZELO_LADO = 40.0
+
+# impressora
+VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)
+
+# densidades para estimar a massa das peças impressas (g/cm³)
+DENSIDADE = {"PA-CF": 1.17, "PETG": 1.27, "ASA": 1.07, "PLA": 1.24, "TPU": 1.21}

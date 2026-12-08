@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+bin/
+obj/
+# gerado por cad/previa.py; passa de 70 MB
+cad/saida/previa-carenagem.step
