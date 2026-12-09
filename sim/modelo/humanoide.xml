@@ -1,0 +1,281 @@
+<!-- Gerado por cad/exportar_mujoco.py a partir do CAD. Não edite à mão: mude o CAD e gere de novo. -->
+<mujoco model="humanoide">
+  <compiler angle="radian" meshdir="malhas" autolimits="true" />
+  <option timestep="0.005" integrator="implicitfast" />
+  <default>
+    <default class="humanoide">
+      <joint type="hinge" damping="0" />
+      <geom contype="0" conaffinity="0" />
+      <site size="0.006" rgba="0.9 0.2 0.2 1" group="4" />
+      <default class="rs06">
+        <joint armature="0.0076" frictionloss="0.3" />
+        <position kp="40" kv="1.5" forcerange="-36 36" />
+      </default>
+      <default class="rs00">
+        <joint armature="0.0056" frictionloss="0.3" />
+        <position kp="20" kv="1" forcerange="-14 14" />
+      </default>
+      <default class="visual">
+        <geom type="mesh" group="2" mass="0" />
+      </default>
+      <default class="colisao">
+        <geom type="box" group="3" mass="0" rgba="0.9 0.3 0.2 0.3" friction="0.8" condim="3" />
+      </default>
+    </default>
+  </default>
+  <asset>
+    <mesh name="antebraco_d_atuador" file="antebraco_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="antebraco_d_casca" file="antebraco_casca.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="antebraco_d_estrutura" file="antebraco_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="antebraco_e_atuador" file="antebraco_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="antebraco_e_casca" file="antebraco_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="antebraco_e_estrutura" file="antebraco_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="berco_tornozelo_d_atuador" file="berco_tornozelo_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="berco_tornozelo_d_estrutura" file="berco_tornozelo_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="berco_tornozelo_e_atuador" file="berco_tornozelo_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="berco_tornozelo_e_estrutura" file="berco_tornozelo_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="braco_d_atuador" file="braco_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="braco_d_casca" file="braco_casca.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="braco_d_estrutura" file="braco_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="braco_e_atuador" file="braco_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="braco_e_casca" file="braco_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="braco_e_estrutura" file="braco_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="canela_d_atuador" file="canela_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="canela_d_casca" file="canela_casca.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="canela_d_estrutura" file="canela_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="canela_e_atuador" file="canela_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="canela_e_casca" file="canela_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="canela_e_estrutura" file="canela_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="coxa_d_casca" file="coxa_casca.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="coxa_d_estrutura" file="coxa_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="coxa_e_casca" file="coxa_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="coxa_e_estrutura" file="coxa_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="elo_quadril_d_atuador" file="elo_quadril_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="elo_quadril_d_casca" file="elo_quadril_casca.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="elo_quadril_d_estrutura" file="elo_quadril_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="elo_quadril_e_atuador" file="elo_quadril_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="elo_quadril_e_casca" file="elo_quadril_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="elo_quadril_e_estrutura" file="elo_quadril_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="garfo_cotovelo_d_atuador" file="garfo_cotovelo_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="garfo_cotovelo_d_casca" file="garfo_cotovelo_casca.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="garfo_cotovelo_d_estrutura" file="garfo_cotovelo_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="garfo_cotovelo_e_atuador" file="garfo_cotovelo_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="garfo_cotovelo_e_casca" file="garfo_cotovelo_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="garfo_cotovelo_e_estrutura" file="garfo_cotovelo_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="pe_d_borracha" file="pe_borracha.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="pe_d_estrutura" file="pe_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="pe_e_borracha" file="pe_borracha.stl" scale="0.001 0.001 0.001" />
+    <mesh name="pe_e_estrutura" file="pe_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="suporte_giro_d_atuador" file="suporte_giro_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="suporte_giro_d_casca" file="suporte_giro_casca.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="suporte_giro_d_estrutura" file="suporte_giro_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="suporte_giro_e_atuador" file="suporte_giro_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="suporte_giro_e_casca" file="suporte_giro_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="suporte_giro_e_estrutura" file="suporte_giro_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="suporte_ombro_d_atuador" file="suporte_ombro_atuador.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="suporte_ombro_d_estrutura" file="suporte_ombro_estrutura.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="suporte_ombro_e_atuador" file="suporte_ombro_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="suporte_ombro_e_estrutura" file="suporte_ombro_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="tronco_atuador" file="tronco_atuador.stl" scale="0.001 0.001 0.001" />
+    <mesh name="tronco_bateria" file="tronco_bateria.stl" scale="0.001 0.001 0.001" />
+    <mesh name="tronco_casca" file="tronco_casca.stl" scale="0.001 0.001 0.001" />
+    <mesh name="tronco_eletronica" file="tronco_eletronica.stl" scale="0.001 0.001 0.001" />
+    <mesh name="tronco_estrutura" file="tronco_estrutura.stl" scale="0.001 0.001 0.001" />
+    <mesh name="tronco_visor" file="tronco_visor.stl" scale="0.001 0.001 0.001" />
+  </asset>
+  <worldbody>
+    <body name="tronco" pos="0 0 0.548" childclass="humanoide">
+      <freejoint name="flutuante" />
+      <inertial pos="-0.010288 -0.000019 0.110948" mass="6.532" fullinertia="0.059737 0.055688 0.019538 0.000003 0.000158 0.000009" />
+      <geom class="visual" mesh="tronco_atuador" rgba="0.113725 0.117647 0.129412 1" />
+      <geom class="visual" mesh="tronco_bateria" rgba="0.184314 0.435294 0.815686 1" />
+      <geom class="visual" mesh="tronco_casca" rgba="0.945098 0.94902 0.956863 1" />
+      <geom class="visual" mesh="tronco_eletronica" rgba="0.184314 0.619608 0.384314 1" />
+      <geom class="visual" mesh="tronco_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+      <geom class="visual" mesh="tronco_visor" rgba="0.043137 0.047059 0.058824 1" />
+      <site name="imu" pos="0 0 0" />
+      <body name="elo_quadril_e" pos="0 0.05 0">
+        <joint name="quadril_lado_e" class="rs06" axis="1 0 0" range="-0.349066 0.523599" />
+        <inertial pos="-0.008492 -0.002417 -0.083666" mass="0.848273" fullinertia="0.001084 0.001494 0.00085 0.000027 0.000326 -0.000027" />
+        <geom class="visual" mesh="elo_quadril_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+        <geom class="visual" mesh="elo_quadril_e_casca" rgba="0.945098 0.94902 0.956863 1" />
+        <geom class="visual" mesh="elo_quadril_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+        <geom class="colisao" name="colisao_elo_quadril_e" pos="-0.011363 0.0005 -0.055" size="0.059637 0.0335 0.085" contype="2" conaffinity="4" />
+        <body name="suporte_giro_e" pos="0 0 -0.093">
+          <joint name="quadril_frente_e" class="rs06" axis="0 1 0" range="-1.745329 0.523599" />
+          <inertial pos="-0.000005 0.012652 -0.064682" mass="0.52657" fullinertia="0.000799 0.000681 0.000356 0 0 -0.000147" />
+          <geom class="visual" mesh="suporte_giro_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+          <geom class="visual" mesh="suporte_giro_e_casca" rgba="0.945098 0.94902 0.956863 1" />
+          <geom class="visual" mesh="suporte_giro_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+          <geom class="colisao" name="colisao_suporte_giro_e" pos="-0.000498 0.007 -0.042" size="0.046501 0.04 0.072" contype="2" conaffinity="4" />
+          <body name="coxa_e" pos="0 0 -0.1">
+            <joint name="quadril_giro_e" class="rs00" axis="0 0 1" range="-0.523599 0.523599" />
+            <inertial pos="0.000043 0.02514 -0.053927" mass="0.206156" fullinertia="0.000358 0.000329 0.00012 0 0 0.000085" />
+            <geom class="visual" mesh="coxa_e_casca" rgba="0.945098 0.94902 0.956863 1" />
+            <geom class="visual" mesh="coxa_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+            <geom class="colisao" name="colisao_coxa_e" pos="0.003169 0.008778 -0.063771" size="0.040324 0.038236 0.066771" contype="2" conaffinity="4" />
+            <body name="canela_e" pos="0 0 -0.1">
+              <joint name="joelho_e" class="rs06" axis="0 1 0" range="0 2.094395" />
+              <inertial pos="-0.002339 0.000716 -0.039275" mass="1.214701" fullinertia="0.003724 0.003933 0.000816 0.000039 -0.00019 0.000119" />
+              <geom class="visual" mesh="canela_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+              <geom class="visual" mesh="canela_e_casca" rgba="0.945098 0.94902 0.956863 1" />
+              <geom class="visual" mesh="canela_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+              <geom class="colisao" name="colisao_canela_e" pos="0.00015 0.001803 -0.05735" size="0.04815 0.0357 0.10565" contype="2" conaffinity="4" />
+              <body name="berco_tornozelo_e" pos="0 0 -0.152">
+                <joint name="tornozelo_lado_e" class="rs00" axis="1 0 0" range="-0.349066 0.349066" />
+                <inertial pos="-0.001122 0.001622 -0.033378" mass="0.441299" fullinertia="0.000312 0.000354 0.000249 0.000001 0.000015 -0.000013" />
+                <geom class="visual" mesh="berco_tornozelo_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+                <geom class="visual" mesh="berco_tornozelo_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+                <geom class="colisao" name="colisao_berco_tornozelo_e" pos="-0.00425 0.0035 -0.02925" size="0.04015 0.0305 0.04425" contype="2" conaffinity="4" />
+                <body name="pe_e" pos="0 0 -0.043">
+                  <joint name="tornozelo_frente_e" class="rs00" axis="0 1 0" range="-0.785398 0.610865" />
+                  <inertial pos="0.018824 0.016321 -0.042513" mass="0.2" fullinertia="0.000198 0.000372 0.000375 0.000037 0.000049 -0.000052" />
+                  <geom class="visual" mesh="pe_e_borracha" rgba="0.164706 0.168627 0.180392 1" />
+                  <geom class="visual" mesh="pe_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+                  <geom class="colisao" name="colisao_pe_e" pos="0.03 0.0065 -0.017" size="0.0835 0.046 0.043" contype="2" conaffinity="5" />
+                  <site name="sola_e" pos="0.030068 0.0065 -0.0585" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="elo_quadril_d" pos="0 -0.05 0">
+        <joint name="quadril_lado_d" class="rs06" axis="-1 0 0" range="-0.349066 0.523599" />
+        <inertial pos="-0.008492 0.002417 -0.083666" mass="0.848273" fullinertia="0.001084 0.001494 0.00085 -0.000027 0.000326 0.000027" />
+        <geom class="visual" mesh="elo_quadril_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+        <geom class="visual" mesh="elo_quadril_d_casca" rgba="0.945098 0.94902 0.956863 1" />
+        <geom class="visual" mesh="elo_quadril_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+        <geom class="colisao" name="colisao_elo_quadril_d" pos="-0.011363 -0.0005 -0.055" size="0.059637 0.0335 0.085" contype="4" conaffinity="2" />
+        <body name="suporte_giro_d" pos="0 0 -0.093">
+          <joint name="quadril_frente_d" class="rs06" axis="0 1 0" range="-1.745329 0.523599" />
+          <inertial pos="-0.000005 -0.012652 -0.064682" mass="0.52657" fullinertia="0.000799 0.000681 0.000356 0 0 0.000147" />
+          <geom class="visual" mesh="suporte_giro_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+          <geom class="visual" mesh="suporte_giro_d_casca" rgba="0.945098 0.94902 0.956863 1" />
+          <geom class="visual" mesh="suporte_giro_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+          <geom class="colisao" name="colisao_suporte_giro_d" pos="-0.000498 -0.007 -0.042" size="0.046501 0.04 0.072" contype="4" conaffinity="2" />
+          <body name="coxa_d" pos="0 0 -0.1">
+            <joint name="quadril_giro_d" class="rs00" axis="0 0 -1" range="-0.523599 0.523599" />
+            <inertial pos="0.000043 -0.02514 -0.053927" mass="0.206156" fullinertia="0.000358 0.000329 0.00012 0 0 -0.000085" />
+            <geom class="visual" mesh="coxa_d_casca" rgba="0.945098 0.94902 0.956863 1" />
+            <geom class="visual" mesh="coxa_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+            <geom class="colisao" name="colisao_coxa_d" pos="0.003169 -0.008778 -0.063771" size="0.040324 0.038236 0.066771" contype="4" conaffinity="2" />
+            <body name="canela_d" pos="0 0 -0.1">
+              <joint name="joelho_d" class="rs06" axis="0 1 0" range="0 2.094395" />
+              <inertial pos="-0.002339 -0.000716 -0.039275" mass="1.214701" fullinertia="0.003724 0.003933 0.000816 -0.000039 -0.00019 -0.000119" />
+              <geom class="visual" mesh="canela_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+              <geom class="visual" mesh="canela_d_casca" rgba="0.945098 0.94902 0.956863 1" />
+              <geom class="visual" mesh="canela_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+              <geom class="colisao" name="colisao_canela_d" pos="0.00015 -0.001803 -0.05735" size="0.04815 0.0357 0.10565" contype="4" conaffinity="2" />
+              <body name="berco_tornozelo_d" pos="0 0 -0.152">
+                <joint name="tornozelo_lado_d" class="rs00" axis="-1 0 0" range="-0.349066 0.349066" />
+                <inertial pos="-0.001122 -0.001622 -0.033378" mass="0.441299" fullinertia="0.000312 0.000354 0.000249 -0.000001 0.000015 0.000013" />
+                <geom class="visual" mesh="berco_tornozelo_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+                <geom class="visual" mesh="berco_tornozelo_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+                <geom class="colisao" name="colisao_berco_tornozelo_d" pos="-0.00425 -0.0035 -0.02925" size="0.04015 0.0305 0.04425" contype="4" conaffinity="2" />
+                <body name="pe_d" pos="0 0 -0.043">
+                  <joint name="tornozelo_frente_d" class="rs00" axis="0 1 0" range="-0.785398 0.610865" />
+                  <inertial pos="0.018824 -0.016321 -0.042513" mass="0.2" fullinertia="0.000198 0.000372 0.000375 -0.000037 0.000049 0.000052" />
+                  <geom class="visual" mesh="pe_d_borracha" rgba="0.164706 0.168627 0.180392 1" />
+                  <geom class="visual" mesh="pe_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+                  <geom class="colisao" name="colisao_pe_d" pos="0.03 -0.0065 -0.017" size="0.0835 0.046 0.043" contype="4" conaffinity="3" />
+                  <site name="sola_d" pos="0.030068 -0.0065 -0.0585" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="suporte_ombro_e" pos="0 0.124 0.167">
+        <joint name="ombro_frente_e" class="rs00" axis="0 1 0" range="-3.141593 1.047198" />
+        <inertial pos="-0.001906 -0.002753 0.000253" mass="0.386671" fullinertia="0.000204 0.00018 0.00021 -0.000002 0 0.000003" />
+        <geom class="visual" mesh="suporte_ombro_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+        <geom class="visual" mesh="suporte_ombro_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+        <body name="braco_e" pos="0 0 0">
+          <joint name="ombro_lado_e" class="rs00" axis="1 0 0" range="0.034907 1.919862" />
+          <inertial pos="-0.012593 0 -0.063542" mass="0.49941" fullinertia="0.000494 0.000621 0.000352 0 0.000118 0" />
+          <geom class="visual" mesh="braco_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+          <geom class="visual" mesh="braco_e_casca" rgba="0.945098 0.94902 0.956863 1" />
+          <geom class="visual" mesh="braco_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+          <body name="garfo_cotovelo_e" pos="0 0 -0.096">
+            <joint name="braco_giro_e" class="rs00" axis="0 0 1" range="-1.570796 1.570796" />
+            <inertial pos="-0.002529 -0.00253 -0.046452" mass="0.413919" fullinertia="0.00027 0.000281 0.000216 0.000011 0.000025 -0.000026" />
+            <geom class="visual" mesh="garfo_cotovelo_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+            <geom class="visual" mesh="garfo_cotovelo_e_casca" rgba="0.945098 0.94902 0.956863 1" />
+            <geom class="visual" mesh="garfo_cotovelo_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+            <body name="antebraco_e" pos="0 0 -0.054">
+              <joint name="cotovelo_e" class="rs00" axis="0 -1 0" range="0 2.094395" />
+              <inertial pos="-0.00205 0.005367 -0.122824" mass="0.38" fullinertia="0.001536 0.001545 0.000192 0.000004 0.000033 -0.000225" />
+              <geom class="visual" mesh="antebraco_e_atuador" rgba="0.113725 0.117647 0.129412 1" />
+              <geom class="visual" mesh="antebraco_e_casca" rgba="0.945098 0.94902 0.956863 1" />
+              <geom class="visual" mesh="antebraco_e_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+              <site name="mao_e" pos="-0.000793 -0.002231 -0.163701" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="suporte_ombro_d" pos="0 -0.124 0.167">
+        <joint name="ombro_frente_d" class="rs00" axis="0 1 0" range="-3.141593 1.047198" />
+        <inertial pos="-0.001906 0.002753 0.000253" mass="0.386671" fullinertia="0.000204 0.00018 0.00021 0.000002 0 -0.000003" />
+        <geom class="visual" mesh="suporte_ombro_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+        <geom class="visual" mesh="suporte_ombro_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+        <body name="braco_d" pos="0 0 0">
+          <joint name="ombro_lado_d" class="rs00" axis="-1 0 0" range="0.034907 1.919862" />
+          <inertial pos="-0.012593 0 -0.063542" mass="0.49941" fullinertia="0.000494 0.000621 0.000352 0 0.000118 0" />
+          <geom class="visual" mesh="braco_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+          <geom class="visual" mesh="braco_d_casca" rgba="0.945098 0.94902 0.956863 1" />
+          <geom class="visual" mesh="braco_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+          <body name="garfo_cotovelo_d" pos="0 0 -0.096">
+            <joint name="braco_giro_d" class="rs00" axis="0 0 -1" range="-1.570796 1.570796" />
+            <inertial pos="-0.002529 0.00253 -0.046452" mass="0.413919" fullinertia="0.00027 0.000281 0.000216 -0.000011 0.000025 0.000026" />
+            <geom class="visual" mesh="garfo_cotovelo_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+            <geom class="visual" mesh="garfo_cotovelo_d_casca" rgba="0.945098 0.94902 0.956863 1" />
+            <geom class="visual" mesh="garfo_cotovelo_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+            <body name="antebraco_d" pos="0 0 -0.054">
+              <joint name="cotovelo_d" class="rs00" axis="0 -1 0" range="0 2.094395" />
+              <inertial pos="-0.00205 -0.005367 -0.122824" mass="0.38" fullinertia="0.001536 0.001545 0.000192 -0.000004 0.000033 0.000225" />
+              <geom class="visual" mesh="antebraco_d_atuador" rgba="0.113725 0.117647 0.129412 1" />
+              <geom class="visual" mesh="antebraco_d_casca" rgba="0.945098 0.94902 0.956863 1" />
+              <geom class="visual" mesh="antebraco_d_estrutura" rgba="0.290196 0.305882 0.341176 1" />
+              <site name="mao_d" pos="-0.000793 0.002231 -0.163701" />
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="quadril_lado_e" joint="quadril_lado_e" class="rs06" ctrlrange="-0.349066 0.523599" />
+    <position name="quadril_frente_e" joint="quadril_frente_e" class="rs06" ctrlrange="-1.745329 0.523599" />
+    <position name="quadril_giro_e" joint="quadril_giro_e" class="rs00" ctrlrange="-0.523599 0.523599" />
+    <position name="joelho_e" joint="joelho_e" class="rs06" ctrlrange="0 2.094395" />
+    <position name="tornozelo_lado_e" joint="tornozelo_lado_e" class="rs00" ctrlrange="-0.349066 0.349066" />
+    <position name="tornozelo_frente_e" joint="tornozelo_frente_e" class="rs00" ctrlrange="-0.785398 0.610865" />
+    <position name="quadril_lado_d" joint="quadril_lado_d" class="rs06" ctrlrange="-0.349066 0.523599" />
+    <position name="quadril_frente_d" joint="quadril_frente_d" class="rs06" ctrlrange="-1.745329 0.523599" />
+    <position name="quadril_giro_d" joint="quadril_giro_d" class="rs00" ctrlrange="-0.523599 0.523599" />
+    <position name="joelho_d" joint="joelho_d" class="rs06" ctrlrange="0 2.094395" />
+    <position name="tornozelo_lado_d" joint="tornozelo_lado_d" class="rs00" ctrlrange="-0.349066 0.349066" />
+    <position name="tornozelo_frente_d" joint="tornozelo_frente_d" class="rs00" ctrlrange="-0.785398 0.610865" />
+    <position name="ombro_frente_e" joint="ombro_frente_e" class="rs00" ctrlrange="-3.141593 1.047198" />
+    <position name="ombro_lado_e" joint="ombro_lado_e" class="rs00" ctrlrange="0.034907 1.919862" />
+    <position name="braco_giro_e" joint="braco_giro_e" class="rs00" ctrlrange="-1.570796 1.570796" />
+    <position name="cotovelo_e" joint="cotovelo_e" class="rs00" ctrlrange="0 2.094395" />
+    <position name="ombro_frente_d" joint="ombro_frente_d" class="rs00" ctrlrange="-3.141593 1.047198" />
+    <position name="ombro_lado_d" joint="ombro_lado_d" class="rs00" ctrlrange="0.034907 1.919862" />
+    <position name="braco_giro_d" joint="braco_giro_d" class="rs00" ctrlrange="-1.570796 1.570796" />
+    <position name="cotovelo_d" joint="cotovelo_d" class="rs00" ctrlrange="0 2.094395" />
+  </actuator>
+  <sensor>
+    <gyro name="imu_ang_vel" site="imu" />
+    <velocimeter name="imu_lin_vel" site="imu" />
+    <accelerometer name="imu_acel" site="imu" />
+    <framequat name="imu_quat" objtype="site" objname="imu" />
+    <framezaxis name="imu_cima" objtype="site" objname="imu" />
+  </sensor>
+  <keyframe>
+    <key name="zero" qpos="0 0 0.548 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" />
+    <key name="em_pe" qpos="0 0 0.548 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.10472 0 0.20944 0 0.10472 0 0.20944" ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0.10472 0 0.20944 0 0.10472 0 0.20944" />
+    <key name="partida" qpos="-0.001294 0 0.534541 1 0 0 0 0 -0.261799 0 0.523599 0 -0.261799 0 -0.261799 0 0.523599 0 -0.261799 0 0.10472 0 0.20944 0 0.10472 0 0.20944" ctrl="0 -0.261799 0 0.523599 0 -0.261799 0 -0.261799 0 0.523599 0 -0.261799 0 0.10472 0 0.20944 0 0.10472 0 0.20944" />
+  </keyframe>
+</mujoco>

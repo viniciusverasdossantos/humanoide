@@ -1,0 +1,643 @@
+{
+  "aviso": "Gerado por cad/exportar_mujoco.py. Não edite à mão.",
+  "gerado_em": "2026-12-09",
+  "unidades": "radianos, N·m, N·m/rad, N·m·s/rad e rad/s, salvo onde o nome diz graus ou mm",
+  "ritmo_da_rede_hz": 50,
+  "passo_do_simulador_s": 0.005,
+  "origem_do_tronco_mm": [
+    0.0,
+    0.0,
+    548.0
+  ],
+  "altura_do_tronco_na_partida_mm": 534.541,
+  "atuadores": {
+    "rs06": {
+      "modelo": "RobStride 06",
+      "torque_continuo": 11.0,
+      "torque_max": 36.0,
+      "velocidade_max": 37.7,
+      "rigidez": 40.0,
+      "amortecimento": 1.5,
+      "inercia_rotor": 0.0076,
+      "atrito": 0.3
+    },
+    "rs00": {
+      "modelo": "RobStride 00",
+      "torque_continuo": 3.6,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "inercia_rotor": 0.0056,
+      "atrito": 0.3
+    }
+  },
+  "valores_provisorios": [
+    "rigidez",
+    "amortecimento",
+    "inercia_rotor",
+    "atrito"
+  ],
+  "juntas": [
+    {
+      "nome": "quadril_lado_e",
+      "rotulo": "Quadril, lado, esquerdo",
+      "membro": "perna",
+      "lado": "e",
+      "corpo": "elo_quadril_e",
+      "atuador": "rs06",
+      "eixo": [
+        1,
+        0,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        50.0,
+        548.0
+      ],
+      "limite_min": -0.349066,
+      "limite_max": 0.523599,
+      "limite_min_graus": -20,
+      "limite_max_graus": 30,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.225,
+      "rigidez": 40.0,
+      "amortecimento": 1.5,
+      "torque_max": 36.0,
+      "velocidade_max": 37.7
+    },
+    {
+      "nome": "quadril_frente_e",
+      "rotulo": "Quadril, frente, esquerdo",
+      "membro": "perna",
+      "lado": "e",
+      "corpo": "suporte_giro_e",
+      "atuador": "rs06",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        50.0,
+        455.0
+      ],
+      "limite_min": -1.745329,
+      "limite_max": 0.523599,
+      "limite_min_graus": -100,
+      "limite_max_graus": 30,
+      "pose_partida": -0.261799,
+      "pose_partida_graus": -15,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.225,
+      "rigidez": 40.0,
+      "amortecimento": 1.5,
+      "torque_max": 36.0,
+      "velocidade_max": 37.7
+    },
+    {
+      "nome": "quadril_giro_e",
+      "rotulo": "Quadril, giro, esquerdo",
+      "membro": "perna",
+      "lado": "e",
+      "corpo": "coxa_e",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        0,
+        1
+      ],
+      "ponto_mm": [
+        0.0,
+        50.0,
+        355.0
+      ],
+      "limite_min": -0.523599,
+      "limite_max": 0.523599,
+      "limite_min_graus": -30,
+      "limite_max_graus": 30,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "joelho_e",
+      "rotulo": "Joelho, esquerdo",
+      "membro": "perna",
+      "lado": "e",
+      "corpo": "canela_e",
+      "atuador": "rs06",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        50.0,
+        255.0
+      ],
+      "limite_min": 0.0,
+      "limite_max": 2.094395,
+      "limite_min_graus": 0,
+      "limite_max_graus": 120,
+      "pose_partida": 0.523599,
+      "pose_partida_graus": 30,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.225,
+      "rigidez": 40.0,
+      "amortecimento": 1.5,
+      "torque_max": 36.0,
+      "velocidade_max": 37.7
+    },
+    {
+      "nome": "tornozelo_lado_e",
+      "rotulo": "Tornozelo, lado, esquerdo",
+      "membro": "perna",
+      "lado": "e",
+      "corpo": "berco_tornozelo_e",
+      "atuador": "rs00",
+      "eixo": [
+        1,
+        0,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        50.0,
+        103.0
+      ],
+      "limite_min": -0.349066,
+      "limite_max": 0.349066,
+      "limite_min_graus": -20,
+      "limite_max_graus": 20,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "tornozelo_frente_e",
+      "rotulo": "Tornozelo, frente, esquerdo",
+      "membro": "perna",
+      "lado": "e",
+      "corpo": "pe_e",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        50.0,
+        60.0
+      ],
+      "limite_min": -0.785398,
+      "limite_max": 0.610865,
+      "limite_min_graus": -45,
+      "limite_max_graus": 35,
+      "pose_partida": -0.261799,
+      "pose_partida_graus": -15,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "quadril_lado_d",
+      "rotulo": "Quadril, lado, direito",
+      "membro": "perna",
+      "lado": "d",
+      "corpo": "elo_quadril_d",
+      "atuador": "rs06",
+      "eixo": [
+        -1,
+        0,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -50.0,
+        548.0
+      ],
+      "limite_min": -0.349066,
+      "limite_max": 0.523599,
+      "limite_min_graus": -20,
+      "limite_max_graus": 30,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.225,
+      "rigidez": 40.0,
+      "amortecimento": 1.5,
+      "torque_max": 36.0,
+      "velocidade_max": 37.7
+    },
+    {
+      "nome": "quadril_frente_d",
+      "rotulo": "Quadril, frente, direito",
+      "membro": "perna",
+      "lado": "d",
+      "corpo": "suporte_giro_d",
+      "atuador": "rs06",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -50.0,
+        455.0
+      ],
+      "limite_min": -1.745329,
+      "limite_max": 0.523599,
+      "limite_min_graus": -100,
+      "limite_max_graus": 30,
+      "pose_partida": -0.261799,
+      "pose_partida_graus": -15,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.225,
+      "rigidez": 40.0,
+      "amortecimento": 1.5,
+      "torque_max": 36.0,
+      "velocidade_max": 37.7
+    },
+    {
+      "nome": "quadril_giro_d",
+      "rotulo": "Quadril, giro, direito",
+      "membro": "perna",
+      "lado": "d",
+      "corpo": "coxa_d",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        0,
+        -1
+      ],
+      "ponto_mm": [
+        0.0,
+        -50.0,
+        355.0
+      ],
+      "limite_min": -0.523599,
+      "limite_max": 0.523599,
+      "limite_min_graus": -30,
+      "limite_max_graus": 30,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "joelho_d",
+      "rotulo": "Joelho, direito",
+      "membro": "perna",
+      "lado": "d",
+      "corpo": "canela_d",
+      "atuador": "rs06",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -50.0,
+        255.0
+      ],
+      "limite_min": 0.0,
+      "limite_max": 2.094395,
+      "limite_min_graus": 0,
+      "limite_max_graus": 120,
+      "pose_partida": 0.523599,
+      "pose_partida_graus": 30,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.225,
+      "rigidez": 40.0,
+      "amortecimento": 1.5,
+      "torque_max": 36.0,
+      "velocidade_max": 37.7
+    },
+    {
+      "nome": "tornozelo_lado_d",
+      "rotulo": "Tornozelo, lado, direito",
+      "membro": "perna",
+      "lado": "d",
+      "corpo": "berco_tornozelo_d",
+      "atuador": "rs00",
+      "eixo": [
+        -1,
+        0,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -50.0,
+        103.0
+      ],
+      "limite_min": -0.349066,
+      "limite_max": 0.349066,
+      "limite_min_graus": -20,
+      "limite_max_graus": 20,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "tornozelo_frente_d",
+      "rotulo": "Tornozelo, frente, direito",
+      "membro": "perna",
+      "lado": "d",
+      "corpo": "pe_d",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -50.0,
+        60.0
+      ],
+      "limite_min": -0.785398,
+      "limite_max": 0.610865,
+      "limite_min_graus": -45,
+      "limite_max_graus": 35,
+      "pose_partida": -0.261799,
+      "pose_partida_graus": -15,
+      "comandada_pela_rede": true,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "ombro_frente_e",
+      "rotulo": "Ombro, frente, esquerdo",
+      "membro": "braco",
+      "lado": "e",
+      "corpo": "suporte_ombro_e",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        124.0,
+        715.0
+      ],
+      "limite_min": -3.141593,
+      "limite_max": 1.047198,
+      "limite_min_graus": -180,
+      "limite_max_graus": 60,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "ombro_lado_e",
+      "rotulo": "Ombro, lado, esquerdo",
+      "membro": "braco",
+      "lado": "e",
+      "corpo": "braco_e",
+      "atuador": "rs00",
+      "eixo": [
+        1,
+        0,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        124.0,
+        715.0
+      ],
+      "limite_min": 0.034907,
+      "limite_max": 1.919862,
+      "limite_min_graus": 2,
+      "limite_max_graus": 110,
+      "pose_partida": 0.10472,
+      "pose_partida_graus": 6,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "braco_giro_e",
+      "rotulo": "Braço, giro, esquerdo",
+      "membro": "braco",
+      "lado": "e",
+      "corpo": "garfo_cotovelo_e",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        0,
+        1
+      ],
+      "ponto_mm": [
+        0.0,
+        124.0,
+        619.0
+      ],
+      "limite_min": -1.570796,
+      "limite_max": 1.570796,
+      "limite_min_graus": -90,
+      "limite_max_graus": 90,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "cotovelo_e",
+      "rotulo": "Cotovelo, esquerdo",
+      "membro": "braco",
+      "lado": "e",
+      "corpo": "antebraco_e",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        -1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        124.0,
+        565.0
+      ],
+      "limite_min": 0.0,
+      "limite_max": 2.094395,
+      "limite_min_graus": 0,
+      "limite_max_graus": 120,
+      "pose_partida": 0.20944,
+      "pose_partida_graus": 12,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "ombro_frente_d",
+      "rotulo": "Ombro, frente, direito",
+      "membro": "braco",
+      "lado": "d",
+      "corpo": "suporte_ombro_d",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -124.0,
+        715.0
+      ],
+      "limite_min": -3.141593,
+      "limite_max": 1.047198,
+      "limite_min_graus": -180,
+      "limite_max_graus": 60,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "ombro_lado_d",
+      "rotulo": "Ombro, lado, direito",
+      "membro": "braco",
+      "lado": "d",
+      "corpo": "braco_d",
+      "atuador": "rs00",
+      "eixo": [
+        -1,
+        0,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -124.0,
+        715.0
+      ],
+      "limite_min": 0.034907,
+      "limite_max": 1.919862,
+      "limite_min_graus": 2,
+      "limite_max_graus": 110,
+      "pose_partida": 0.10472,
+      "pose_partida_graus": 6,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "braco_giro_d",
+      "rotulo": "Braço, giro, direito",
+      "membro": "braco",
+      "lado": "d",
+      "corpo": "garfo_cotovelo_d",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        0,
+        -1
+      ],
+      "ponto_mm": [
+        0.0,
+        -124.0,
+        619.0
+      ],
+      "limite_min": -1.570796,
+      "limite_max": 1.570796,
+      "limite_min_graus": -90,
+      "limite_max_graus": 90,
+      "pose_partida": 0.0,
+      "pose_partida_graus": 0,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    },
+    {
+      "nome": "cotovelo_d",
+      "rotulo": "Cotovelo, direito",
+      "membro": "braco",
+      "lado": "d",
+      "corpo": "antebraco_d",
+      "atuador": "rs00",
+      "eixo": [
+        0,
+        -1,
+        0
+      ],
+      "ponto_mm": [
+        0.0,
+        -124.0,
+        565.0
+      ],
+      "limite_min": 0.0,
+      "limite_max": 2.094395,
+      "limite_min_graus": 0,
+      "limite_max_graus": 120,
+      "pose_partida": 0.20944,
+      "pose_partida_graus": 12,
+      "comandada_pela_rede": false,
+      "escala_da_acao": 0.175,
+      "rigidez": 20.0,
+      "amortecimento": 1.0,
+      "torque_max": 14.0,
+      "velocidade_max": 24.61
+    }
+  ]
+}
