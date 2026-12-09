@@ -7,7 +7,7 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 | Medida | Modelo | Especificação |
 |---|---|---|
 | Altura total (mm) | 900 | 900 |
-| Largura total, braços em repouso (mm) | 369 | — |
+| Largura total, braços em repouso (mm) | 395 | — |
 | Profundidade total (mm) | 201 | — |
 | Mais para trás / mais para a frente (mm) | -91 / 110 | — |
 | Massa total (kg) | 16.77 | 16.77 |
@@ -18,7 +18,7 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 |---|---|---|
 | X (frente) | -5 | apoio dos pés vai de -50 a +110; centro em +30 |
 | Y (lado) | -0 | 0 = simétrico |
-| Z (altura) | 491 | 55% da altura |
+| Z (altura) | 492 | 55% da altura |
 
 ### Interferência entre atuadores, bateria e computador
 
@@ -61,7 +61,7 @@ Com a outra perna parada em pé, uma perna fecha 2° antes de encostar nela. Com
 
 ### Braços
 
-Pendurado reto, o braço entra na pelve. Esticado para baixo, ele fica livre a partir de 2° de abertura do ombro; o repouso do modelo é 6°.
+Pendurado reto, o braço não encosta em nada do esqueleto; o repouso do modelo é 6° de abertura do ombro, como na imagem de referência.
 
 Em repouso, nenhuma colisão dos braços com o tronco, a pelve e as pernas.
 
@@ -74,7 +74,7 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 | Quadril e coxa | 3 | 533 | 650 |
 | Canela e tornozelo | 4 | 229 | 300 |
 | Pé | 3 | 188 | 200 |
-| Ombro e braço | 3 | 302 | 370 |
+| Ombro e braço | 3 | 297 | 370 |
 | Antebraço | 2 | 152 | 155 |
 | Garra | 5 | 104 | 105 |
 

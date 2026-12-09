@@ -637,17 +637,20 @@ def braco():
     _, fl_frente = furos_junta(a, (0, y_op, zs), (0, 1, 0), (-1, 0, 0), assento[0])
     ca_lado, fl_lado = furos_junta(a, (x_ol, ys, zs), (-1, 0, 0), (0, 0, -1), assento[1])
     ca_giro, fl_giro = furos_junta(a, (0, ys, z_gb), (0, 0, -1), (-1, 0, 0), assento[2])
-    ca_cot, fl_cot = furos_junta(a, (0, y_cot, zc), (0, 1, 0), (0, 0, 1), assento[3])
+    ang_plugue = math.radians(P.PLUGUE_COTOVELO)
+    ref_cot = (-math.sin(ang_plugue), 0, math.cos(ang_plugue))
+    ca_cot, fl_cot = furos_junta(a, (0, y_cot, zc), (0, 1, 0), ref_cot, assento[3])
     # plugues: o da frente do ombro para trás (para cima ele ficaria no lugar da
     # gola do pescoço), o do ombro lateral para baixo, o do giro para trás e o
-    # do cotovelo para cima, onde a gola do braço o esconde
+    # do cotovelo para cima e para trás, dentro da cotoveleira: reto para cima
+    # é por onde o cabo passa do braço para o garfo
     p += atuador("Ombro, frente", a, (0, y_op, zs), (0, 1, 0), g, ref=(-1, 0, 0),
                  elo_corpo=0, elo_flange=1)
     p += atuador("Ombro, lado", a, (x_ol, ys, zs), (-1, 0, 0), g, ref=(0, 0, -1),
                  elo_corpo=1, elo_flange=2)
     p += atuador("Giro do braço", a, (0, ys, z_gb), (0, 0, -1), g, ref=(-1, 0, 0),
                  elo_corpo=2, elo_flange=3)
-    p += atuador("Cotovelo", a, (0, y_cot, zc), (0, 1, 0), g, ref=(0, 0, 1),
+    p += atuador("Cotovelo", a, (0, y_cot, zc), (0, 1, 0), g, ref=ref_cot,
                  elo_corpo=3, elo_flange=4)
 
     # suporte do ombro: do atuador da frente para o lateral. Atrás, o disco em
@@ -655,8 +658,14 @@ def braco():
     # enche o espaço entre o tronco e o corpo do atuador, que é redondo, e fica
     # mais grossa acima e abaixo do eixo. É ela que leva o torque de abrir o
     # braço do disco de trás até o cubo do atuador da frente
-    ya = P.TRONCO_LARGURA / 2 + FOLGA
+    # entre o peito e a sela fica o colar, que é a caixa da espiral do cabo.
+    # O cubo atravessa o colar; a aba fecha a caixa do lado do braço
+    ya = P.TRONCO_LARGURA / 2 + FOLGA + P.COLAR_OMBRO
     s = pino(a, (0, y_op, zs), (0, 1, 0), ya - y_op)
+    s += disco((0, ya - P.ABA_COLAR, zs), (0, 1, 0), 2 * P.R_COLAR_OMBRO - 1.0, P.ABA_COLAR)
+    r_aba, ang_aba, e_aba, l_aba = P.RASGO_ABA
+    rasgo_aba = (Pos(0, ya - P.ABA_COLAR / 2, zs) * Rot(0, -ang_aba, 0) * Pos(r_aba, 0, 0)
+                 * Box(e_aba, P.ABA_COLAR + 2.0, l_aba))
     fatia = ((Pos(ys, zs) * _setor(90.0, *P.SELA_OMBRO))
              & (Pos((ya + ys) / 2, zs) * Rectangle(ys - ya, 200)))
     tras = Plane.YZ.offset(x_ol - ESP)
@@ -669,6 +678,16 @@ def braco():
     # para antes do plugue do atuador, que entra pela frente
     anel = Circle(P.RAIO_LUVA) - Circle(raio + P.FOLGA_SELA)
     s += extrude(Plane.YZ.offset(x_ol) * (Pos(ys, zs) * anel), amount=P.X_LUVA - x_ol)
+    # saída da fita de cabos: o rasgo na aba, encostado no cubo, e o canto de
+    # baixo da ponta da frente da sela, onde os fios se juntam e descem para
+    # baixo do atuador
+    s -= rasgo_aba
+    s -= caixa((P.X_LUVA + 0.5, P.X_SELA + 1), (ya, ys), (zs - 40, zs + 1.0))
+    # lingueta: a luva continua para a frente numa faixa estreita, ao lado do
+    # plugue, onde o cabo é preso por uma abraçadeira antes de passar para o braço
+    l0, l1, l_ling = P.LINGUETA_LUVA
+    s += extrude(Plane.YZ.offset(P.X_LUVA) * (Pos(ys, zs) * (anel & _setor(60.0, l0, l1))),
+                 amount=l_ling)
     s -= furo((x_ol, ys, zs), (1, 0, 0), a.d_flange + 2)
     s -= fl_frente + ca_lado
     p.append(Peca("Suporte do ombro", s, "estrutura", g, chave_massa="braco",
@@ -695,6 +714,11 @@ def braco():
     z_plugue = z_gb + comp - 6.5
     s -= caixa((xb - P.BOLSO_PLUGUE, xb + 1), (ys - 11, ys + 11), (z_plugue - 6, z_encosto))
     s -= caixa((xb, 1 - P.ENCOSTO_BRACO), (ys - 11, ys + 11), (z_plugue - 6, z_encosto + 1))
+    # rasgo no piso, do lado do tronco, entre dois parafusos da carcaça: os
+    # fios descem por fora do atuador de giro, entram no rasgo por baixo da
+    # borda dele e saem para o garfo do cotovelo
+    meia_rasgo, r_rasgo = P.RASGO_PISO
+    s -= caixa((-meia_rasgo, meia_rasgo), (ys - 40, ys - r_rasgo), (z_chao - 1, z_gb + 1))
     s -= fl_lado + ca_giro
     p.append(Peca("Braço", s, "estrutura", g, chave_massa="braco", impressa=True, elo=2))
 
@@ -708,9 +732,12 @@ def braco():
     s = pino(a, (0, ys, z_gb), (0, 0, -1), z_gb - zg)
     cx, cy, ax, ay, n = gola.em(zg - ESP)
     teto = extrude(secao(zg - ESP, cx, cy, ax - pele, ay - pele, n), amount=ESP, dir=(0, 0, 1))
-    # do lado de dentro o teto para na borda do cubo: dali em diante ele não
-    # leva carga, e é por ali que sobe o plugue do atuador do cotovelo
-    s += teto & caixa((-200, 200), (ys - 20, ys + 100), (zg - ESP - 1, zg + 1))
+    # o teto só existe do eixo para o lado de fora, que é onde fica a chapa
+    # de lado, e num disco em volta do cubo. A metade do lado do tronco é a
+    # faixa que o cabo varre quando o braço gira 90° para cada lado
+    y_teto, r_teto = P.CORTE_TETO_GARFO
+    s += teto & (caixa((-200, 200), (ys + y_teto, ys + 100), (zg - ESP - 1, zg + 1))
+                 + disco((0, ys, zg - ESP), (0, 0, 1), 2 * r_teto, ESP))
     s += (gola.miolo(pele, zc, zg - ESP, passo=8.0)
           & caixa((-200, P.FRENTE_GARFO), (y_cot, y_cot + ESP), (zc, zg)))
     s += disco((0, y_cot, zc), (0, 1, 0), d_chapa)
@@ -719,6 +746,27 @@ def braco():
     fundo, frente = P.CUNHA_GARFO
     cunha = (gola.miolo(pele, zc + 16, zg - ESP, passo=8.0)
              & caixa((-200, frente), (y_cot - fundo, y_cot), (zc + 16, zg - ESP)))
+    # canaleta do cabo: vem de trás, paralela à chapa, faz a curva e acaba
+    # virada para o lado do tronco, na borda da cunha. Dali o cabo fica
+    # solto, por baixo do cubo, e gira em volta do eixo
+    larg, r_curva, y_reta, alto_can = P.CANALETA_CUNHA
+    z_can = (zc + 15, zg - ESP + 1)
+    canaleta = caixa((-200, -r_curva), (ys + y_reta - larg / 2, ys + y_reta + larg / 2), z_can)
+    curva = (Circle(r_curva + larg / 2) - Circle(r_curva - larg / 2)) & _setor(40.0, 0, 90)
+    canaleta += extrude(Plane.XY.offset(z_can[0]) * Pos(-r_curva, ys + y_reta - r_curva) * curva,
+                        amount=z_can[1] - z_can[0])
+    canaleta += caixa((-larg / 2, larg / 2), (ys + y_cot - ys - fundo - 1, ys + y_reta - r_curva),
+                      z_can)
+    # boca alargada, para os fios não dobrarem na quina quando o braço gira
+    canaleta += caixa((-larg / 2 - P.BOCA_CANALETA, larg / 2 + P.BOCA_CANALETA),
+                      (y_cot - fundo - 1, y_cot - fundo + 2.0), z_can)
+    # abertura de lado, na direção do plugue, por onde o cabo do atuador do
+    # cotovelo sai da canaleta e segue rente ao corpo dele até o plugue
+    x_deriva = -(raio + 0.5 + alto_can / 2) * math.sin(math.radians(P.PLUGUE_COTOVELO))
+    canaleta += caixa((x_deriva - P.DERIVA_CUNHA / 2, x_deriva + P.DERIVA_CUNHA / 2),
+                      (y_cot - fundo - 1, ys + y_reta), z_can)
+    # só até a altura do túnel, medida do corpo do atuador do cotovelo
+    cunha -= canaleta & furo((0, ys, zc), (0, 1, 0), 2 * (raio + 0.5 + alto_can), 200.0)
     s += cunha - furo((0, ys, zc), (0, 1, 0), 2 * raio + 1.0, 200.0)
     s -= fl_giro + ca_cot
     p.append(Peca("Garfo do cotovelo", s, "estrutura", g, chave_massa="braco",
@@ -1039,7 +1087,19 @@ def estrutura_peito():
     for lado in (1, -1):
         s += fora & caixa((x0, x1), tuple(sorted((lado * y_op, lado * 200.0))), (600, 800))
         s += disco((0, lado * y_op, zs), (0, lado, 0), P.D_DISCO_OMBRO, ESP)
+        # anel do colar: a parede de fora da caixa da espiral do cabo. Acaba
+        # meio milímetro antes da aba do suporte do ombro, que gira
+        alto = P.COLAR_OMBRO + FOLGA - P.ABA_COLAR - 0.5
+        anel = (Cylinder(P.R_COLAR_OMBRO, alto, align=BAIXO)
+                - Cylinder(P.R_COLAR_OMBRO - P.PAREDE_COLAR, alto, align=BAIXO))
+        s += colocar(anel, (0, lado * lt, zs), (0, lado, 0))
         s -= furo((0, lado * lt, zs), (0, 1, 0), RS00.d_flange + 3, 2 * ESP + 4)
+        # rasgo por onde a fita de cabos passa de dentro do peito para o colar,
+        # entre dois parafusos da carcaça. Por dentro ele sai à frente do
+        # atuador, no caminho por onde o atuador entra, que é aberto
+        r_c, ang_c, e_c, l_c = P.RASGO_COLAR
+        s -= (Pos(0, lado * (y_op + ESP / 2), zs) * Rot(0, -ang_c, 0) * Pos(r_c, 0, 0)
+              * Box(e_c, ESP + 2.0, l_c))
     # parafusos da carcaça dos dois atuadores da frente dos ombros
     carcaca, _ = furos_junta(RS00, (0, y_op, zs), (0, 1, 0), (-1, 0, 0), 0.0)
     for f in carcaca:

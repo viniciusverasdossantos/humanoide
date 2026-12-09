@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.25, 9 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.26, 9 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -331,6 +331,27 @@ São 76 parafusos por perna, mais três pinos em cada flange (de 4 mm no RobStri
 - **Testes**: o modelo gera sem interferência e as poses da perna deram o mesmo de antes. O teste de poses da carenagem também, 56 de 58 livres. A prévia ficou idêntica à anterior, ponto a ponto, porque é montada sem os furos.
 - **O que não foi feito**: os parafusos e os pinos em si não estão no modelo. A profundidade dos furos do RobStride 00 não está no manual, e as roscas acima supõem 5 mm: medir na peça antes de comprar os parafusos. A conta não cobre a flexão dos cubos, que agora têm os furos passantes. Continuam sem desenho os parafusos entre peças impressas (antepara na canela, suporte do pé na chapa do pé, peito na cintura, tampas), que pedem porca ou inserto, e tudo o que depende das medidas do STS3215 (punho, mão, cabeça). A ordem de montagem saiu do modelo e não foi ensaiada com peças.
 
+### O que mudou da versão 0.25
+
+O caminho dos cabos do braço foi desenhado, do peito até o antebraço, e conferido no modelo ao longo do curso das quatro juntas. Para o cabo atravessar a frente do ombro, cada ombro ganhou um colar escuro de 13 mm entre o peito e o braço, e o robô ficou 26 mm mais largo. O relatório está em [`cad/saida/cabos.md`](../cad/saida/cabos.md) e sai de `cad/cabos.py`.
+
+![Cabos do braço esquerdo, em laranja: do lado do tronco, de trás, o colar do ombro sem o peito, e o giro do braço visto de baixo](imagens/cabos-braco.png)
+
+- **Fios**: em vez de um cabo com capa, o braço leva fios soltos de silicone: 4 de 20 AWG para energia e CAN e 3 de 26 AWG para os servos do punho e da mão. Lado a lado eles medem 11,1 mm e passam em frestas onde um cabo redondo de 6,5 mm não passa; em duas camadas, 7,2 × 3,1 mm. Os diâmetros (1,8 e 1,3 mm) são estimativa. Como o RobStride 00 parece ter um conector só, cada atuador recebe uma derivação.
+- **Frente do ombro (240° de curso)**: o colar tem 66 mm de diâmetro e fica entre o disco do peito e o suporte do ombro. Dentro dele a fita de fios faz uma espiral, como a mola de um relógio: 382 mm, que dão 2,9 voltas apertadas no cubo e 2,1 voltas abertas contra a parede. Entre uma ponta e a outra sobram 54° além do curso da junta. A fita entra por um rasgo no disco do ombro, vinda de dentro do peito, e sai por um rasgo na aba do colar.
+- **Lado do ombro (2° a 110°)**: os fios vão em duas camadas, deitados sobre a luva do atuador, e passam para o braço por cima do atuador de giro. Esticado, o trecho solto mede de 42 a 68 mm; cortado com 71 mm, sobra uma barriga de 29 mm em repouso. Redondo, o feixe batia na borda da casca do braço quando ele abre.
+- **Giro do braço (±90°)**: os fios descem lado a lado entre o atuador de giro e a casca, do lado do tronco, passam por um rasgo no piso e cruzam a junta a 4 mm do eixo, por baixo do cubo do garfo. Ali eles só torcem: o trecho mede 38 a 39 mm em todo o curso, e é cortado com 41 mm. Para dar esse caminho, o teto do garfo passou a existir só do eixo para o lado de fora.
+- **Cotovelo (0° a 120°)**: a cunha do garfo ganhou uma canaleta de 7,5 × 8 mm, rente ao corpo do atuador, com a boca alargada para os fios não dobrarem numa quina. A derivação do atuador do cotovelo sai por uma abertura de lado. Os três fios dos servos seguem por trás do cotovelo e fazem um laço por baixo do atuador até um furo no alto do antebraço: 75 mm com o braço esticado e 133 mm com ele dobrado, cortados com 138 mm.
+- **Plugue do cotovelo**: passou a apontar para cima e 36° para trás. Reto para cima, como era, ele ficava no caminho dos fios do giro.
+- **Largura**: a distância entre os ombros foi de 248 para 274 mm. Com as cascas o robô mede 346 mm nos ombros (eram 320) e 396 mm nos cotovelos, com os braços em repouso (eram 370). A imagem de referência, ampliada para 90 cm, tem cerca de 310 mm nos ombros: a prévia ficou 36 mm mais larga que ela, e antes eram 10 mm.
+- **Braço e pelve**: com os ombros mais afastados, o braço pendurado reto não encosta mais na pelve: fica a 10 mm dela, e a 26 mm em repouso (eram 13 mm). O limite de baixo do ombro lateral continua em 2°.
+- **Conta**: tudo continua passando. O braço mais longe do peito puxa um pouco mais o disco do ombro, que no caso extremo fica com 2,3x (era 2,4x). O teto do garfo ganhou duas linhas, na seção que a canaleta enfraquece: 4,4x na flexão e 3,5x na torção, no caso extremo. As seções mais apertadas do braço, a coluna e a chapa de fora do antebraço, não mudaram.
+- **Massa**: suporte do ombro, braço e garfo somam 297 g por braço (eram 302 g), maciços em PA-CF. A massa do robô não mudou.
+- **Testes**: o modelo gera sem interferência, e os 14 plugues continuam com espaço. Nenhum trecho de cabo cruza peça, atuador nem a reserva de um plugue: com as juntas em zero, com cada trecho preso girado junto com a peça dele em quatro pontos do curso, e com os três trechos soltos esticados em sete pontos do curso. Nenhum entra na parede das cascas do braço. No teste de poses da carenagem, 57 de 58 ficam livres (eram 56): o braço pendurado reto passou. O teste da cabeça deu o mesmo de antes.
+- **Prévia**: o colar aparece como um anel escuro entre o peito e o braço. O resto não mudou de forma.
+- **Simulação**: na seção 8.2, o treino na nuvem passou do MuJoCo Playground para o mjlab. O motivo está em [05-simulador-e-treino.md](05-simulador-e-treino.md).
+- **O que não foi feito**: nada disso foi montado. Fio de verdade tem rigidez, e só o braço impresso mostra se ele se acomoda como no desenho. Três pontos ficaram apertados. Na descida ao lado do atuador de giro a fresta tem de 2,2 a 2,8 mm para fios de 1,3 e 1,8 mm; se não der, a saída é descer pelo canto de trás, abrindo mão de um dos seis parafusos da carcaça. No giro do braço os fios torcem 90° para cada lado num trecho de 39 mm. E a reserva de 12 mm do plugue do cotovelo cabe na cotoveleira sem sobra nenhuma. As presilhas que seguram o cabo em cada peça não foram desenhadas, e o modelo não desenha a barriga que os trechos soltos fazem no meio do curso. A bitola de 20 AWG precisa ser conferida com a corrente dos três atuadores do braço. Continuam sem caminho o cabo do servo da mão, que atravessa o punho, e os cabos do tronco e das pernas.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -361,7 +382,7 @@ Definidos na conversa de planejamento:
 | Antebraço (cotovelo ao punho) | 150 |
 | Mão (punho à ponta dos dedos) | 103 |
 | Distância entre os eixos das pernas | 100 |
-| Distância entre os ombros | 248 |
+| Distância entre os ombros | 274 |
 | Pé (comprimento × largura) | 160 × 85, com o centro 6,5 mm para fora da linha da perna |
 
 ### 3.1 Conferência no modelo 3D
@@ -373,7 +394,7 @@ O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na o
 | Medida | Valor |
 |---|---|
 | Altura | 900 mm |
-| Largura, braços em repouso (6° abertos) | 369 mm |
+| Largura, braços em repouso (6° abertos) | 395 mm |
 | Largura da pelve | 192 mm |
 | Vão entre os pés | 28 mm |
 | Profundidade | 201 mm, de 91 mm atrás do eixo do tornozelo (mini PC) a 110 mm na frente |
@@ -413,17 +434,17 @@ O que o teste não cobre, ou mostrou como limite:
 
 - **Uma perna contra a outra**: as pernas ficam a 100 mm uma da outra e os pés a 28 mm, então os encontros são mais fáceis que na versão 0.8. Com a outra perna parada em pé, uma perna só fecha 2° antes de encostar nela. Os 20° da tabela valem quando as duas vão para o mesmo lado, como ao pôr o peso todo numa perna. Com os dois pés no chão lado a lado, o pé gira 29° para dentro antes de a ponta encostar no outro pé (24° com os sapatos); os 30° da tabela valem com a perna aberta 10° ou com o pé no ar. Com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem; os 20° da tabela valem com a perna aberta. Com a coxa a 50°, o joelho a 120° e o giro de 30° para fora, o pé bate no joelho da outra perna. Na varredura, 3 de 108 combinações de quadril e joelho e 2 de 90 de joelho e tornozelo colidem, todas com um pé cruzando para o lado da outra perna. O software tem de evitar esses encontros.
 - **Braços**: ficam fora do teste das pernas. Em repouso, eles estão no caminho da perna aberta e do joelho levantado.
-- **Cabos e carenagem**: ainda não existem no modelo.
+- **Cabos e carenagem**: ficam fora desse teste. Os cabos do braço têm conferência própria (`cad/cabos.py`), e as cascas, a da seção 9.1; os cabos das pernas ainda não existem no modelo.
 
 #### O que mais o layout mostrou
 
-- **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (248 mm). Pendurado reto, o cotovelo entra na casca da pelve. O braço fica livre a partir de 2° de abertura, com 2,8 mm de folga, e esse passou a ser o limite de baixo do ombro lateral. O modelo usa como repouso 6° de abertura e o cotovelo dobrado 12°, como na imagem de referência; ali a menor folga do braço para a pelve é de 13 mm, e as mãos ficam a 346 mm uma da outra, por fora.
+- **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (274 mm). Até a versão 0.25, com os ombros a 248 mm, o cotovelo do braço pendurado reto entrava na casca da pelve, e por isso o limite de baixo do ombro lateral é 2°. Com o colar do ombro, o braço pendurado reto fica a 10 mm da pelve, e o polegar a 5 mm da casca da coxa; a 2°, a 16 mm da pelve. O limite continua em 2°. O modelo usa como repouso 6° de abertura e o cotovelo dobrado 12°, como na imagem de referência; ali a menor folga do braço para a pelve é de 26 mm, e as mãos ficam a 377 mm uma da outra, por fora.
 - **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica no alto do pescoço, dentro de uma bola de 54 mm centrada no eixo dele. A cabeça tem por baixo um furo redondo que gira em volta dessa bola. Parada, ela fica a 19 mm do peito; olhando 30° para baixo, a 7,7 mm. O movimento todo (±70° de giro, ±30° de inclinação) é livre, com os braços em repouso ou levantados ([`cad/saida/cabeca-poses.md`](../cad/saida/cabeca-poses.md)).
 - **Mão**: é uma pinça com forma de mão. O servo fica de pé dentro da palma, com o eixo na linha dos nós dos dedos. Os quatro dedos são uma peça só, presa no disco do servo de um lado e num pino do outro, e fecham contra o polegar, que é fixo e desce quase paralelo a eles. Abre 43 mm. No punho, a mão tem um pescoço que atravessa o piso do antebraço e é preso por cima num prato, e um batente por baixo; é o piso que segura a mão de lado, e o servo do punho só gira.
 - **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. Uma peça só segura os dois: chapa de trás de 10 mm, bloco com um furo para cada atuador e espinha de 10 mm entre eles (seção 9).
 - **Centro de massa**: cai 4 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 46 mm, e até a ponta do pé, de 114 mm.
 - **Tornozelo**: o pé inclina para o lado em volta de um pino a 103 mm do chão, um parafuso M8 que passa pelas duas orelhas do berço e pelo olhal da canela. O atuador da frente fica logo abaixo, com o eixo a 60 mm; entre ele e o olhal do pino sobram 3,5 mm. O atuador lateral fica deitado na panturrilha, com o eixo a 166 mm, e move o pé por uma manivela e uma biela. Como o pino fica acima do chão, a sola anda para o lado quando o pé inclina: com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem (20° com a perna aberta o mesmo ângulo). Sozinha, a junta lateral fica livre de -25° a +25°; a 30° a manivela encosta na antepara da canela.
-- **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo lateral, para cima, dentro da canela; no tornozelo da frente, para baixo, dentro do sapato; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para cima, dentro da gola do braço.
+- **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo lateral, para cima, dentro da canela; no tornozelo da frente, para baixo, dentro do sapato; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para cima e 36° para trás, dentro da gola do braço.
 - **Bateria e mini PC**: a bateria fica de comprido na cintura (71 mm de largura, 106 mm da frente para trás). O mini PC fica nas costas do peito, de pé, 2 mm atrás da bateria e 6 mm atrás dos plugues dos atuadores dos ombros; o limite continua sendo 90 × 90 × 40 mm.
 
 ## 4. Juntas
@@ -612,7 +633,7 @@ Com 6 atuadores num barramento de 1 Mbps a 250 Hz, a ocupação fica perto de 40
 | Ligação | Chave com pré-carga, para não ligar os 20 drivers com faísca |
 | Botão de emergência | Corta só o barramento dos motores; o computador continua ligado |
 | Conversores | 36 V para 12 V (computador e servos) e para 5 V |
-| Cabos | Tronco de 14 AWG com conectores XT60; ramais com XT30(2+2), que levam energia e CAN no mesmo cabo, de um atuador para o seguinte |
+| Cabos | Tronco de 14 AWG com conectores XT60; ramais com XT30(2+2), que levam energia e CAN no mesmo cabo, de um atuador para o seguinte. Nos braços, fios soltos de silicone, 4 de 20 AWG e 3 de 26 AWG para os servos, com uma derivação por atuador ([`cad/saida/cabos.md`](../cad/saida/cabos.md)) |
 
 Por que 36 V: é o formato comum de bateria de bicicleta elétrica no Brasil, a corrente cai a ponto de caber na proteção dessas baterias, e sobra margem até os 60 V máximos dos atuadores quando eles freiam e devolvem energia. Uma bateria 12S (44 V) dá mais velocidade nas juntas e fica como alternativa.
 
@@ -653,7 +674,7 @@ Peças do lado .NET:
 
 - **Modelo**: gerado a partir do CAD, no formato do MuJoCo.
 - **No seu PC (GTX 1070)**: ver o robô no simulador, ajustar o modelo, testar recompensas em pequena escala e rodar a política treinada. Tudo em CPU.
-- **Na nuvem**: o treino de verdade, com milhares de robôs simulados em paralelo no MuJoCo Playground. Uma placa RTX 4090 alugada custa de US$ 0,34 a 0,89 por hora; cada treino leva de 1 a 2 horas.
+- **Na nuvem**: o treino de verdade, com milhares de robôs simulados em paralelo no mjlab, que usa o MuJoCo Warp (antes a escolha era o MuJoCo Playground; o motivo da troca e o detalhe do treino estão em [05-simulador-e-treino.md](05-simulador-e-treino.md)). Uma placa RTX 4090 alugada custa de US$ 0,34 a 0,89 por hora; cada treino leva de 1 a 2 horas, estimativa feita para o Playground e ainda não conferida no mjlab.
 - **Por que não na GTX 1070**: o Isaac Sim exige placa RTX, e as versões atuais das bibliotecas de treino em GPU (CUDA 13) não suportam mais a série GTX 10. Existem versões antigas compatíveis, mas não encontrei relato de alguém treinando assim, então não conto com isso.
 
 ## 9. Estrutura, carenagem e materiais
@@ -685,13 +706,13 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 
 **Pescoço e cabeça.** Duas peças. O pescoço é uma coluna de 38 mm com uma bola de 54 mm em cima; gira com o servo de giro e leva o servo de inclinação dentro da bola. A estrutura da cabeça são duas chapas penduradas no eixo de inclinação, uma no disco do servo e a outra num pino, unidas por cima por um prato onde ficam a câmera, o alto-falante e a casca. As duas são impressas de cabeça para baixo. A casca da cabeça e o visor ainda são só a forma de fora.
 
-**Braços.** Quatro peças por braço, todas em L, cada uma segurando um atuador só de um lado, pela face. Para aguentar o torque de pico dos atuadores em qualquer direção, elas enchem a casca por dentro até 1 mm da superfície. O suporte do ombro tem um disco atrás, uma luva em volta do atuador lateral e uma sela do lado do tronco. O braço tem uma coluna atrás, um piso onde o atuador de giro é preso e um encosto atrás desse atuador. O garfo do cotovelo tem um teto, uma chapa de lado e uma cunha no canto. O antebraço tem a chapa de fora que desce do cotovelo e, dela para baixo, uma calha oca aberta do lado do tronco, com uma tampa; o servo do punho entra de lado e fica dentro dela. O piso da calha é o mancal do punho: o pescoço da mão atravessa um furo nele e é preso num prato por cima, e a mão tem um batente por baixo. A mão é uma palma oca com o servo dentro, os quatro dedos numa peça só, que o servo gira direto, e o polegar fixo, impresso junto com a palma. Cada atuador entra na peça pela frente, já com o cabo ligado. As cascas brancas do braço são capas finas presas nessas peças, e a fixação ainda não foi desenhada.
+**Braços.** Quatro peças por braço, todas em L, cada uma segurando um atuador só de um lado, pela face. Para aguentar o torque de pico dos atuadores em qualquer direção, elas enchem a casca por dentro até 1 mm da superfície. O suporte do ombro tem um disco atrás, uma luva em volta do atuador lateral e uma sela do lado do tronco; entre ele e o peito fica o colar de 13 mm, um anel com uma aba, onde o cabo se enrola em espiral. O braço tem uma coluna atrás, um piso onde o atuador de giro é preso e um encosto atrás desse atuador. O garfo do cotovelo tem um teto, que só existe do eixo do giro para fora, uma chapa de lado e uma cunha no canto, com a canaleta do cabo por baixo. O antebraço tem a chapa de fora que desce do cotovelo e, dela para baixo, uma calha oca aberta do lado do tronco, com uma tampa; o servo do punho entra de lado e fica dentro dela. O piso da calha é o mancal do punho: o pescoço da mão atravessa um furo nele e é preso num prato por cima, e a mão tem um batente por baixo. A mão é uma palma oca com o servo dentro, os quatro dedos numa peça só, que o servo gira direto, e o polegar fixo, impresso junto com a palma. Cada atuador entra na peça pela frente, já com o cabo ligado. O caminho dos cabos pelas quatro juntas está desenhado e conferido no modelo (seção 1, versão 0.26). As cascas brancas do braço são capas finas presas nessas peças, e a fixação ainda não foi desenhada.
 
 ### 9.1 Prévia da carenagem
 
 ![Referência ao lado da prévia](imagens/previa-comparacao.png)
 
-À esquerda está a arte conceitual; à direita, as cascas modeladas por cima do esqueleto real (`cad/previa.py`). Com as cascas o robô mede 900 mm de altura, 320 mm de largura nos ombros, 370 mm nos cotovelos (braços em repouso, 6° abertos) e 208 mm de profundidade.
+À esquerda está a arte conceitual; à direita, as cascas modeladas por cima do esqueleto real (`cad/previa.py`). Com as cascas o robô mede 900 mm de altura, 346 mm de largura nos ombros, 396 mm nos cotovelos (braços em repouso, 6° abertos) e 208 mm de profundidade.
 
 ![Antes e depois](imagens/previa-antes-depois.png)
 
@@ -701,13 +722,13 @@ Na versão 0.9 as pernas passaram de 140 para 100 mm uma da outra e o braço em 
 
 ![Andando](imagens/previa-passo.png)
 
-O que fica igual à referência: a linguagem de forma (branco liso, juntas e cintura pretas, sapato preto), a cabeça oval com visor grande, as mãos com dedos e polegar, o peito que afina para a cintura e termina em arco, a pelve branca com as juntas pretas por baixo, a largura dos ombros e os braços um pouco abertos.
+O que fica igual à referência: a linguagem de forma (branco liso, juntas e cintura pretas, sapato preto), a cabeça oval com visor grande, as mãos com dedos e polegar, o peito que afina para a cintura e termina em arco, a pelve branca com as juntas pretas por baixo e os braços um pouco abertos.
 
 O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
 
 | Parte | Referência | Prévia | Por quê |
 |---|---|---|---|
-| Largura nos ombros | cerca de 310 mm | 320 mm | |
+| Largura nos ombros | cerca de 310 mm | 346 mm | O colar do cabo afasta cada braço 13 mm do peito (versão 0.26) |
 | Cabeça | cerca de 145 mm de altura | 132 mm de altura, 110 mm de largura | Não sobra altura acima dos ombros |
 | Pescoço | à mostra, fino, cerca de 35 mm | 18 mm à mostra na frente e 30 mm atrás, com uma bola de 54 mm | A bateria e o mini PC não deixam os ombros descer mais; a bola é o servo de inclinação |
 | Altura dos ombros | cerca de 712 mm | 715 mm | |
@@ -728,8 +749,8 @@ As juntas pretas do quadril e do joelho têm de 88 a 96 mm de diâmetro em membr
 
 O que a prévia não é:
 
-- As cascas são volumes fechados. Ainda não têm espessura, encaixes, divisão para impressão nem passagem de cabo.
-- Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 56 de 58 poses ficam livres. As que não ficam: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 24°; no esqueleto, 29°); e o braço pendurado reto, a 0°, porque o cotovelo entra na pelve (livre a partir de 2° de abertura, que é o limite da junta). Fora dessa lista, com o braço girado para dentro e o cotovelo dobrado, o antebraço entra no tronco e a mão na coxa, e com o braço girado 45° ele precisa estar 6° aberto para o cotovelo passar pela pelve; evitar essas poses fica para o software.
+- As cascas são volumes fechados. Ainda não têm espessura, encaixes, divisão para impressão nem passagem de cabo; a do braço foi conferida contra uma parede de 1 mm suposta por dentro do contorno (seção 1, versão 0.26).
+- Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 57 de 58 poses ficam livres. A que não fica: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 24°; no esqueleto, 29°). Fora dessa lista, com o braço girado para dentro e o cotovelo dobrado, o antebraço entra no tronco e a mão na coxa; evitar essas poses fica para o software.
 - Esse teste só enxerga superfícies que se cruzam. Ele não mede folga, e a cabeça e as mãos não se movem nele. A cabeça tem um teste à parte (`cad/conferir_cabeca.py`, resultado em [`cad/saida/cabeca-poses.md`](../cad/saida/cabeca-poses.md)): 105 de 105 poses livres. As mãos foram testadas à parte, com os dedos abertos e fechados e o punho girando: 84 combinações livres (seção 1, versão 0.22).
 - A cintura e o peito já são peças (seção 9). As cascas ainda não se prendem nelas.
 - A pose andando só gira as juntas; os pés não foram ajustados ao chão.
@@ -783,7 +804,7 @@ Como o projeto garante isso:
 - Modelo do adaptador USB para CAN: a bancada compara o adaptador da RobStride, que usa porta serial, com um do tipo CANable, que aparece no Linux como interface CAN ([compras da etapa 2](04-compras-etapa-2.md)).
 - Número de conectores por atuador: os desenhos dos manuais mostram um só no RobStride 00 e no RobStride 06. Com um só, o cabo não segue por dentro do atuador para o seguinte, e cada atuador precisa de uma derivação no cabo (seção 7.2). Conferir com a peça na mão.
 - Bateria: 10S de prateleira ou 12S sob encomenda.
-- Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 47 N·m, com 329 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 40 N·m; quadril, lado, 20 e 26 N·m; joelho, 7 e 34 N·m; tornozelo da frente, 11 e 25 N·m; tornozelo lateral, 107 N e 1,2 N·m no passo normal e 700 N da biela com 7,7 N·m no pico; ombro, frente, 5 e 16 N·m; ombro, lado, 3 e 14 N·m; giro do braço, 3 e 14 N·m; cotovelo, 2 e 14 N·m. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
+- Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 47 N·m, com 329 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 40 N·m; quadril, lado, 20 e 26 N·m; joelho, 7 e 34 N·m; tornozelo da frente, 11 e 25 N·m; tornozelo lateral, 107 N e 1,2 N·m no passo normal e 700 N da biela com 7,7 N·m no pico; ombro, frente, 6 e 17 N·m; ombro, lado, 3 e 14 N·m; giro do braço, 3 e 14 N·m; cotovelo, 2 e 14 N·m. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
 - RobStride 00, furos M3 da carcaça e do flange: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô. No giro do quadril, os 6 parafusos M3 do flange levam o momento de lado da perna (228 MPa no mais puxado, no caso extremo). O parafuso desenhado, M3 x 25 com arruela larga, fica com 4 mm de rosca se o furo tiver os 5 mm que o modelo supõe.
 - Plugue XT30(2+2): os 12 mm reservados no modelo são estimativa. Medir com o cabo na mão.
 - Torque contínuo com o atuador preso em plástico, sem dissipador de alumínio: medir na bancada, parado e girando.
@@ -791,7 +812,7 @@ Como o projeto garante isso:
 - Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 21 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.
 - Mão: conferir com o servo na mão os furos do disco e da carcaça do STS3215 e desenhar os parafusos do braço dos dedos, do servo na palma e da tampa, e a trava do pino. Abrir a passagem do cabo do servo pelo pescoço da mão. Medir o atrito dos dedos no que ela segura e decidir se leva borracha. Saber quanto o eixo de saída do servo aguenta de lado. Fazer dos dedos uma junta que se mexe no modelo.
 - Cabeça e pescoço: conferir com o servo na mão os furos da carcaça e do disco do STS3215, que não achei cotados, e desenhar a fixação dele na bola e os parafusos dos dois discos. Desenhar a bucha do pino M4 do lado direito. Resolver o caminho dos cabos do canal atrás do pescoço para dentro do peito, com folga para os 70° de giro. Escolher a câmera, o alto-falante e o microfone: as caixas do modelo são estimativa. Dar espessura à casca e ao visor, dividir a casca para impressão e prender no prato. O disco do servo de giro leva a cabeça inteira (9 N ao longo do eixo e 0,3 N·m de lado no uso normal, 3 N·m no caso extremo), e a folha de dados não diz quanto ele aguenta de lado: medir a folga com a cabeça montada.
-- Braços: a conta de resistência é de mão e supõe peças maciças. Os furos e rebaixos dos parafusos das quatro juntas estão no modelo; falta ensaiar a ordem de montagem com as peças na mão. Resolver o caminho dos cabos pelo ombro, pelo giro do braço e pelo cotovelo, com folga para os 110°, os 180° e os 120° de movimento. Desenhar a fixação das cascas brancas. Ensaiar a montagem com peças de PLA: cada atuador entra pela frente com o cabo ligado, e a luva do ombro precisa ficar justa no corpo do atuador (0,3 mm no modelo). No antebraço e no punho: desenhar os parafusos do servo, do prato, do pescoço da mão e da tampa, conferindo os furos do STS3215 com o servo na mão; resolver o cabo do servo da mão, que atravessa o punho e precisa de folga para os 180° de giro; e ensaiar o atrito e o desgaste do piso do punho, que trabalha plástico com plástico. Se o robô ficar pesado demais nas pernas, o primeiro lugar para tirar massa são essas peças: maciças elas somam 302 g por braço, e a conta sobra no suporte do ombro (mais de 7x).
+- Braços: a conta de resistência é de mão e supõe peças maciças. Os furos e rebaixos dos parafusos das quatro juntas estão no modelo; falta ensaiar a ordem de montagem com as peças na mão. O caminho dos cabos pelas quatro juntas está desenhado e conferido no modelo ([`cad/saida/cabos.md`](../cad/saida/cabos.md)); falta ensaiar com fio de verdade no braço impresso, a começar pelos três pontos apertados: a descida ao lado do atuador de giro (fresta de 2,2 a 2,8 mm), a torção de 90° para cada lado no giro e o plugue do cotovelo, que cabe sem sobra. Desenhar as presilhas do cabo em cada peça. Conferir a bitola de 20 AWG com a corrente dos três atuadores. Desenhar a fixação das cascas brancas. Ensaiar a montagem com peças de PLA: cada atuador entra pela frente com o cabo ligado, e a luva do ombro precisa ficar justa no corpo do atuador (0,3 mm no modelo). No antebraço e no punho: desenhar os parafusos do servo, do prato, do pescoço da mão e da tampa, conferindo os furos do STS3215 com o servo na mão; resolver o cabo do servo da mão, que atravessa o punho e precisa de folga para os 180° de giro; e ensaiar o atrito e o desgaste do piso do punho, que trabalha plástico com plástico. Se o robô ficar pesado demais nas pernas, o primeiro lugar para tirar massa são essas peças: maciças elas somam 297 g por braço, e a conta sobra no suporte do ombro (mais de 7x).
 - Estrutura da pelve: os furos e rebaixos dos 16 parafusos M3 dos atuadores estão no modelo; 10 dos 16 rebaixos passam 0,3 mm da borda do anel e ficam abertos de lado, a ver na impressão. Conferir a direção do plugue no conector do RobStride 06 com a peça na mão. O teto do bloco por cima de cada atuador tem cerca de 2 mm no ponto mais fino; a conta não depende dele, mas ele pode pedir reforço na impressão.
 - Peito: os furos e rebaixos dos 12 parafusos M3 dos discos dos ombros estão no modelo. Falta desenhar os 8 parafusos M4 que prendem o peito nas paredes da caixa da bateria, com os insertos no berço; a fixação do mini PC e do servo do pescoço; a passagem dos cabos pela chapa das costas; e a fixação da casca branca. Conferir no fatiador se a peça sai sem suporte.
 - Cintura: desenhar os parafusos das duas tampas e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca do peito, e a de trás é segura em cima pela casca das costas: resolver junto com a divisão das cascas. O duto dos cabos tem 16 × 8 mm: conferir com o cabo na mão se o plugue XT30(2+2) passa.
@@ -822,7 +843,8 @@ Como o projeto garante isso:
 - Feetech STS3215: https://openelab.io/products/feetech-sts3215-c018-servo-12v
 - Requisitos do Isaac Sim: https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html
 - Suporte de GPUs no CUDA: https://developer.nvidia.com/blog/navigating-gpu-architecture-support-a-guide-for-nvidia-cuda-developers
-- MuJoCo Playground: https://github.com/google-deepmind/mujoco_playground
+- mjlab: https://github.com/mujocolab/mjlab
+- MuJoCo Playground (escolha anterior, fica como referência de números): https://github.com/google-deepmind/mujoco_playground
 - Preços de GPU na nuvem: https://www.runpod.io/pricing
 - Terminais rotulares M5, medidas e cargas: https://www.kippusa.com/doc/us/en/did.140002/K0719_Datasheet_19706_Rod_ends_with_plain_bearing_internal_thread_DIN_ISO_12240-4--enUS.pdf, https://cad.timken.com/printitem/metric-rod-ends/ies-female-rod-ends-metric-general-purpose-economy/cw-m5, https://uk.rs-online.com/web/p/rod-ends/2322778 e https://www.mcmaster.com/products/rod-ends/shank-thread-size~m5/
 - Rolamentos 608 e 698, cargas: https://www.oss.nsk.com/f608zz-esm-md-wf.html, https://eshop.ntn-snr.com/en/product/698ZZ_5K-NTN/698ZZ-5K e https://th.c.misumi-ec.com/book/THA_EconomySeries_e-catalog2025/files/basic-html/page797.html

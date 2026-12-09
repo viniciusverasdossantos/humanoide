@@ -47,8 +47,9 @@ D_REBAIXO_ARRUELA_M3 = 7.6   # rebaixo em que cabem a cabeça e a arruela
 SOB_CABECA_CARCACA = 4.0     # plástico sob a cabeça do M3 x 8 da carcaça (3,5 mm de rosca no atuador)
 # altura do assento da cabeça dos parafusos do flange, medida da face do
 # atuador, em cada junta (ombro da frente, ombro de lado, giro e cotovelo):
-# fica logo depois do cubo. Dá M3 x 12 nas três de 9 mm e M3 x 16 na de 13
-ASSENTO_FLANGE_BRACO = (9.0, 13.0, 9.0, 9.0)
+# fica logo depois do cubo. Dá M3 x 12 nas duas de 9 mm, M3 x 16 na de 13 e
+# M3 x 25 na da frente do ombro, em que o cubo atravessa o colar
+ASSENTO_FLANGE_BRACO = (22.0, 13.0, 9.0, 9.0)
 D_REBAIXO_ARRUELA_M4 = 9.6   # cabeça do M4 com a arruela de 9 mm; serve também à arruela larga de 9 mm do M3
 # Pernas, por junta: quadril de lado, quadril da frente, giro, joelho,
 # tornozelo de lado e tornozelo da frente.
@@ -139,7 +140,30 @@ CANAL_CABOS = 6.0        # fundura do canal dos cabos na tampa de trás da cintu
 CHAPA_COSTAS = 5.0       # chapa das costas do peito; o mini PC é preso nela
 X_EMENDA_PEITO = 34.0    # daqui para a frente o peito é uma tampa
 PAREDE_PEITO = 4.0       # parede que acompanha a casca, do disco do ombro à chapa das costas
-D_DISCO_OMBRO = 62.0     # disco em que o atuador da frente do ombro é aparafusado pela face
+D_DISCO_OMBRO = 66.0     # disco em que o atuador da frente do ombro é aparafusado pela face
+# colar do ombro: entre o peito e o braço, em volta do cubo do suporte do
+# ombro. É a caixa da espiral do cabo, que enrola e desenrola quando o braço
+# gira para a frente e para trás. O anel de fora é do peito; a aba que fecha
+# a caixa do lado do braço é do suporte do ombro e gira com ele
+COLAR_OMBRO = 13.0       # quanto o braço fica mais para fora por causa do colar
+R_COLAR_OMBRO = D_DISCO_OMBRO / 2
+PAREDE_COLAR = 1.5
+ABA_COLAR = 1.5
+# rasgo por onde a fita de cabos entra no colar, vinda de dentro do peito:
+# (raio do meio, ângulo a partir da frente, subindo, e os dois lados do rasgo)
+RASGO_COLAR = (30.1, 30.0, 2.6, 13.5)
+# rasgo na aba por onde a fita sai do colar para o braço, encostada no cubo
+RASGO_ABA = (19.6, -20.0, 2.8, 13.5)
+# lingueta na ponta da luva, onde o cabo é preso antes de passar para o
+# braço: (de, até) em graus, como na sela, e comprimento
+LINGUETA_LUVA = (232.0, 250.0, 12.0)
+# rasgo no piso do braço, do lado do tronco, por onde os fios descem para o
+# garfo do cotovelo: (meia largura, raio de dentro)
+RASGO_PISO = (6.75, 24.6)
+# do lado do tronco o teto do garfo do cotovelo acaba a este tanto do eixo,
+# para o lado de fora: é a faixa que o cabo varre quando o braço gira. Em
+# volta do cubo fica um disco com este raio
+CORTE_TETO_GARFO = (4.0, 18.5)
 FOLGA_OMBRO = 1.0        # entre o corpo desse atuador e o berço
 BERCO_OMBRO = 15.0       # atrás do eixo do ombro, o berço sobe este tanto acima dele
 MEIO_BERCO = 34.0        # o berço vai deste tanto atrás do eixo do ombro ao mesmo tanto à frente
@@ -202,7 +226,20 @@ ENCOSTO_BRACO = 24.0
 FRENTE_GARFO = 20.0      # a chapa do garfo do cotovelo vai até este tanto à frente do eixo
 # cunha no canto entre o teto e a chapa do garfo: enche o espaço acima do
 # atuador do cotovelo, da chapa para dentro e até este tanto à frente do eixo
-CUNHA_GARFO = (25.0, 12.0)
+CUNHA_GARFO = (15.5, 12.0)
+# canaleta na cunha, por onde o cabo vem de trás, por cima do atuador do
+# cotovelo, e vira para o eixo do giro: (largura, raio da curva, distância do
+# trecho reto ao eixo do giro, para o lado de fora, e altura). É um túnel
+# baixo, rente ao corpo do atuador: por cima dele a cunha continua inteira
+CANALETA_CUNHA = (7.5, 7.0, 11.5, 8.0)
+BOCA_CANALETA = 2.5      # quanto a boca da canaleta abre de cada lado, nos 2 mm da ponta
+# o plugue do atuador do cotovelo aponta para cima e para trás: graus a partir
+# de cima. Reto para cima ele fica no caminho do cabo que cruza o giro do
+# braço; mais para trás do que isso ele não cabe na cotoveleira
+PLUGUE_COTOVELO = 36.0
+# abertura de lado na canaleta, por onde sai o cabo do atuador do cotovelo:
+# largura. Fica na direção do plugue
+DERIVA_CUNHA = 6.5
 D_DISCO_ANTEBRACO = 56.0     # disco do antebraço, por baixo da tampa do cotovelo
 MEIA_CHAPA_ANTEBRACO = 26.0  # meia largura da chapa que desce desse disco
 # corpo do antebraço: uma calha oca que segue a casca por dentro, aberta do

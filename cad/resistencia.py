@@ -241,7 +241,7 @@ def secao_sela():
     trás: a luva em volta do atuador mais a sela do lado do tronco."""
     r0 = RAIO_00 + P.FOLGA_SELA
     a0, a1 = P.SELA_OMBRO
-    borda = P.TRONCO_LARGURA / 2 + P.FOLGA - P.Y_OMBRO      # face da sela do lado do tronco
+    borda = P.TRONCO_LARGURA / 2 + P.FOLGA + P.COLAR_OMBRO - P.Y_OMBRO   # face da sela do lado do tronco
 
     def dentro(y, z):
         r = math.hypot(y, z)
@@ -288,23 +288,30 @@ def largura_casca(perfil, z, fixo, eixo, limite=None):
     return conta_ * passo
 
 
-def secao_teto_garfo():
+def secao_teto_garfo(canaleta=False):
     """Teto do garfo do cotovelo no canto com a chapa de lado, cortado de
     lado: os 8 mm do teto e, por baixo, a cunha, que desce até o corpo do
-    atuador do cotovelo. Devolve a largura e a espessura em cada ponto."""
+    atuador do cotovelo. Devolve a largura e a espessura em cada ponto.
+    Com `canaleta`, o corte é na linha da canaleta do cabo: ali a cunha só
+    existe acima do túnel, e na curva da canaleta sobra só o teto."""
     gola = perfil_gola_braco()
     z_meio = Z_TETO_GARFO - ESP / 2
     fundo = P.Z_COTOVELO + 16.0
+    larg, r_curva, y_reta, alto_can = P.CANALETA_CUNHA
+    y = P.Y_OMBRO + y_reta if canaleta else Y_COT - 2.0
     tiras, passo = [], 0.25
     for i in range(-240, 160):
         x = i * passo
-        if not gola.contem(x, Y_COT - 2.0, z_meio, folga=P.PELE_COXA):
+        if not gola.contem(x, y, z_meio, folga=P.PELE_COXA):
             continue
         t = ESP
         if x <= P.CUNHA_GARFO[1]:
-            sobre = math.sqrt(max(0.0, (RAIO_00 + 0.5) ** 2 - x * x))
+            raio = RAIO_00 + 0.5 + (alto_can if canaleta and x <= larg / 2 else 0.0)
+            sobre = math.sqrt(max(0.0, raio ** 2 - x * x))
             t = Z_TETO_GARFO - max(fundo, P.Z_COTOVELO + sobre)
-        tiras.append(t)
+            if canaleta and -r_curva - larg / 2 <= x <= larg / 2:
+                t = ESP
+        tiras.append(max(t, ESP))
     return dict(largura=len(tiras) * passo, w=sum(t * t for t in tiras) * passo / 6,
                 j=sum(t ** 3 for t in tiras) * passo / 3, grossa=max(tiras), fina=min(tiras))
 
@@ -1115,6 +1122,15 @@ def conta_braco(c):
               b["giro"] / (t["w"] * (1 - FUROS_CUNHA)), CAMADAS, "MPa"))
     r.append(("Garfo do cotovelo", "teto com a cunha, no mesmo lugar: torção (corte entre camadas)",
               b["giro"] * t["grossa"] / (t["j"] * (1 - FUROS_CUNHA)), CORTE_CAMADAS, "MPa"))
+    # a canaleta do cabo corta a cunha de lado a lado: ali só o teto trabalha.
+    # Ele só existe do eixo para fora, mas nessa linha tem a largura toda da gola
+    tc = secao_teto_garfo(canaleta=True)
+    r.append(("Garfo do cotovelo", "teto com a cunha, na linha da canaleta do cabo, onde a cunha "
+              "só existe por cima do túnel e, na curva, sobra só o teto, descontados os rebaixos "
+              "dos parafusos: flexão (entre camadas)",
+              b["giro"] / (tc["w"] * (1 - FUROS_CUNHA)), CAMADAS, "MPa"))
+    r.append(("Garfo do cotovelo", "teto com a cunha, no mesmo lugar: torção (corte entre camadas)",
+              b["giro"] * tc["grossa"] / (tc["j"] * (1 - FUROS_CUNHA)), CORTE_CAMADAS, "MPa"))
     # ---- antebraço, impresso com a chapa de fora na mesa
     dobra = math.radians(120.0)
     na_ombreira = (P.FUNDO_DO_BRACO + 36.0 * math.cos(dobra)) / math.sin(dobra)
@@ -1255,7 +1271,7 @@ def atuadores(c):
 
 def teto_sela(graus):
     """Espessura da sela do suporte do ombro num ângulo (180 é o meio dela), em mm."""
-    borda = P.Y_OMBRO - (P.TRONCO_LARGURA / 2 + P.FOLGA)
+    borda = P.Y_OMBRO - (P.TRONCO_LARGURA / 2 + P.FOLGA + P.COLAR_OMBRO)
     return borda / math.cos(math.radians(180.0 - graus)) - RAIO_00 - P.FOLGA_SELA
 
 
@@ -1590,18 +1606,30 @@ def relatorio():
              f"{teto_sela(P.SELA_OMBRO[0]):.0f} mm em "
              "cima, e que liga tudo ao cubo do atuador da frente. Sem a luva, o disco de trás "
              "sozinho dobraria quando o braço é forçado de lado. A luva é redonda em volta do "
-             "eixo em que o braço abre, e a casca do braço gira por fora dela.")
+             "eixo em que o braço abre, e a casca do braço gira por fora dela. O cubo tem "
+             f"{P.ASSENTO_FLANGE_BRACO[0]:.0f} mm, porque atravessa o colar do ombro, de "
+             f"{P.COLAR_OMBRO:.0f} mm, onde fica a espiral do cabo; uma aba de "
+             f"{num(P.ABA_COLAR)} mm fecha o colar do lado do braço. A ponta da frente da sela é "
+             "cortada embaixo, onde o cabo sai do colar, e a luva ganha uma lingueta ao lado do "
+             "plugue, onde o cabo é preso.")
     r.append(f"- **Braço**: do atuador lateral do ombro para o de giro. Atrás, uma coluna que enche a "
              f"casca, com {coluna['dv']:.0f} mm de largura e {coluna['du']:.0f} mm de espessura. "
              f"Embaixo, um piso de {ESP:.0f} mm com o contorno de dentro da casca, onde o atuador de "
              "giro é preso pela face. Atrás desse atuador a coluna avança até o corpo "
              f"dele, dos dois lados do plugue, e para a frente até {P.ENCOSTO_BRACO:.0f} mm do eixo: "
              "é o encosto. Nessa altura a coluna tem um bolso para o plugue, e sozinha não "
-             "aguentava a torção. O atuador entra pela frente, já com o cabo ligado.")
+             "aguentava a torção. O atuador entra pela frente, já com o cabo ligado. Do lado do "
+             f"tronco o piso tem um rasgo de {num(2 * P.RASGO_PISO[0])} mm de largura, entre dois "
+             "parafusos da carcaça, por onde os fios descem para o garfo; ele fica longe da "
+             "seção conferida, que é a de trás, junto da coluna.")
     r.append(f"- **Garfo do cotovelo**: do atuador de giro para o do cotovelo. Um teto de {ESP:.0f} mm "
              f"e uma chapa de lado de {ESP:.0f} mm, que vai para trás até a casca, por dentro da "
              f"cotoveleira. No canto de dentro, por cima do atuador, uma cunha deixa o teto com "
-             f"{teto['fina']:.0f} a {teto['grossa']:.0f} mm.")
+             f"{teto['fina']:.0f} a {teto['grossa']:.0f} mm. O teto só existe do eixo do giro para o "
+             "lado de fora; do outro lado fica só o cubo, e é por ali que os fios cruzam a junta "
+             "do giro. Por baixo, rente ao atuador do cotovelo, a cunha tem "
+             f"uma canaleta de {num(P.CANALETA_CUNHA[0])} x {num(P.CANALETA_CUNHA[3])} mm por "
+             "onde os fios seguem para trás.")
     calha = secao_calha(Z_SERVO_PUNHO + STS3215.altura / 2)
     r.append(f"- **Antebraço**: uma chapa de fora de {2 * P.MEIA_CHAPA_ANTEBRACO:.0f} mm de largura, "
              "que desce do eixo do cotovelo, com um canto chanfrado para o cotovelo dobrar 120°. "
