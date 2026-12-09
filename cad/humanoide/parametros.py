@@ -204,6 +204,28 @@ FOLGA_PUNHO = 0.2             # entre o piso e o prato, e entre o furo e o pesco
 D_PESCOCO_MAO = 22.0
 PRATO_PUNHO = (30.0, 4.0)     # diâmetro e espessura
 BATENTE_MAO = 29.0            # diâmetro do batente da mão, que apoia no piso por baixo
+# mão: o servo fica de pé dentro da palma, com o eixo atravessado, na linha
+# dos nós dos dedos. Os quatro dedos são uma peça só, o pente: um braço de
+# cada lado da palma e, por baixo dela, uma barra de onde saem os dedos. O
+# braço da frente é preso no disco do servo; o de trás gira num pino. O
+# polegar é fixo na palma, do lado para onde os dedos fecham, e desce quase
+# paralelo a eles: os dedos fecham até encostar nele, como numa pinça
+TETO_PALMA = 6.0              # parede da palma por cima do servo, onde o pescoço da mão é preso
+MEIA_PALMA = (26.0, 16.0)     # meia largura e meia espessura da palma
+RAIO_PALMA = 19.0             # a palma é redonda embaixo, em volta do eixo dos dedos
+BRACO_PENTE = 4.0             # espessura de cada braço do pente
+DISCO_PENTE = 26.0            # diâmetro do braço em volta do eixo
+DEDO = (11.0, 12.0)           # largura e espessura de cada dedo
+VAO_DEDOS = 1.4               # vão entre dois dedos
+NO_DEDO = 46.0                # do eixo até o nó do meio de cada dedo
+PONTAS_DEDOS = (25.0, 28.0, 26.5, 20.5)   # do nó do meio até a ponta, do indicador ao mínimo
+DOBRA_DEDOS = 22.0            # quanto a ponta de cada dedo é dobrada para o lado do polegar (graus)
+BARRA_PENTE = (8.0, 30.0)     # espessura da barra e quanto ela passa para trás dos dedos (graus)
+POLEGAR = (56.0, 17.0)        # comprimento e inclinação para o lado da coxa (graus)
+LADO_POLEGAR = 13.0           # a seção dele é quadrada
+RAIZ_POLEGAR = (14.0, 8.0)    # onde ele nasce: para o lado da coxa e acima do eixo dos dedos
+BASE_POLEGAR = (3.0, 10.0)    # reforço da palma onde o polegar nasce: espessura e até onde desce, abaixo do eixo
+CURSO_MAO = (-40.0, 18.0)     # dos dedos abertos para trás até fechados contra o polegar (graus)
 FUNDO_DO_BRACO = 35.5    # com o cotovelo todo dobrado, a chapa do antebraço sobe até aqui acima do eixo
 
 # impressora

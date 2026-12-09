@@ -10,7 +10,7 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 | Largura total, braços em repouso (mm) | 369 | — |
 | Profundidade total (mm) | 201 | — |
 | Mais para trás / mais para a frente (mm) | -91 / 110 | — |
-| Massa total (kg) | 16.80 | 16.80 |
+| Massa total (kg) | 16.77 | 16.77 |
 
 ### Centro de massa, em pé
 
@@ -76,7 +76,7 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 | Pé | 3 | 190 | 200 |
 | Ombro e braço | 3 | 319 | 370 |
 | Antebraço | 2 | 155 | 155 |
-| Garra | 4 | 127 | 120 |
+| Garra | 5 | 104 | 105 |
 
 ## Bancada de teste
 

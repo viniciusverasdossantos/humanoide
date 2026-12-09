@@ -27,7 +27,7 @@ from .perfil import (R_PEITO, Z_PEITO, Perfil, chaves_cintura, perfil_antebraco,
 
 # peças do esqueleto que a carenagem substitui ou escurece
 SUBSTITUIDAS = ("Tronco", "Pelve", "Cabeça", "Visor")
-ESCURAS = ("Pé", "Palma")
+ESCURAS = ("Pé", "Palma", "Tampa da palma")
 
 
 # ------------------------------------------------------------------ utilitários

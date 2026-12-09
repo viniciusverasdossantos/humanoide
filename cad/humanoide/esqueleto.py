@@ -454,6 +454,97 @@ def _oco_antebraco(casca, parede, z0, z1, extra, passo=8.0):
     return loft(faces)
 
 
+def eixo_dos_dedos(z_palma):
+    """Altura do eixo em que os dedos giram: o servo da mão fica de pé, com a
+    ponta de cima encostada no teto da palma."""
+    return z_palma - P.TETO_PALMA - 0.1 - (STS3215.comprimento / 2 + STS3215.eixo_do_centro)
+
+
+def mao(ys, z_palma, z_prato, g):
+    """Mão esquerda, com a palma virada para a coxa. É uma garra com forma de
+    mão: os quatro dedos são uma peça só e fecham juntos, girando em volta do
+    eixo do servo, contra um polegar fixo. Sai desenhada com os dedos para
+    baixo, no meio do curso."""
+    sv = STS3215
+    z_eixo = eixo_dos_dedos(z_palma)
+    x_face = sv.altura / 2                         # face de saída do servo, na frente
+    x_palma = x_face + sv.h_disco                  # meia largura da palma na altura dos nós
+    x_braco = x_palma + 0.3                        # face de dentro de cada braço do pente
+    x_fora = x_braco + P.BRACO_PENTE
+    r_braco, r_palma = P.DISCO_PENTE / 2, P.RAIO_PALMA
+    r0 = r_palma + 0.8                             # a barra do pente passa por baixo da palma
+    r1 = r0 + P.BARRA_PENTE[0]
+    z_alto = z_eixo + r_braco + 1.0                # daqui para cima a palma tem a largura toda
+    centro = Pos(ys, z_eixo)
+    p = []
+
+    # palma: em cima, um bloco da largura da mão; na altura dos nós ela é
+    # mais estreita, para os braços do pente passarem por fora, e redonda
+    # embaixo, em volta do eixo
+    mx, my = P.MEIA_PALMA
+    s = caixa((-mx, mx), (ys - my, ys + my), (z_alto, z_palma), raio=7, so_vertical=False)
+    nos = (Pos(0, (z_alto + 8 - z_eixo) / 2) * Rectangle(2 * my, z_alto + 8 - z_eixo)
+           + (Circle(r_palma) & Rectangle(2 * my, 4 * r_palma)))
+    s += _perfil_yz(-x_palma, x_palma, centro * nos)
+    z_bolso = (z_eixo - sv.comprimento / 2 + sv.eixo_do_centro - 0.3, z_palma - P.TETO_PALMA)
+    bolso = caixa((-x_face - 0.3, x_face + 0.3),
+                  (ys - sv.largura / 2 - 0.3, ys + sv.largura / 2 + 0.3), z_bolso)
+    # o servo entra pelas costas da mão, e uma tampa fecha
+    costas = caixa((-x_face - 0.3, x_face + 0.3), (ys + sv.largura / 2 + 0.3, ys + 30), z_bolso)
+    tampa = s & costas
+    s = s - bolso - costas
+    s -= furo((x_face, ys, z_eixo), (1, 0, 0), sv.d_disco + 1.0, 2 * sv.h_disco + 2)
+    s -= furo((-x_face, ys, z_eixo), (1, 0, 0), 4.0, 12.0)       # pino do braço de trás
+    # rasgo por onde o eixo de saída do servo passa quando ele entra pelas costas
+    s -= caixa((x_face - 0.3, x_palma + 1), (ys, ys + my + 1), (z_eixo - 5, z_eixo + 5))
+    # batente, quase do diâmetro do prato do punho: é o que apoia no piso do
+    # antebraço por baixo. Pescoço: passa pelo furo do piso e é preso no prato
+    s += disco((0, ys, z_palma - P.TETO_PALMA), (0, 0, 1), P.BATENTE_MAO, P.TETO_PALMA)
+    s += disco((0, ys, z_palma - 1), (0, 0, 1), P.D_PESCOCO_MAO, z_prato - z_palma + 1)
+    p.append(Peca("Palma", s, "casca", g, chave_massa="garra", impressa=True, elo=4))
+    p.append(Peca("Tampa da palma", tampa, "casca", g, chave_massa="garra", impressa=True, elo=4))
+    p += servo("Servo da garra", (x_face, ys, z_eixo), (1, 0, 0), g, ref=(0, 0, -1), elo=4)
+    p.append(Peca("Pino dos dedos", disco((-x_fora, ys, z_eixo), (1, 0, 0), 4.0,
+                                          x_fora - x_face - 0.3), "flange", g, elo=4))
+
+    # pente: dois braços, a barra e os quatro dedos
+    # nem os braços nem a barra passam da face dos dedos do lado do polegar:
+    # quem encosta nele são os dedos
+    meio = P.DEDO[1] / 2
+    frente = math.degrees(math.asin(meio / r0))
+    tras = meio + 4.0
+    braco_ = Circle(r_braco) + ((Pos((tras - meio) / 2, -r1 / 2) * Rectangle(meio + tras, r1))
+                                & Circle(r1))
+    barra = _setor(r1, 270 - frente, 270 + P.BARRA_PENTE[1]) - Circle(r0)
+    s = (_perfil_yz(x_braco, x_fora, centro * braco_) + _perfil_yz(-x_fora, -x_braco, centro * braco_)
+         + _perfil_yz(-x_fora, x_fora, centro * barra))
+    s -= furo((-(x_braco + x_fora) / 2, ys, z_eixo), (1, 0, 0), 4.2, P.BRACO_PENTE + 2)
+    largura, vao, dobra = P.DEDO[0], P.VAO_DEDOS, P.DOBRA_DEDOS
+    z_no = z_eixo - P.NO_DEDO                                   # nó do meio de cada dedo
+    for i, ponta in enumerate(P.PONTAS_DEDOS):                  # do indicador ao mínimo
+        x1 = 24.4 - i * (largura + vao)
+        x0 = x1 - largura
+        s += caixa((x0, x1), (ys - meio, ys + meio), (z_no - 1, z_eixo - r0 - 2), raio=3.5,
+                   so_vertical=False)
+        f = caixa((x0, x1), (ys - meio, ys + meio), (z_no - ponta, z_no + 1), raio=3.5,
+                  so_vertical=False)
+        s += f.rotate(Axis((0, ys, z_no), (1, 0, 0)), -dobra)   # ponta para o lado do polegar
+    p.append(Peca("Dedos", s, "estrutura", g, chave_massa="garra", impressa=True, elo=4))
+
+    # polegar: nasce num reforço da palma do lado da coxa e desce quase
+    # paralelo aos dedos, na frente do indicador e do médio. É a garra fixa
+    # da pinça: os dedos fecham até encostar nele
+    m = P.LADO_POLEGAR / 2
+    s = caixa((-m, m), (-m, m), (-P.POLEGAR[0], 0), raio=4, so_vertical=False)
+    s = (Pos(x_palma - m, ys - P.RAIZ_POLEGAR[0], z_eixo + P.RAIZ_POLEGAR[1])
+         * s.rotate(Axis.X, -P.POLEGAR[1]))
+    s += caixa((2, x_palma), (ys - my - P.BASE_POLEGAR[0], ys - my + 2),
+               (z_eixo - P.BASE_POLEGAR[1], z_palma - 3), raio=2, so_vertical=False)
+    s -= bolso
+    p.append(Peca("Polegar", s, "estrutura", g, chave_massa="garra", impressa=True, elo=4))
+    return p
+
+
 def braco():
     """Braço esquerdo (Y positivo), pendurado reto, que é o zero das juntas.
     O direito sai por espelhamento."""
@@ -648,34 +739,7 @@ def braco():
     p.append(Peca("Prato do punho", disco((0, ys, z_prato), (0, 0, 1), *P.PRATO_PUNHO),
                   "estrutura", g, chave_massa="garra", impressa=True, elo=4))
 
-    # mão: palma virada para a coxa, quatro dedos que fecham juntos (um servo
-    # só, com o eixo na linha dos nós dos dedos) e um polegar fixo na frente.
-    # É uma garra com forma de mão: os dedos não se mexem um a um.
-    z_dedos = z_palma - 46
-    s = caixa((-26, 26), (ys - 15, ys + 15), (z_dedos, z_palma), raio=7, so_vertical=False)
-    # batente, quase do diâmetro do prato do punho: é o que apoia no piso do
-    # antebraço por baixo. Pescoço: passa pelo furo do piso e é preso no prato
-    s += disco((0, ys, z_palma - 8), (0, 0, 1), P.BATENTE_MAO, 8)
-    s += disco((0, ys, z_palma - 1), (0, 0, 1), P.D_PESCOCO_MAO, z_prato - z_palma + 1)
-    p.append(Peca("Palma", s, "casca", g, chave_massa="garra", impressa=True, elo=4))
-    largura, vao, dobra = 11.0, 1.4, 22.0
-    dedos = None
-    for i, ponta in enumerate((29.0, 33.0, 31.0, 24.0)):       # do indicador ao mínimo
-        x1 = 24.4 - i * (largura + vao)
-        x0 = x1 - largura
-        z_no = z_dedos - 32
-        s = caixa((x0, x1), (ys - 3, ys + 9), (z_no - 1, z_dedos + 4), raio=3.5,
-                  so_vertical=False)
-        f = caixa((x0, x1), (ys - 3, ys + 9), (z_no - ponta, z_no + 1), raio=3.5,
-                  so_vertical=False)
-        s += f.rotate(Axis((0, ys + 3, z_no), (1, 0, 0)), -dobra)   # ponta para a palma
-        dedos = s if dedos is None else dedos + s
-    p.append(Peca("Dedos", dedos, "estrutura", g, chave_massa="garra", impressa=True, elo=4))
-    s = caixa((-6.5, 6.5), (-6.5, 6.5), (-40, 0), raio=4, so_vertical=False)
-    s = s.rotate(Axis.Y, -22).rotate(Axis.X, -18)               # para a frente e para a palma
-    p.append(Peca("Polegar", Pos(27, ys - 6, z_palma - 14) * s, "estrutura", g,
-                  chave_massa="garra", impressa=True, elo=4))
-    p += servo("Servo da garra", (17.5, ys, z_dedos + 12), (1, 0, 0), g, ref=(0, 0, -1), elo=4)
+    p += mao(ys, z_palma, z_prato, g)
     return p
 
 
@@ -710,6 +774,11 @@ def caixa_bateria():
     return dict(x0=P.BATERIA_X[0] - f, x1=P.BATERIA_X[1] + f, y=P.BATERIA[1] / 2 + f,
                 z_chao=z_chao, z_teto=z_teto, z_alto=z_alto,
                 z_saia=P.TRONCO_Z[0] - P.BATENTE_TAMPA, z_verga=z_alto + P.BATENTE_TAMPA)
+
+
+def _perfil_yz(x0, x1, desenho):
+    """Sólido de perfil constante ao longo de X, desenhado no plano YZ."""
+    return extrude(Plane.YZ.offset(x0) * desenho, amount=x1 - x0)
 
 
 def _perfil_xz(y0, y1, desenho):

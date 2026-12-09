@@ -404,6 +404,54 @@ ATRITO = 0.3                                        # plástico com plástico, a
 Z_GARGANTA = P.Z_INCLINA - P.BOLA_PESCOCO * math.cos(math.radians(P.GARGANTA[0]))
 
 
+TORQUE_SERVO_NOMINAL = 0.98     # 10 kg·cm a 12 V, do fabricante: o que o servo segura sem parar
+
+
+def medidas_mao():
+    """Medidas da pinça da mão, em mm, a partir do eixo em que os dedos giram.
+    Seguem esqueleto.mao(); se a peça mudar lá, tem de mudar aqui."""
+    a = math.radians(P.POLEGAR[1])
+    m = P.LADO_POLEGAR / 2
+    comp = P.POLEGAR[0]
+
+    def face(ao_longo):
+        """Ponto da face do polegar virada para os dedos, medido da raiz."""
+        return (-P.RAIZ_POLEGAR[0] - ao_longo * math.sin(a) + m * math.cos(a),
+                P.RAIZ_POLEGAR[1] - ao_longo * math.cos(a) - m * math.sin(a))
+    r0 = P.RAIO_PALMA + 0.8
+    r_meio = r0 + P.BARRA_PENTE[0] / 2
+    meio = P.DEDO[1] / 2
+    frente = math.degrees(math.asin(meio / r0))
+    bolso_y = STS3215.largura / 2 + 0.3
+    # abertura: da ponta do polegar à face dos dedos, com eles abertos
+    t = math.radians(P.CURSO_MAO[0])
+    py, pz = face(comp)
+    abertura = -py * math.cos(t) + pz * math.sin(t) - meio
+    x_minimo = 24.4 - 3 * (P.DEDO[0] + P.VAO_DEDOS) - P.DEDO[0] / 2     # meio do dedo mínimo
+    return dict(
+        ponta=P.NO_DEDO + max(P.PONTAS_DEDOS) * math.cos(math.radians(P.DOBRA_DEDOS)),
+        pega=math.hypot(*face(comp - m)),
+        abertura=abertura,
+        r_meio=r_meio, r_fora=r0 + P.BARRA_PENTE[0],
+        larg_barra=r_meio * math.radians(frente + P.BARRA_PENTE[1]),
+        vao_barra=STS3215.altura / 2 + STS3215.h_disco + 0.3 - x_minimo,
+        larg_braco=2 * meio + 4.0,
+        parede_x=STS3215.h_disco - 0.3,
+        parede_y=P.MEIA_PALMA[1] - bolso_y,
+        polegar_fora=comp - m - (P.RAIZ_POLEGAR[1] + P.BASE_POLEGAR[1]) / math.cos(a),
+        polegar_eixo=comp - m - P.RAIZ_POLEGAR[1] / math.cos(a),
+        esp_base=P.RAIZ_POLEGAR[0] + P.RAIZ_POLEGAR[1] * math.tan(a) + m / math.cos(a) - bolso_y,
+        z_teto=P.Z_PUNHO + P.Z_PALMA - P.TETO_PALMA / 2,
+        vao_teto=STS3215.altura / 2 + 0.3 - P.D_PESCOCO_MAO / 2)
+
+
+def aperto_da_carga():
+    """Torque (N·m) que o servo dos dedos faz para segurar a carga útil só por
+    atrito, apertada entre os dedos e o polegar, com o fator do tranco."""
+    aperto = dim.FATOR_DINAMICO * dim.CARGA_UTIL * dim.G / (2 * ATRITO)
+    return aperto * medidas_mao()["pega"] / 1000
+
+
 def casos():
     v = dim.FATOR_DINAMICO * PESO
     ponta = dim.PE_COMPRIMENTO - dim.PE_CALCANHAR
@@ -472,15 +520,17 @@ def casos():
         texto=(f"o braço esticado na horizontal segurando {dim.CARGA_UTIL * 1000:.0f} g, vezes "
                f"{dim.FATOR_DINAMICO:.0f} pelo tranco"),
         ombro=fator * OMBRO_CARGA, giro=fator * no_giro, cotovelo=fator * no_cotovelo,
-        torce=fator * dim.CARGA_UTIL * dim.G * 0.05,
+        torce=fator * dim.CARGA_UTIL * dim.G * 0.05, mao=aperto_da_carga() * 1000,
         peso_giro=dim.FATOR_DINAMICO * sum(m for m, _ in alem_do_giro) * dim.G,
         peso_cotovelo=dim.FATOR_DINAMICO * sum(m for m, _ in alem_do_giro[1:]) * dim.G)
     pico = PICO_00 * 1000
     extremo["braco"] = dict(
         texto=(f"{num(PICO_00)} N·m, o torque de pico do atuador, em qualquer direção e em cada "
                f"junta. No cotovelo isso é uma força de {pico / MAO:.0f} N na mão. Torcendo o "
-               f"antebraço, o servo do punho travado ({num(TORQUE_SERVO)} N·m)"),
+               f"antebraço, o servo do punho travado ({num(TORQUE_SERVO)} N·m). Na mão, o servo "
+               "dos dedos travado, com a força toda num dedo só"),
         ombro=pico, giro=pico, cotovelo=pico, torce=TORQUE_SERVO * 1000,
+        mao=TORQUE_SERVO * 1000,
         peso_giro=normal["braco"]["peso_giro"], peso_cotovelo=normal["braco"]["peso_cotovelo"])
     return normal, extremo
 
@@ -1060,6 +1110,49 @@ def conta_braco(c):
               "contra o torque do servo", ATRITO * par * (R_APOIO_PUNHO + R_APOIO_MAO) / 1000,
               TORQUE_SERVO,
               "N·m"))
+    # ---- mão: é uma pinça. O torque do servo dos dedos chega ao que ela
+    # segura por um dedo só, que é o pior caso, e volta pelo polegar
+    m = medidas_mao()
+    t_mao = b["mao"]
+    f_ponta = t_mao / m["ponta"]
+    r.append(("Dedos", f"um dedo só, de {num(P.DEDO[0])} x {num(P.DEDO[1])} mm, levando o torque "
+              "todo do servo, com a força na ponta: flexão onde ele sai da barra",
+              f_ponta * (m["ponta"] - m["r_fora"]) / w_ret(P.DEDO[0], P.DEDO[1]), PLANO, "MPa"))
+    r.append(("Dedos", "barra que junta os dedos, com a força no mínimo, o dedo mais longe do "
+              "braço que o servo move: torção (corte entre camadas)",
+              tau_torcao(f_ponta * (m["ponta"] - m["r_meio"]), m["larg_barra"], P.BARRA_PENTE[0]),
+              CORTE_CAMADAS, "MPa"))
+    r.append(("Dedos", "a mesma barra: flexão, do mínimo até o braço da frente",
+              f_ponta * m["vao_barra"] / w_ret(P.BARRA_PENTE[0], m["larg_barra"]), PLANO, "MPa"))
+    r.append(("Dedos", f"braço da frente, de {num(P.BRACO_PENTE)} mm, entre o disco e a barra: "
+              "flexão", (t_mao - f_ponta * P.DISCO_PENTE / 2)
+              / w_ret(P.BRACO_PENTE, m["larg_braco"]), PLANO, "MPa"))
+    r.append(("Dedos", "braço da frente no disco do servo, supondo quatro parafusos M3 num "
+              "círculo de 14 mm (a conferir com o servo na mão): pressão nos furos",
+              t_mao / 7.0 / 4 / (3.0 * P.BRACO_PENTE), ESMAGA, "MPa"))
+    r.append(("Palma", f"pino de 4 mm do braço de trás, na parede de {num(m['parede_x'])} mm: "
+              "pressão no furo", f_ponta / (4.0 * m["parede_x"]), ESMAGA, "MPa"))
+    f_pega = t_mao / m["pega"]
+    r.append(("Polegar", "os dedos apertando a ponta dele: flexão onde ele sai do reforço da "
+              "palma (entre camadas)",
+              f_pega * m["polegar_fora"] / w_ret(P.LADO_POLEGAR, P.LADO_POLEGAR), CAMADAS, "MPa"))
+    r.append(("Palma", "parede do lado da coxa com o reforço e o polegar, na altura do eixo dos "
+              "dedos: flexão com o polegar apertado (entre camadas)",
+              f_pega * m["polegar_eixo"] / w_ret(P.LADO_POLEGAR, m["esp_base"]), CAMADAS, "MPa"))
+    # o servo travado gira o corpo dele dentro do bolso da palma: uma ponta
+    # empurra a parede do lado da coxa e a outra empurra a tampa das costas
+    f_corpo = t_mao / (2 / 3 * STS3215.comprimento)
+    r.append(("Palma", f"parede do lado da coxa e tampa das costas, de {num(m['parede_y'])} mm, "
+              "com o corpo do servo empurrando metade da altura: flexão, como faixa apoiada nas "
+              "duas bordas", f_corpo * (STS3215.altura + 0.6) / 8
+              / w_ret(STS3215.comprimento / 2, m["parede_y"]), PLANO, "MPa"))
+    # a mão forçada de lado: o momento passa das paredes da palma para o
+    # pescoço pelo teto, que tem o bolso do servo por baixo
+    momento = forca * (m["z_teto"] - Z_MAO)
+    r.append(("Palma", f"teto de {num(P.TETO_PALMA)} mm por cima do servo, entre a parede e o "
+              "pescoço da mão, com a mão forçada de lado: flexão",
+              momento / (1.178 * P.D_PESCOCO_MAO / 2) * m["vao_teto"]
+              / w_ret(P.D_PESCOCO_MAO, P.TETO_PALMA), PLANO, "MPa"))
     return r
 
 
@@ -1194,6 +1287,14 @@ def relatorio():
              "por dentro. A torção da calha fica entre camadas, e a conta usa o valor mais baixo"),
             ("Tampa do antebraço", "com a face de fora para baixo", "não leva carga na conta"),
             ("Prato do punho", "deitado", "é um disco"),
+            ("Palma, com o polegar", "de cabeça para baixo, com o pescoço na mesa",
+             "as paredes, o polegar e o bolso do servo sobem de pé, sem suporte por dentro, e a "
+             "flexão do teto fica no plano das camadas. A flexão do polegar e a tração do "
+             "pescoço ficam entre camadas, e a conta usa os valores mais baixos"),
+            ("Tampa da palma", "deitada", "a flexão fica no plano das camadas"),
+            ("Dedos", "deitados, com as costas dos dedos na mesa e os dois braços de pé",
+             "a flexão dos dedos, da barra e dos braços fica no plano das camadas. A torção da "
+             "barra fica entre camadas, e a conta usa o valor mais baixo"),
             ("Estrutura do peito", "com a chapa das costas na mesa e a frente aberta para cima",
              "a flexão da chapa das costas fica no plano das camadas e os furos dos discos dos "
              "ombros saem de pé. Foi desenhada para sair sem suporte; falta conferir no fatiador "
@@ -1433,7 +1534,21 @@ def relatorio():
              f"{P.PRATO_PUNHO[0]:.0f} mm, que fica por cima do piso e é mais largo que o furo; o "
              "prato é preso no disco do servo. Por baixo do piso a mão tem um batente de "
              f"{P.BATENTE_MAO:.0f} mm. Forçada de lado, a mão apoia no piso pelo batente e pelo prato, e o "
-             "servo só leva o giro. O piso faz de mancal, plástico com plástico.\n")
+             "servo só leva o giro. O piso faz de mancal, plástico com plástico.")
+    m = medidas_mao()
+    aperto = aperto_da_carga()
+    r.append("- **Mão**: é uma pinça com forma de mão. O servo fica de pé dentro da palma, com o "
+             "eixo atravessado, na linha dos nós dos dedos. Os quatro dedos são uma peça só: um "
+             "braço de cada lado da palma e, por baixo dela, a barra de onde os dedos saem. O "
+             "braço da frente é preso no disco do servo e o de trás gira num pino de 4 mm. O "
+             "polegar é fixo, nasce num reforço da palma do lado da coxa e desce quase paralelo "
+             f"aos dedos. Os dedos giram {num(P.CURSO_MAO[1] - P.CURSO_MAO[0])}°: abertos, ficam a "
+             f"{num(m['abertura'])} mm da ponta do polegar; fechados, encostam nele. O servo "
+             f"travado aperta com {TORQUE_SERVO * 1000 / m['pega']:.0f} N na ponta do polegar. "
+             f"Para segurar os {dim.CARGA_UTIL * 1000:.0f} g só por atrito (coeficiente "
+             f"{num(ATRITO)}, vezes {dim.FATOR_DINAMICO:.0f} pelo tranco) ele precisa de "
+             f"{num(aperto)} N·m, e segura {num(TORQUE_SERVO_NOMINAL)} N·m sem parar: "
+             f"{num(TORQUE_SERVO_NOMINAL / aperto)}x.\n")
     r.append("O que essa conta não cobre: a queda do robô sobre o braço, e o robô se apoiando ou "
              "se levantando com as mãos. A luva só trabalha como cinta se ficar justa no corpo "
              f"do atuador; o modelo deixa {num(P.FOLGA_SELA)} mm, a acertar na impressão. Os furos "

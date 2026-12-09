@@ -48,7 +48,7 @@ Em repouso, 4 pares de peças já se cruzam, por projeto: pinos e discos que pas
 
 | Pose | Resultado |
 |---|---|
-| Pendurado reto | Cotovelo (esq.) × Casca da pelve; Cotovelo (esq.) × Juntas da pelve; Estrutura da pelve × Cotovelo (esq.) |
+| Pendurado reto | Cotovelo (esq.) × Casca da pelve; Cotovelo (esq.) × Juntas da pelve; Coxa (esq.) × Polegar (esq.); Estrutura da pelve × Cotovelo (esq.); Polegar (esq.) × Casca da coxa, em cima; Polegar (esq.) × Casca da coxa, embaixo; Suporte do giro da coxa (esq.) × Polegar (esq.) |
 | Aberto 30° | livre |
 | Aberto 60° | livre |
 | Aberto 90° | livre |
