@@ -404,6 +404,7 @@ ATRITO = 0.3                                        # plástico com plástico, a
 Z_GARGANTA = P.Z_INCLINA - P.BOLA_PESCOCO * math.cos(math.radians(P.GARGANTA[0]))
 
 
+FUROS_CUNHA = 0.20              # parte da seção do teto do garfo que os rebaixos tiram
 TORQUE_SERVO_NOMINAL = 0.98     # 10 kg·cm a 12 V, do fabricante: o que o servo segura sem parar
 
 
@@ -1000,8 +1001,14 @@ def conta_braco(c):
     r.append(("Suporte do ombro", "luva: tração, como uma cinta, nos 20 mm da ponta, com o corpo do "
               "atuador forçando para fora", b["ombro"] / alavanca / 2 / (20.0 * P.LUVA_OMBRO), PLANO,
               "MPa"))
-    r.append(("Suporte do ombro", "cubo de 36 mm, na junção com a sela: flexão",
-              b["ombro"] / (math.pi * 18.0 ** 3 / 4), PLANO, "MPa"))
+    # o cubo tem os seis rebaixos dos parafusos do flange, de onde o cubo
+    # acaba para fora
+    r_reb, r_circ = P.D_REBAIXO_ARRUELA_M3 / 2, RS00.d_circ_m4 / 2
+    i_cubo = (math.pi * 18.0 ** 4 / 4 - 6 * math.pi * r_reb ** 4 / 4
+              - 3 * math.pi * r_reb ** 2 * r_circ ** 2)
+    r.append(("Suporte do ombro", "cubo de 36 mm, na junção com a sela, descontados os seis "
+              f"rebaixos de {num(P.D_REBAIXO_ARRUELA_M3)} mm dos parafusos do flange: flexão",
+              b["ombro"] / (i_cubo / 18.0), PLANO, "MPa"))
     # ---- as quatro juntas: parafusos
     por_flange = 2 * b["ombro"] / (RS00.n_m4 * RS00.d_circ_m4 / 2)
     r.append(("Braço, as quatro juntas", "parafuso M3 8.8 mais puxado do flange do atuador (6 no "
@@ -1013,6 +1020,10 @@ def conta_braco(c):
     r.append(("Braço, as quatro juntas", "parafuso M3 mais puxado da carcaça do atuador (6 no "
               f"círculo de {RS00.d_circ_m3:.0f} mm): plástico sob arruela de 7 mm",
               por_carcaca / arruela, ESMAGA, "MPa"))
+    r.append(("Braço, as quatro juntas", "o mesmo parafuso: a arruela furando os "
+              f"{num(P.SOB_CABECA_CARCACA)} mm de plástico que ficam sob a cabeça, no fundo do "
+              "rebaixo: corte", por_carcaca / (math.pi * 7.0 * P.SOB_CABECA_CARCACA),
+              CORTE_CAMADAS, "MPa"))
     # ---- braço, impresso com o piso na mesa e a coluna de pé
     s = secao_coluna(Z_ENCOSTO + 2.0)
     r.append(("Braço", "coluna de trás, logo acima do atuador de giro: flexão no sentido mais fraco "
@@ -1038,10 +1049,14 @@ def conta_braco(c):
     r.append(("Garfo do cotovelo", "chapa de lado, no mesmo lugar: torção",
               tau_torcao(b["cotovelo"], chapa, ESP), CORTE_PLANO, "MPa"))
     t = secao_teto_garfo()
-    r.append(("Garfo do cotovelo", "teto com a cunha, no canto com a chapa de lado: flexão (entre "
-              "camadas)", b["giro"] / t["w"], CAMADAS, "MPa"))
+    # os rebaixos dos parafusos do flange do giro atravessam o teto e a cunha.
+    # Medido no modelo, eles tiram até 18,4% da seção, a 12 mm do eixo; a conta
+    # desconta 20% da seção do canto, que é mais fina
+    r.append(("Garfo do cotovelo", "teto com a cunha, no canto com a chapa de lado, descontados "
+              "os rebaixos dos parafusos: flexão (entre camadas)",
+              b["giro"] / (t["w"] * (1 - FUROS_CUNHA)), CAMADAS, "MPa"))
     r.append(("Garfo do cotovelo", "teto com a cunha, no mesmo lugar: torção (corte entre camadas)",
-              b["giro"] * t["grossa"] / t["j"], CORTE_CAMADAS, "MPa"))
+              b["giro"] * t["grossa"] / (t["j"] * (1 - FUROS_CUNHA)), CORTE_CAMADAS, "MPa"))
     # ---- antebraço, impresso com a chapa de fora na mesa
     dobra = math.radians(120.0)
     na_ombreira = (P.FUNDO_DO_BRACO + 36.0 * math.cos(dobra)) / math.sin(dobra)
@@ -1548,11 +1563,23 @@ def relatorio():
              f"Para segurar os {dim.CARGA_UTIL * 1000:.0f} g só por atrito (coeficiente "
              f"{num(ATRITO)}, vezes {dim.FATOR_DINAMICO:.0f} pelo tranco) ele precisa de "
              f"{num(aperto)} N·m, e segura {num(TORQUE_SERVO_NOMINAL)} N·m sem parar: "
-             f"{num(TORQUE_SERVO_NOMINAL / aperto)}x.\n")
+             f"{num(TORQUE_SERVO_NOMINAL / aperto)}x.")
+    r.append("- **Parafusos das quatro juntas**: em cada junta o corpo do atuador é preso pela "
+             f"face com seis M3 x 8, que atravessam a chapa de {ESP:.0f} mm e têm a cabeça e a "
+             f"arruela num rebaixo de {num(P.D_REBAIXO_ARRUELA_M3)} mm; sobram "
+             f"{num(P.SOB_CABECA_CARCACA)} mm de plástico sob a cabeça e 3,5 mm de rosca no "
+             "atuador. A peça que o atuador move é presa no flange com seis M3 e três pinos de "
+             "3 mm. A cabeça desses assenta onde o cubo acaba: M3 x 12 no ombro da frente, no "
+             "giro e no cotovelo, e M3 x 16 no ombro de lado, com 3,5 mm de rosca no flange. Em "
+             "todas as juntas a peça movida cobre as cabeças dos parafusos da carcaça: a ordem "
+             "de montagem é prender primeiro o atuador e depois a peça no flange dele. No ombro "
+             "da frente e no giro, os parafusos do flange ficam virados para o corpo do atuador "
+             "seguinte, e têm de entrar antes dele.\n")
     r.append("O que essa conta não cobre: a queda do robô sobre o braço, e o robô se apoiando ou "
              "se levantando com as mãos. A luva só trabalha como cinta se ficar justa no corpo "
              f"do atuador; o modelo deixa {num(P.FOLGA_SELA)} mm, a acertar na impressão. Os furos "
-             "dos parafusos e os rebaixos não estão no modelo.\n")
+             "e rebaixos dos parafusos das quatro juntas estão no modelo; os do servo do punho, do "
+             "prato, das tampas e da mão, não.\n")
 
     r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
     r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "

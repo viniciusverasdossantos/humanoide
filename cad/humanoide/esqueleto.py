@@ -22,8 +22,8 @@ from build123d import (Axis, Box, CenterOf, Circle, Cone, Cylinder, Plane, Polyg
                        scale)
 
 from . import parametros as P
-from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
-                        zona_plugue)
+from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, furos_carcaca, furos_flange,
+                        furos_pinos, modelo, modelo_servo, zona_plugue)
 from .perfil import (R_PEITO, Z_ALTO_PEITO, Z_PEITO, faixa_cintura, perfil_antebraco,
                      perfil_bacia, perfil_braco, perfil_canela, perfil_coxa, perfil_gola_braco,
                      perfil_peito, secao, z_giro_braco)
@@ -150,6 +150,28 @@ def servo(nome, origem, eixo, grupo, ref=None, elo=0):
         Peca(nome + " (disco)", colocar(disco_saida, origem, eixo, ref), "flange", grupo,
              elo=elo),
     ]
+
+
+FUROS = True      # desligado, as peças saem sem os furos dos parafusos (para conferência)
+
+
+def furos_junta(a, origem, eixo, ref, assento):
+    """Furos dos parafusos de uma junta, já no lugar do atuador. Devolve duas
+    listas de sólidos a tirar: da chapa em que o corpo do atuador é preso e
+    da peça presa no flange.
+    Chapa: um furo passante por parafuso da carcaça e, do lado de fora, o
+    rebaixo da cabeça com a arruela.
+    Peça do flange: o furo de cada parafuso, do flange até o assento da
+    cabeça, o rebaixo dali para fora, e os furos dos pinos."""
+    if not FUROS:
+        return [], []
+    loc = plano(origem, eixo, ref).location
+    d, dr, sob = P.D_FURO_M3, P.D_REBAIXO_ARRUELA_M3, P.SOB_CABECA_CARCACA
+    carcaca = (furos_carcaca(a, d, ESP + 1.0, z=-0.5)
+               + furos_carcaca(a, dr, ESP - sob + 0.5, z=sob))
+    flange = (furos_flange(a, d, assento, z=0.5) + furos_flange(a, dr, 25.0, z=assento)
+              + furos_pinos(a, a.d_pino + 0.1, 4.0, z=0.5))
+    return [loc * f for f in carcaca], [loc * f for f in flange]
 
 
 def pino(a, face, eixo, ate):
@@ -567,6 +589,13 @@ def braco():
     y_cot = ys + comp / 2 - DESVIO_COTOVELO
 
     p = []
+    # parafusos de cada junta: os da carcaça saem da peça em que o corpo do
+    # atuador é preso, e os do flange, da peça que ele move
+    assento = P.ASSENTO_FLANGE_BRACO
+    _, fl_frente = furos_junta(a, (0, y_op, zs), (0, 1, 0), (-1, 0, 0), assento[0])
+    ca_lado, fl_lado = furos_junta(a, (x_ol, ys, zs), (-1, 0, 0), (0, 0, -1), assento[1])
+    ca_giro, fl_giro = furos_junta(a, (0, ys, z_gb), (0, 0, -1), (-1, 0, 0), assento[2])
+    ca_cot, fl_cot = furos_junta(a, (0, y_cot, zc), (0, 1, 0), (0, 0, 1), assento[3])
     # plugues: o da frente do ombro para trás (para cima ele ficaria no lugar da
     # gola do pescoço), o do ombro lateral para baixo, o do giro para trás e o
     # do cotovelo para cima, onde a gola do braço o esconde
@@ -599,6 +628,7 @@ def braco():
     anel = Circle(P.RAIO_LUVA) - Circle(raio + P.FOLGA_SELA)
     s += extrude(Plane.YZ.offset(x_ol) * (Pos(ys, zs) * anel), amount=P.X_LUVA - x_ol)
     s -= furo((x_ol, ys, zs), (1, 0, 0), a.d_flange + 2)
+    s -= fl_frente + ca_lado
     p.append(Peca("Suporte do ombro", s, "estrutura", g, chave_massa="braco",
                   impressa=True, elo=1))
 
@@ -623,6 +653,7 @@ def braco():
     z_plugue = z_gb + comp - 6.5
     s -= caixa((xb - P.BOLSO_PLUGUE, xb + 1), (ys - 11, ys + 11), (z_plugue - 6, z_encosto))
     s -= caixa((xb, 1 - P.ENCOSTO_BRACO), (ys - 11, ys + 11), (z_plugue - 6, z_encosto + 1))
+    s -= fl_lado + ca_giro
     p.append(Peca("Braço", s, "estrutura", g, chave_massa="braco", impressa=True, elo=2))
 
     # garfo do cotovelo: do giro do braço para o cotovelo
@@ -647,6 +678,7 @@ def braco():
     cunha = (gola.miolo(pele, zc + 16, zg - ESP, passo=8.0)
              & caixa((-200, frente), (y_cot - fundo, y_cot), (zc + 16, zg - ESP)))
     s += cunha - furo((0, ys, zc), (0, 1, 0), 2 * raio + 1.0, 200.0)
+    s -= fl_giro + ca_cot
     p.append(Peca("Garfo do cotovelo", s, "estrutura", g, chave_massa="braco",
                   impressa=True, elo=3))
 
@@ -727,6 +759,7 @@ def braco():
     calha -= caixa((14, 26), (ys - 8, ys + 8), (z_servo - 1, z_travessa + P.TRAVESSA_PUNHO + 1))
     calha -= furo((-12, ys, z_teto), (0, 0, 1), 12.0, 4 * P.TETO_ANTEBRACO)
     s += calha
+    s -= fl_cot
     p.append(Peca("Antebraço", s, "estrutura", g, chave_massa="antebraco",
                   impressa=True, elo=4))
     # tampa do lado do tronco: fecha a abertura da calha
@@ -959,6 +992,11 @@ def estrutura_peito():
         s += fora & caixa((x0, x1), tuple(sorted((lado * y_op, lado * 200.0))), (600, 800))
         s += disco((0, lado * y_op, zs), (0, lado, 0), P.D_DISCO_OMBRO, ESP)
         s -= furo((0, lado * lt, zs), (0, 1, 0), RS00.d_flange + 3, 2 * ESP + 4)
+    # parafusos da carcaça dos dois atuadores da frente dos ombros
+    carcaca, _ = furos_junta(RS00, (0, y_op, zs), (0, 1, 0), (-1, 0, 0), 0.0)
+    for f in carcaca:
+        s -= f
+        s -= mirror(f, about=Plane.XZ)
     return s
 
 

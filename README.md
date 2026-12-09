@@ -2,7 +2,7 @@
 
 Robô humanoide bípede de 90 cm com estrutura e carenagem impressas em 3D, atuadores comprados prontos e visual de carenagem branca com visor preto. Qualquer peça impressa que quebrar pode ser reimpressa.
 
-Estado: especificação na versão 0.23; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
+Estado: especificação na versão 0.24; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
 
 ![Prévia da carenagem](docs/imagens/previa-vistas.png)
 

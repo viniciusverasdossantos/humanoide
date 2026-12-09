@@ -17,7 +17,7 @@ from build123d import (Axis, Box, Circle, Cylinder, Edge, Ellipse, Line, Plane, 
                        Rectangle, Rot, Sphere, Spline, Vector, extrude, fillet, loft, make_face,
                        revolve, scale, make_hull)
 
-from . import parametros as P
+from . import esqueleto, parametros as P
 from .atuadores import RS00, RS06
 from .esqueleto import (DESVIO_COTOVELO, Peca, centro_da_cabeca, circulos_pe, contorno_pe,
                         espelhar, meia_largura_pe, montar, ovo)
@@ -386,8 +386,15 @@ def braco():
 def montar_previa():
     """Esqueleto com a carenagem por cima, com as juntas em zero. Para o robô
     em pé, com os braços em repouso, use esqueleto.posar() no resultado."""
+    # a prévia é de forma: as peças entram sem os furos dos parafusos. Sem o
+    # parafuso dentro, um furo passante aparece como um ponto claro
+    esqueleto.FUROS = False
+    try:
+        montadas = montar()
+    finally:
+        esqueleto.FUROS = True
     pecas = []
-    for q in montar():
+    for q in montadas:
         base = q.nome.split(" (")[0]
         if base in SUBSTITUIDAS:
             continue

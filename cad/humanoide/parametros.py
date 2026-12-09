@@ -41,6 +41,14 @@ D_FURO_M3 = 3.4          # furo passante
 D_FURO_M4 = 4.4
 D_CABECA_M3 = 6.5        # rebaixo para cabeça cilíndrica
 H_CABECA_M3 = 3.4
+# parafusos das juntas do braço: cabeça cilíndrica com arruela de 7 mm, que é
+# o que a conta de resistência supõe
+D_REBAIXO_ARRUELA_M3 = 7.6   # rebaixo em que cabem a cabeça e a arruela
+SOB_CABECA_CARCACA = 4.0     # plástico sob a cabeça do M3 x 8 da carcaça (3,5 mm de rosca no atuador)
+# altura do assento da cabeça dos parafusos do flange, medida da face do
+# atuador, em cada junta (ombro da frente, ombro de lado, giro e cotovelo):
+# fica logo depois do cubo. Dá M3 x 12 nas três de 9 mm e M3 x 16 na de 13
+ASSENTO_FLANGE_BRACO = (9.0, 13.0, 9.0, 9.0)
 
 # tronco
 TRONCO_LARGURA = 174.0

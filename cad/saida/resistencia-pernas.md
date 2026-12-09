@@ -125,10 +125,11 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Suporte do ombro | luva mais sela, entre o disco de trás e o cubo: flexão no sentido mais fraco (entre camadas) | 0,7 MPa | mais de 20x | 1,7 MPa | 11,6x | 20,0 MPa |
 | Suporte do ombro | luva de 2,5 mm: torção, como tubo fechado (corte entre camadas) | 0,4 MPa | mais de 20x | 1,0 MPa | 10,1x | 10,0 MPa |
 | Suporte do ombro | luva: tração, como uma cinta, nos 20 mm da ponta, com o corpo do atuador forçando para fora | 1,9 MPa | 18,4x | 4,4 MPa | 7,9x | 35,0 MPa |
-| Suporte do ombro | cubo de 36 mm, na junção com a sela: flexão | 1,3 MPa | mais de 20x | 3,1 MPa | 11,5x | 35,0 MPa |
+| Suporte do ombro | cubo de 36 mm, na junção com a sela, descontados os seis rebaixos de 7,6 mm dos parafusos do flange: flexão | 1,9 MPa | 18,3x | 4,4 MPa | 7,9x | 35,0 MPa |
 | Braço, as quatro juntas | parafuso M3 8.8 mais puxado do flange do atuador (6 no círculo de 27 mm): tração | 29,5 MPa | 14,5x | 68,7 MPa | 6,2x | 427 MPa |
 | Braço, as quatro juntas | o mesmo parafuso: plástico sob arruela de 7 mm | 5,0 MPa | 6,9x | 11,76 MPa | 3,0x | 35,0 MPa |
 | Braço, as quatro juntas | parafuso M3 mais puxado da carcaça do atuador (6 no círculo de 50 mm): plástico sob arruela de 7 mm | 2,7 MPa | 12,9x | 6,3 MPa | 5,5x | 35,0 MPa |
+| Braço, as quatro juntas | o mesmo parafuso: a arruela furando os 4,0 mm de plástico que ficam sob a cabeça, no fundo do rebaixo: corte | 0,9 MPa | 11,0x | 2,1 MPa | 4,7x | 10,0 MPa |
 | Braço | coluna de trás, logo acima do atuador de giro: flexão no sentido mais fraco (entre camadas) | 5,7 MPa | 3,5x | 13,19 MPa | 1,5x | 20,0 MPa |
 | Braço | coluna de trás, na mesma altura: torção (corte entre camadas) | 3,2 MPa | 3,1x | 7,5 MPa | 1,3x | 10,0 MPa |
 | Braço | coluna com o encosto, na altura do bolso do plugue: flexão no sentido mais fraco (entre camadas) | 1,7 MPa | 11,5x | 4,1 MPa | 4,9x | 20,0 MPa |
@@ -137,8 +138,8 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Braço | piso, no mesmo lugar: torção | 3,1 MPa | 6,5x | 13,43 MPa | 1,5x | 20,3 MPa |
 | Garfo do cotovelo | chapa de lado de 8 mm, entre o atuador do cotovelo e o teto: flexão para o lado | 3,5 MPa | 9,9x | 22,4 MPa | 1,6x | 35,0 MPa |
 | Garfo do cotovelo | chapa de lado, no mesmo lugar: torção | 1,9 MPa | 10,5x | 12,28 MPa | 1,7x | 20,3 MPa |
-| Garfo do cotovelo | teto com a cunha, no canto com a chapa de lado: flexão (entre camadas) | 0,6 MPa | mais de 20x | 2,6 MPa | 7,6x | 20,0 MPa |
-| Garfo do cotovelo | teto com a cunha, no mesmo lugar: torção (corte entre camadas) | 0,4 MPa | mais de 20x | 1,5 MPa | 6,5x | 10,0 MPa |
+| Garfo do cotovelo | teto com a cunha, no canto com a chapa de lado, descontados os rebaixos dos parafusos: flexão (entre camadas) | 0,8 MPa | mais de 20x | 3,3 MPa | 6,1x | 20,0 MPa |
+| Garfo do cotovelo | teto com a cunha, no mesmo lugar: torção (corte entre camadas) | 0,5 MPa | mais de 20x | 1,9 MPa | 5,2x | 10,0 MPa |
 | Antebraço | chapa de fora de 8 mm, entre o disco e a ombreira: flexão para o lado | 4,5 MPa | 7,8x | 28,4 MPa | 1,2x | 35,0 MPa |
 | Antebraço | a mesma chapa: flexão no plano dela, com o torque do cotovelo | 0,8 MPa | mais de 20x | 4,9 MPa | 7,1x | 35,0 MPa |
 | Antebraço | a mesma chapa: torção | 0,3 MPa | mais de 20x | 3,3 MPa | 6,1x | 20,3 MPa |
@@ -257,8 +258,9 @@ As quatro peças são em L e seguram o atuador só de um lado, pela face. Para a
 - **Antebraço**: uma chapa de fora de 52 mm de largura, que desce do eixo do cotovelo, com um canto chanfrado para o cotovelo dobrar 120°. Dela para baixo o corpo é uma calha oca, de 2,5 mm de parede, que segue a casca por dentro e é aberta do lado do tronco; no meio do servo ela tem 69 mm de frente a trás. O servo do punho entra por essa abertura e fica entre uma prateleira e uma travessa, com um colar em cada ponta. Uma tampa fecha a abertura, mas ela não entra na conta. Sem os colares, como seção aberta, a calha não aguentava a torção com o servo do punho travado: daria 10,9 MPa entre camadas, para 10,0 admissíveis. Com eles a calha fica presa de 25 em 25 mm, e a torção passa pela parede da frente e pela de trás. Embaixo do teto a parede de fora tem os 8 mm da chapa e afina até o colar de cima do servo: é por ela que a força de lado na mão passa da chapa para a calha.
 - **Punho**: o piso da calha, de 5,0 mm, tem um furo de 22,4 mm. O pescoço da mão passa por ele e é preso num prato de 30 mm, que fica por cima do piso e é mais largo que o furo; o prato é preso no disco do servo. Por baixo do piso a mão tem um batente de 29 mm. Forçada de lado, a mão apoia no piso pelo batente e pelo prato, e o servo só leva o giro. O piso faz de mancal, plástico com plástico.
 - **Mão**: é uma pinça com forma de mão. O servo fica de pé dentro da palma, com o eixo atravessado, na linha dos nós dos dedos. Os quatro dedos são uma peça só: um braço de cada lado da palma e, por baixo dela, a barra de onde os dedos saem. O braço da frente é preso no disco do servo e o de trás gira num pino de 4 mm. O polegar é fixo, nasce num reforço da palma do lado da coxa e desce quase paralelo aos dedos. Os dedos giram 58,0°: abertos, ficam a 43,0 mm da ponta do polegar; fechados, encostam nele. O servo travado aperta com 62 N na ponta do polegar. Para segurar os 300 g só por atrito (coeficiente 0,3, vezes 2 pelo tranco) ele precisa de 0,5 N·m, e segura 1,0 N·m sem parar: 2,1x.
+- **Parafusos das quatro juntas**: em cada junta o corpo do atuador é preso pela face com seis M3 x 8, que atravessam a chapa de 8 mm e têm a cabeça e a arruela num rebaixo de 7,6 mm; sobram 4,0 mm de plástico sob a cabeça e 3,5 mm de rosca no atuador. A peça que o atuador move é presa no flange com seis M3 e três pinos de 3 mm. A cabeça desses assenta onde o cubo acaba: M3 x 12 no ombro da frente, no giro e no cotovelo, e M3 x 16 no ombro de lado, com 3,5 mm de rosca no flange. Em todas as juntas a peça movida cobre as cabeças dos parafusos da carcaça: a ordem de montagem é prender primeiro o atuador e depois a peça no flange dele. No ombro da frente e no giro, os parafusos do flange ficam virados para o corpo do atuador seguinte, e têm de entrar antes dele.
 
-O que essa conta não cobre: a queda do robô sobre o braço, e o robô se apoiando ou se levantando com as mãos. A luva só trabalha como cinta se ficar justa no corpo do atuador; o modelo deixa 0,3 mm, a acertar na impressão. Os furos dos parafusos e os rebaixos não estão no modelo.
+O que essa conta não cobre: a queda do robô sobre o braço, e o robô se apoiando ou se levantando com as mãos. A luva só trabalha como cinta se ficar justa no corpo do atuador; o modelo deixa 0,3 mm, a acertar na impressão. Os furos e rebaixos dos parafusos das quatro juntas estão no modelo; os do servo do punho, do prato, das tampas e da mão, não.
 
 ## O que a conta não fecha: os rolamentos dos atuadores
 
