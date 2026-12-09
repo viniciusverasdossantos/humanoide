@@ -136,11 +136,14 @@ def cabeca():
     """Capacete branco em forma de ovo, com visor preto oval na frente e um
     disco em cada lado."""
     centro = Pos(*centro_da_cabeca())
-    casco = ovo()
+    # por baixo, o soquete redondo em volta da bola do pescoço
+    cx, _, cz = centro_da_cabeca()
+    casco = ovo() - Pos(-cx, 0, P.Z_INCLINA - cz) * Sphere(P.BOLA_PESCOCO + P.FOLGA_BOLA)
     janela = Pos(12, 0, -9) * extrude(Plane.YZ * Ellipse(42, 53), amount=120)
     visor = casco & janela
     casco = casco - janela
     disco = Pos(-8, 0, -8) * Cylinder(15, 2 * P.CABECA_RY + 5).rotate(Axis.X, 90)
+    disco -= ovo(P.PAREDE_CABECA)            # só a tampa de cada lado, por fora da casca
     return centro * casco, centro * visor, centro * disco
 
 
@@ -448,9 +451,9 @@ def montar_previa():
         Peca("Casca das costas", costas(), "casca", g),
         Peca("Casca da pelve", branca, "casca", g),
         Peca("Juntas da pelve", preta, "estrutura", g),
-        Peca("Casca da cabeça", casco, "casca", g),
-        Peca("Visor", visor, "visor", g),
-        Peca("Discos da cabeça", disco, "estrutura", g),
+        Peca("Casca da cabeça", casco, "casca", g, elo=2),
+        Peca("Visor", visor, "visor", g, elo=2),
+        Peca("Discos da cabeça", disco, "estrutura", g, elo=2),
     ]
     for lado in (perna(), braco()):
         pecas += lado + espelhar(lado)

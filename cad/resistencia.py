@@ -1,4 +1,4 @@
-"""Conta de resistência das pernas, da pelve, da cintura e do peito: tornozelo com biela, canela, joelho,
+"""Conta de resistência das pernas, da pelve, da cintura, do peito e da cabeça: tornozelo com biela, canela, joelho,
 coxa, quadril, estrutura da pelve e caixa da bateria.
 
 Uso:  python cad/resistencia.py      (grava cad/saida/resistencia-pernas.md)
@@ -23,7 +23,7 @@ sys.path.insert(0, str(RAIZ))
 
 import dimensionamento as dim                      # noqa: E402
 from humanoide import parametros as P              # noqa: E402
-from humanoide.atuadores import RS00, RS06         # noqa: E402
+from humanoide.atuadores import RS00, RS06, STS3215    # noqa: E402
 from humanoide.perfil import (Z_ALTO_PEITO, chaves_cintura, perfil_canela,   # noqa: E402
                               perfil_coxa)
 
@@ -157,6 +157,36 @@ def secao_cintura(partes=432):
                 media=area / (X_CAIXA[1] - X_CAIXA[0]))
 
 
+def secao_garganta(passo=0.25):
+    """Seção do pescoço na garganta: meio círculo atrás, com o canal dos
+    cabos, e na frente o que sobra do cone."""
+    r = P.RAIO_PESCOCO
+    alto = P.Z_INCLINA - Z_GARGANTA
+    a, b = (alto * math.tan(math.radians(g)) for g in P.GARGANTA)
+    largura, fundura = P.CANAL_PESCOCO
+    pontos = []
+    n = int(2 * r / passo)
+    for i in range(n):
+        x = -r + passo * (i + 0.5)
+        for j in range(n):
+            y = -r + passo * (j + 0.5)
+            if x * x + y * y > r * r:
+                continue
+            if x > 0 and (x / a) ** 2 + (y / b) ** 2 > 1:
+                continue
+            if x < fundura - r and abs(y) < largura / 2:
+                continue
+            pontos.append((x, y))
+    da = passo * passo
+    area = len(pontos) * da
+    xg = sum(x for x, _ in pontos) / len(pontos)
+    i_frente = sum((x - xg) ** 2 for x, _ in pontos) * da       # momento em torno do eixo lateral
+    i_lado = sum(y * y for _, y in pontos) * da
+    return dict(area=area, w_frente=i_frente / max(abs(x - xg) for x, _ in pontos),
+                w_lado=i_lado / max(abs(y) for _, y in pontos),
+                fundo=a + r, raio=(a + r - fundura) / 2)
+
+
 def tau_torcao(momento, b, t):
     """Corte máximo na torção de uma seção retangular b x t (t é o lado menor)."""
     return momento / ((1 / 3 - 0.21 * t / b * (1 - t ** 4 / (12 * b ** 4))) * b * t * t)
@@ -180,6 +210,14 @@ PESO_BRACO = dim.FATOR_DINAMICO * (dim.massa_braco() + dim.CARGA_UTIL) * dim.G
 Y_OMBRO = dim.DIST_OMBROS * 1000 / 2                # por onde o braço desce
 Y_DISCO_OMBRO = P.TRONCO_LARGURA / 2 - ESP          # face do atuador da frente do ombro
 Z_TETO_CAIXA = Z_CAIXA + H_CAIXA + P.TETO_BATERIA   # alto da caixa da bateria
+# cabeça: servo STS3215 travado (N·m) e o centro dela, tomado no ponto mais largo
+TORQUE_SERVO = 2.9
+X_CABECA, Z_CABECA = P.CABECA_X, P.ALTURA - P.CABECA_RZ_CIMA
+# com a cabeça inclinada, quanto o centro dela fica à frente do eixo de inclinação (mm)
+BRACO_CABECA = ((Z_CABECA - P.Z_INCLINA) * math.sin(math.radians(P.INCLINA_CABECA))
+                + X_CABECA * math.cos(math.radians(P.INCLINA_CABECA)))
+# garganta: a seção mais fina do pescoço, onde o cone da frente encontra a bola
+Z_GARGANTA = P.Z_INCLINA - P.BOLA_PESCOCO * math.cos(math.radians(P.GARGANTA[0]))
 
 
 def casos():
@@ -222,6 +260,17 @@ def casos():
                    "dois atuadores de giro das pernas no pico"),
             V=v_cima, H=dim.EMPURRAO_LATERAL * v_cima, frente=2 * PICO_00 * 1000,
             lado=2 * PICO_00 * 1000, giro=2 * PICO_00 * 1000, bateria=bateria))
+    # cabeça: o peso dela com o tranco; inclinada, o peso fica à frente do eixo
+    v_cab = dim.FATOR_DINAMICO * dim.m("cabeca") * dim.G
+    normal["cabeca"] = dict(
+        texto=(f"o peso da cabeça ({dim.m('cabeca') * 1000:.0f} g) vezes {dim.FATOR_DINAMICO:.0f}, com "
+               f"ela inclinada {P.INCLINA_CABECA:.0f}°"),
+        V=v_cab, H=0.0, inclina=v_cab * BRACO_CABECA, giro=0.0)
+    extremo["cabeca"] = dict(
+        texto=(f"o mesmo peso, com força de lado de {dim.EMPURRAO_LATERAL * 100:.0f}% dele, e os "
+               f"dois servos do pescoço travados no torque máximo ({num(TORQUE_SERVO)} N·m cada)"),
+        V=v_cab, H=dim.EMPURRAO_LATERAL * v_cab, inclina=TORQUE_SERVO * 1000,
+        giro=TORQUE_SERVO * 1000)
     return normal, extremo
 
 
@@ -440,6 +489,7 @@ def conta(c):
     r += conta_pelve(c)
     r += conta_cintura(c)
     r += conta_peito(c)
+    r += conta_cabeca(c)
 
     # ---- pé
     m_pe = momento_lado(c, Y_SUPORTE, 0.0)
@@ -641,6 +691,32 @@ def conta_peito(c):
     return r
 
 
+def conta_cabeca(c):
+    """Pescoço e estrutura da cabeça. O torque do servo de inclinação passa
+    pela chapa presa ao disco dele e desce pelo pescoço; o do servo de giro
+    torce o pescoço. A seção que manda é a garganta."""
+    r = []
+    t = c["cabeca"]
+    s = secao_garganta()
+    m_lado = t["H"] * (Z_CABECA - Z_GARGANTA)
+    r.append(("Pescoço", f"garganta, de {s['fundo']:.0f} mm da frente para trás: flexão nos dois "
+              "sentidos mais compressão, somadas (entre camadas)",
+              t["V"] / s["area"] + t["inclina"] / s["w_frente"] + m_lado / s["w_lado"],
+              CAMADAS, "MPa"))
+    r.append(("Pescoço", "garganta: torção com o servo de giro, no círculo que cabe dentro da "
+              "seção (entre camadas)", 2 * t["giro"] / (math.pi * s["raio"] ** 3),
+              CORTE_CAMADAS, "MPa"))
+    # chapa que pendura a cabeça no disco do servo: leva o torque de inclinar
+    # no plano dela, mais a parte dela do peso e da força de lado
+    e, largura = P.CHAPA_CABECA, 20.0
+    alto = math.hypot(STS3215.comprimento - STS3215.eixo_do_centro, STS3215.largura / 2) + 2.0
+    r.append(("Cabeça", f"chapa de {e:.0f} x {largura:.0f} mm presa ao disco do servo de "
+              "inclinação: flexão no plano, com o torque de inclinar, mais a força de lado e o peso",
+              t["inclina"] / w_ret(e, largura) + t["H"] / 2 * alto / w_ret(largura, e)
+              + t["V"] / 2 / (e * largura), PLANO, "MPa"))
+    return r
+
+
 def atuadores(c):
     """Esforços que passam pelo rolamento de saída de cada atuador e que o
     manual não diz se ele aguenta: (atuador, força radial N, momento N·m)."""
@@ -657,6 +733,8 @@ def atuadores(c):
         ("Ombro, frente (RobStride 00)", PESO_BRACO,
          (c["tronco"]["lado"] / 2 + PESO_BRACO * (Y_OMBRO - Y_DISCO_OMBRO)) / 1000),
         ("Ombro, lado (RobStride 00)", PESO_BRACO, c["tronco"]["frente"] / 2 / 1000),
+        ("Pescoço, giro (STS3215); a força é ao longo do eixo", c["cabeca"]["V"],
+         (c["cabeca"]["inclina"] + c["cabeca"]["H"] * (Z_CABECA - P.Z_PESCOCO)) / 1000),
     ]
 
 
@@ -669,7 +747,7 @@ def num(v):
 
 def relatorio():
     normal, extremo = casos()
-    r = ["# Resistência das pernas, da pelve, da cintura e do peito\n",
+    r = ["# Resistência das pernas, da pelve, da cintura, do peito e da cabeça\n",
          "Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta "
          "aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. "
          "Não substitui o ensaio da perna impressa, na etapa 3.\n",
@@ -737,6 +815,13 @@ def relatorio():
              "furos saem redondos e nada precisa de suporte por baixo"),
             ("Tampa da bateria e tampa de trás da cintura", "de pé, como ficam no robô",
              "não levam carga na conta; a face de fora sai lisa"),
+            ("Pescoço", "de cabeça para baixo, com o alto da bola na mesa",
+             "a bola e a garganta sobem sem suporte, e o fundo do bolso do servo sai em ponte de "
+             "26 mm. A flexão e a torção da garganta ficam entre camadas, e a conta usa os "
+             "valores mais baixos"),
+            ("Estrutura da cabeça", "de cabeça para baixo, com o prato na mesa",
+             "as duas chapas sobem de pé, e a flexão delas com o torque de inclinar fica no plano "
+             "das camadas"),
             ("Estrutura do peito", "com a chapa das costas na mesa e a frente aberta para cima",
              "a flexão da chapa das costas fica no plano das camadas e os furos dos discos dos "
              "ombros saem de pé. Foi desenhada para sair sem suporte; falta conferir no fatiador "
@@ -897,6 +982,31 @@ def relatorio():
              "chapa na tabela. Nos parafusos da cintura a conta soma o pior de cada esforço no "
              "mesmo parafuso. Os furos dos parafusos, os insertos de rosca e a fixação do mini PC "
              "e do servo do pescoço não estão no modelo.\n")
+
+    g = secao_garganta()
+    r.append("## Pescoço e cabeça\n")
+    r.append(f"A carga aqui é pequena. No passo normal: {normal['cabeca']['texto']} "
+             f"({num(normal['cabeca']['inclina'] / 1000)} N·m no eixo de inclinação). No caso "
+             f"extremo: {extremo['cabeca']['texto']}. São duas peças:\n")
+    r.append(f"- **Pescoço**: gira com o servo de giro, que fica dentro do peito. Embaixo é uma "
+             f"coluna de {2 * P.RAIO_PESCOCO:.0f} mm, aparafusada no disco desse servo. Em cima é "
+             f"uma bola de {2 * P.BOLA_PESCOCO:.0f} mm, centrada no eixo de inclinação, com um bolso "
+             "onde o servo de inclinação entra por cima. Entre as duas fica a garganta: a "
+             f"metade da frente da coluna afina em cone, até {g['fundo']:.0f} mm da frente para "
+             "trás, para a borda da cabeça passar quando ela olha para baixo. Atrás, um canal de "
+             f"{P.CANAL_PESCOCO[0]:.0f} mm de largura leva os cabos da cabeça para baixo.")
+    r.append(f"- **Estrutura da cabeça**: duas chapas de {P.CHAPA_CABECA:.0f} mm descem até o eixo "
+             "de inclinação, uma de cada lado do pescoço. A da esquerda é aparafusada no disco de "
+             "saída do servo; a da direita gira num pino M4 preso na bola. Em cima elas são unidas "
+             f"pelo prato de {P.PRATO_CABECA:.0f} mm, que passa por cima do servo e vai até a casca. "
+             "A casca, a câmera e o alto-falante são presos nele.")
+    r.append(f"- **Soquete**: por baixo, a casca da cabeça tem um furo redondo em volta da bola, "
+             f"com {P.FOLGA_BOLA:.0f} mm de folga. Como a bola é centrada no eixo, o furo continua "
+             "fechado por ela quando a cabeça inclina.\n")
+    r.append("O pescoço e a cabeça sobram em todas as linhas da tabela. O que essa conta não "
+             "cobre é a queda do robô sobre a cabeça, que só se resolve com ensaio. Os furos dos "
+             "parafusos dos discos dos servos e os da carcaça do servo de inclinação não estão no "
+             "modelo: não achei a posição deles nas folhas de dados do servo.\n")
 
     r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
     r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "

@@ -17,7 +17,7 @@ frente fica no eixo do quadril e o de giro fica dentro da coxa.
 import math
 from dataclasses import dataclass, replace
 
-from build123d import (Axis, Box, CenterOf, Circle, Cylinder, Plane, Polygon, Pos,
+from build123d import (Axis, Box, CenterOf, Circle, Cone, Cylinder, Plane, Polygon, Pos,
                        Rectangle, Rot, Sphere, Vector, extrude, fillet, make_hull, mirror, scale)
 
 from . import parametros as P
@@ -794,18 +794,35 @@ def tronco():
 
     # pescoço e cabeça
     # O servo de giro fica dentro do peito, entre os atuadores da frente dos
-    # ombros; o de inclinação fica dentro da cabeça, logo acima do queixo.
-    z0 = P.Z_PESCOCO
-    z_inc = P.CABECA_Z0 + 18          # eixo de inclinação da cabeça
-    p.append(Peca("Pescoço", Pos(0, 0, z0) * Cylinder(19, z_inc + 2 - z0, align=BAIXO),
-                  "estrutura", g, chave_massa="cabeca"))
-    p += servo("Servo do pescoço, giro", (0, 0, z0 + 5), (0, 0, 1), g)
-    p += servo("Servo do pescoço, inclinação", (0, 17, z_inc), (0, 1, 0), g, ref=(0, 0, -1))
-    cabeca = Pos(*centro_da_cabeca()) * ovo()
+    # ombros. O de inclinação fica preso no alto do pescoço, dentro da cabeça.
+    # elo 1: o que gira com o pescoço; elo 2: o que também inclina com a cabeça
+    zc = P.Z_INCLINA
+    pesc = pescoco()
+    m_pesc = pesc.volume / 1e6 * P.DENSIDADE["PA-CF"]
+    p.append(Peca("Pescoço", pesc, "estrutura", g, massa=m_pesc, impressa=True, elo=1))
+    corpo, saida = servo("Servo do pescoço, giro", (0, 0, P.Z_PESCOCO + 5), (0, 0, 1), g)
+    p += [corpo, replace(saida, elo=1)]
+    corpo, saida = servo("Servo do pescoço, inclinação", (0, P.Y_INCLINA, zc), (0, 1, 0), g,
+                         ref=(0, 0, -1))
+    p += [replace(corpo, elo=1), replace(saida, elo=2)]
+    est = estrutura_cabeca()
+    m_est = est.volume / 1e6 * P.DENSIDADE["PA-CF"]
+    p.append(Peca("Estrutura da cabeça", est, "estrutura", g, massa=m_est, impressa=True, elo=2))
+    z_prato = prato_cabeca()[1] + 1.0
+    cx, cy, cz = P.CAMERA
+    s = caixa((P.CAMERA_X, P.CAMERA_X + cx), (-cy / 2, cy / 2), (z_prato, z_prato + cz))
+    p.append(Peca("Câmera", s, "eletronica", g, massa=P.MASSA_CAMERA, envelope=s, elo=2))
+    cx, cy, cz = P.ALTO_FALANTE
+    s = caixa((P.ALTO_FALANTE_X, P.ALTO_FALANTE_X + cx), (-cy / 2, cy / 2), (z_prato, z_prato + cz))
+    p.append(Peca("Alto-falante", s, "eletronica", g, massa=P.MASSA_ALTO_FALANTE, envelope=s,
+                  elo=2))
+    cabeca = Pos(*centro_da_cabeca()) * ovo() - soquete_cabeca()
     faixa = Pos(P.CABECA_X + P.CABECA_RX / 2 + 22, 0, centro_da_cabeca()[2] - 6) * Box(
         P.CABECA_RX, 3 * P.CABECA_RY, 62)
-    p.append(Peca("Cabeça", cabeca - faixa, "casca", g, chave_massa="cabeca"))
-    p.append(Peca("Visor", cabeca & faixa, "visor", g))
+    # o que sobra da estimativa da cabeça: casca, visor, microfone, cabos e parafusos
+    resto = P.dim.MASSA["cabeca"] - m_pesc - m_est - P.MASSA_CAMERA - P.MASSA_ALTO_FALANTE
+    p.append(Peca("Cabeça", cabeca - faixa, "casca", g, massa=resto, elo=2))
+    p.append(Peca("Visor", cabeca & faixa, "visor", g, elo=2))
     return p
 
 
@@ -814,13 +831,95 @@ def centro_da_cabeca():
     return (P.CABECA_X, 0.0, P.ALTURA - P.CABECA_RZ_CIMA)
 
 
-def ovo():
+def ovo(folga=0.0):
     """Cabeça em forma de ovo, com a origem no ponto mais largo: meio elipsoide
-    baixo em cima e meio elipsoide comprido embaixo, que afina para o queixo."""
-    rx, ry = P.CABECA_RX, P.CABECA_RY
-    cima, baixo = P.CABECA_RZ_CIMA, P.ALTURA - P.CABECA_RZ_CIMA - P.CABECA_Z0
+    baixo em cima e meio elipsoide comprido embaixo, que afina para o queixo.
+    Com folga, o mesmo ovo encolhido esse tanto para dentro."""
+    rx, ry = P.CABECA_RX - folga, P.CABECA_RY - folga
+    cima = P.CABECA_RZ_CIMA - folga
+    baixo = P.ALTURA - P.CABECA_RZ_CIMA - P.CABECA_Z0 - folga
     s = scale(Sphere(cima), by=(rx / cima, ry / cima, 1.0)) & (Pos(0, 0, 250) * Box(500, 500, 500))
     s += scale(Sphere(baixo), by=(rx / baixo, ry / baixo, 1.0)) & (Pos(0, 0, -250) * Box(500, 500, 500))
+    return s
+
+
+def soquete_cabeca():
+    """Espaço da bola do pescoço por baixo da cabeça, com a folga."""
+    return Pos(0, 0, P.Z_INCLINA) * Sphere(P.BOLA_PESCOCO + P.FOLGA_BOLA)
+
+
+def servo_inclinacao():
+    """Corpo do servo de inclinação da cabeça, que fica de pé: (x, y, z)."""
+    s = STS3215
+    return ((-s.largura / 2, s.largura / 2), (P.Y_INCLINA - s.altura, P.Y_INCLINA),
+            (P.Z_INCLINA - s.eixo_do_centro, P.Z_INCLINA + s.comprimento - s.eixo_do_centro))
+
+
+def prato_cabeca():
+    """Alturas de baixo e de cima do prato da cabeça. Ele fica 2 mm acima do
+    canto mais alto do servo de inclinação, com a cabeça inclinada."""
+    (_, x1), _, (_, z1) = servo_inclinacao()
+    z = P.Z_INCLINA + math.hypot(z1 - P.Z_INCLINA, x1) + 2.0
+    return z, z + P.PRATO_CABECA
+
+
+def pescoco():
+    """Peça que gira com o servo de giro e segura o servo de inclinação. De
+    baixo para cima: a coluna, aparafusada no disco do servo de giro e mais
+    fina na frente, e a bola, centrada no eixo de inclinação. O servo de inclinação entra por
+    cima num bolso da bola, com o disco de saída para a esquerda; desse lado
+    a bola é cortada reta, rente ao servo. Do outro lado ela tem uma parede
+    atrás do servo, onde entra o pino de apoio da cabeça. Atrás, um canal
+    leva os cabos da cabeça para baixo.
+    A bola é o que se vê por baixo da cabeça: como o centro dela é o eixo de
+    inclinação, ela fica no lugar quando a cabeça inclina."""
+    (x0, x1), (y0, y1), (z0, _) = servo_inclinacao()
+    zc, r = P.Z_INCLINA, P.BOLA_PESCOCO
+    z_base = P.Z_PESCOCO + 5 + FOLGA            # 1 mm acima do corpo do servo de giro
+    z_coluna = zc - STS3215.d_disco / 2 - 4.0   # a coluna para 4 mm abaixo do disco de saída
+    s = Pos(0, 0, z_base) * Cylinder(P.RAIO_PESCOCO, z_coluna - z_base, align=BAIXO)
+    # garganta: a metade da frente da coluna afina para cima, em cone com a
+    # ponta no eixo de inclinação. É por ali que passa a borda da frente da
+    # cabeça quando ela olha para baixo. Dos lados o cone é mais aberto, e
+    # encontra a metade de trás, que fica cheia, sem degrau
+    alto = zc - z_base
+    frente, lado = (math.tan(math.radians(a)) for a in P.GARGANTA)
+    cone = scale(Cone(alto * frente, 0.01, alto, align=BAIXO), by=(1.0, lado / frente, 1.0))
+    s &= caixa((-100, 0), (-100, 100), (700, 900)) + Pos(0, 0, z_base) * cone
+    bola = Pos(0, 0, zc) * Sphere(r)
+    s += bola & caixa((-100, 100), (y0 - P.PAREDE_BOLA, y1 - 0.5), (700, zc + 6))
+    # o disco do servo de giro entra por baixo
+    s -= Pos(0, 0, P.Z_PESCOCO + 5) * Cylinder(STS3215.d_disco / 2 + 0.5, STS3215.h_disco,
+                                              align=BAIXO)
+    # bolso do servo de inclinação, aberto em cima e do lado do disco
+    s -= caixa((x0 - 0.5, x1 + 0.5), (y0 - 0.5, 100), (z0 - 0.5, 900))
+    # canal dos cabos, atrás
+    largura, fundura = P.CANAL_PESCOCO
+    s -= caixa((-P.RAIO_PESCOCO - 1.0, max(fundura - P.RAIO_PESCOCO, x0)),
+               (-largura / 2, largura / 2), (z_base + 6, 900))
+    return s
+
+
+def estrutura_cabeca():
+    """Peça que inclina com a cabeça. Duas chapas descem até o eixo de
+    inclinação, uma de cada lado do pescoço: a da esquerda é aparafusada no
+    disco de saída do servo, a da direita gira num pino preso na bola. Em
+    cima elas são unidas pelo prato, que passa por cima do servo e vai até a
+    casca: é nele que a casca da cabeça, a câmera e o alto-falante são presos."""
+    (_, _), (y0, y1), _ = servo_inclinacao()
+    zc, e = P.Z_INCLINA, P.CHAPA_CABECA
+    z0, z1 = prato_cabeca()
+    centro = Pos(*centro_da_cabeca())
+    y_disco = y1 + STS3215.h_disco                       # face de fora do disco de saída
+    y_pino = y0 - P.PAREDE_BOLA - P.FOLGA_BOLA           # face de dentro da chapa do pino
+    s = disco((0, y_disco, zc), (0, 1, 0), STS3215.d_disco + 2, e)
+    s += caixa((-10, 10), (y_disco, y_disco + e), (zc, z1))
+    s += disco((0, y_pino, zc), (0, -1, 0), 12, e)
+    s += caixa((-6, 6), (y_pino - e, y_pino), (zc, z1))
+    s += (centro * ovo(P.PAREDE_CABECA + 0.5)) & caixa((-200, 200), (-200, 200), (z0, z1))
+    s &= centro * ovo(1.0)
+    # passagem dos cabos, entre o servo e o alto-falante
+    s -= caixa((-16, -6), (-8, 8), (z0 - 1, z1 + 1))
     return s
 
 

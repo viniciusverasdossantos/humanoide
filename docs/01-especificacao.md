@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.19, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.20, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -209,6 +209,23 @@ O peito do esqueleto era só um volume. Virou peça: uma banheira aberta na fren
 - **Conferência**: nenhuma interferência entre componentes; as 18 poses das pernas, as 58 poses das cascas e a varredura das juntas deram o mesmo resultado da versão 0.18.
 - **O que não foi feito**: os furos dos parafusos e os insertos de rosca; a fixação do mini PC e do servo do pescoço; a passagem dos cabos pela chapa das costas; e a fixação da casca branca na peça. As cabeças dos 6 parafusos de cada disco precisam ficar embutidas, porque sobra 1 mm entre o disco e o suporte do ombro, que gira. O resto do tronco (cabos, parafusos e casca) continua sendo uma estimativa de massa.
 
+### O que mudou da versão 0.19
+
+O pescoço e a cabeça do esqueleto eram só volumes. Viraram duas peças, e o movimento da cabeça foi conferido no modelo pela primeira vez. A conta está em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md) e o teste do movimento, em [`cad/saida/cabeca-poses.md`](../cad/saida/cabeca-poses.md).
+
+- **Pescoço**: uma peça que gira com o servo de giro, que continua dentro do peito. Embaixo é uma coluna de 38 mm, aparafusada no disco desse servo. Em cima é uma bola de 54 mm, centrada no eixo de inclinação, a 786 mm do chão. A bola é um copo: o servo de inclinação entra nela por cima e fica de pé, com o eixo atravessado. Antes o desenho dizia que esse servo ficava dentro da cabeça; ele ficou no alto do pescoço, e o corpo dele não inclina junto.
+- **Estrutura da cabeça**: duas chapas de 3 mm descem até o eixo de inclinação, uma de cada lado da bola. A da esquerda é aparafusada no disco de saída do servo. A da direita gira num pino M4 preso na parede de 5 mm da bola. Em cima, as duas são unidas por um prato de 4 mm, que passa 2 mm acima do canto do servo e vai até a casca. A casca, a câmera e o alto-falante ficam presos nesse prato. A peça entra por cima, depois do servo.
+- **Soquete**: a casca da cabeça ganhou por baixo um furo redondo em volta da bola, com 1 mm de folga. Como a bola é centrada no eixo, o furo continua fechado por ela quando a cabeça inclina.
+- **Garganta**: no primeiro desenho a borda da frente da cabeça batia na coluna do pescoço já a 15° olhando para baixo. A metade da frente da coluna passou a afinar em cone, e a seção mais fina do pescoço ficou com 29 mm da frente para trás.
+- **Movimento conferido**: giro de 70° para cada lado e inclinação de 30° para cima e para baixo, de 10 em 10°, com os braços em repouso e levantados: 105 de 105 poses livres. A cabeça fica a 19 mm do peito parada, a 7,7 mm olhando 30° para baixo e a 16,6 mm olhando 30° para cima. Ela não encosta na casca das costas, onde fica o mini PC.
+- **Resultado da conta**: sobra em tudo, porque a carga é pequena. No caso extremo, com os dois servos travados em 2,9 N·m, a garganta fica em 1,1 MPa de flexão (18x) e 1,2 MPa de torção (8,4x), e a chapa presa ao disco do servo, em 15,4 MPa (2,3x, a menor folga). A queda do robô sobre a cabeça não entra na conta.
+- **Câmera e alto-falante**: entraram no modelo como caixas de reserva de espaço, em cima do prato: a câmera de 18 × 38 × 38 mm atrás do visor e o alto-falante de 20 × 40 × 40 mm na parte de trás da cabeça. Os modelos ainda não foram escolhidos, e as medidas são estimativa. O teste de interferência passou de 22 para 24 componentes e continua sem nenhuma.
+- **Massa**: o pescoço tem 51 g e a estrutura da cabeça, 47 g, impressos maciços em PA-CF. Com 30 g de câmera e 40 g de alto-falante, saem da estimativa de 450 g da cabeça; sobram 282 g para a casca, o visor, o microfone e os cabos. A massa do robô e o centro de massa não mudaram.
+- **Impressão**: as duas peças de cabeça para baixo. O pescoço mede 54 × 42 × 45 mm e a estrutura da cabeça, 116 × 103 × 53 mm.
+- **Aparência**: mudou por baixo da cabeça. A ponta de baixo do ovo foi cortada pelo soquete: o queixo branco subiu de 768 para 770 mm na frente e a borda de trás ficou a 782 mm. No lugar aparece a bola preta. O pescoço à mostra passou de 16 mm para 18 mm na frente e 30 mm atrás, e deixou de ser um cilindro reto. De frente a diferença é pequena; de lado e de costas ela aparece. A referência tem um pescoço preto fino e mais comprido, sem bola.
+- **Conferência**: nenhuma interferência entre componentes; as 18 poses das pernas, as 58 poses das cascas e a varredura das juntas deram o mesmo resultado da versão 0.19.
+- **O que não foi feito**: os furos dos parafusos dos discos dos dois servos e os da carcaça do servo de inclinação, que não achei cotados nas folhas de dados; a bucha do pino; o caminho dos cabos da cabeça, do canal atrás do pescoço para dentro do peito, com folga para o giro; a espessura, a divisão e a fixação da casca da cabeça e do visor, que no esqueleto continuam sendo volumes; e o lugar do microfone.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -246,7 +263,7 @@ Definidos na conversa de planejamento:
 
 ![Esqueleto de layout, frente e lado](imagens/esqueleto-frente-lado.png)
 
-O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na orientação finais, ligados por chapas simplificadas. A cabeça ainda é só um volume, e a carenagem ainda não existe. Ele não mostra a aparência final. O relatório completo fica em [`cad/saida/relatorio.md`](../cad/saida/relatorio.md).
+O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na orientação finais, ligados por chapas simplificadas. Da cabeça, a casca ainda é só um volume, e a carenagem ainda não existe. Ele não mostra a aparência final. O relatório completo fica em [`cad/saida/relatorio.md`](../cad/saida/relatorio.md).
 
 | Medida | Valor |
 |---|---|
@@ -296,7 +313,7 @@ O que o teste não cobre, ou mostrou como limite:
 #### O que mais o layout mostrou
 
 - **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (248 mm). Pendurado reto, o cotovelo entra na casca da pelve. O braço fica livre a partir de 2° de abertura, com 2,8 mm de folga, e esse passou a ser o limite de baixo do ombro lateral. O modelo usa como repouso 6° de abertura e o cotovelo dobrado 12°, como na imagem de referência; ali a menor folga do braço para a pelve é de 13 mm, e as mãos ficam a 346 mm uma da outra, por fora.
-- **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica dentro da cabeça. Parada, a cabeça fica a 19 mm do peito; o movimento dela (±70° de giro, ±30° de inclinação) ainda não foi conferido no modelo.
+- **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica no alto do pescoço, dentro de uma bola de 54 mm centrada no eixo dele. A cabeça tem por baixo um furo redondo que gira em volta dessa bola. Parada, ela fica a 19 mm do peito; olhando 30° para baixo, a 7,7 mm. O movimento todo (±70° de giro, ±30° de inclinação) é livre, com os braços em repouso ou levantados ([`cad/saida/cabeca-poses.md`](../cad/saida/cabeca-poses.md)).
 - **Mão**: o servo fica dentro da palma, com o eixo na linha dos nós dos dedos. O mecanismo que leva o movimento aos quatro dedos ainda não foi desenhado.
 - **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. Uma peça só segura os dois: chapa de trás de 10 mm, bloco com um furo para cada atuador e espinha de 10 mm entre eles (seção 9).
 - **Centro de massa**: cai 4 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 46 mm, e até a ponta do pé, de 114 mm.
@@ -538,7 +555,7 @@ Peças do lado .NET:
 
 | Parte | Material |
 |---|---|
-| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), peito, garfos do tornozelo, ombro | PA-CF (seco) |
+| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), peito, pescoço, estrutura da cabeça, garfos do tornozelo, ombro | PA-CF (seco) |
 | Elo do quadril, suporte do giro e coxa (chapa de fora, prateleira e disco numa peça só) | PA-CF (seco); a face de fora da coxa tem a forma da casca e é pintada de branco |
 | Canela (casca, chapa do joelho e haste numa peça só), antepara, manivela, berço do tornozelo e suporte do pé | PA-CF (seco); a canela é pintada de branco |
 | Braços, tampas da frente e de trás da cintura | PETG-CF ou ASA preto |
@@ -560,6 +577,8 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 **Cintura.** É a caixa da bateria, que sai na mesma peça da pelve: o piso, duas paredes de lado e o teto, formando um tubo aberto na frente e atrás. A bateria entra pela frente, como uma gaveta. Por fora as paredes são a faixa preta da cintura, e ficam à mostra, sem pintura. A frente e as costas da faixa são duas tampas aparafusadas; a de trás tem por dentro o canal por onde os cabos das pernas sobem para o peito. O peito é preso nas duas paredes, por fora, com 4 parafusos M4 de cada lado.
 
 **Peito.** Uma peça só, por dentro da casca branca, como uma banheira aberta na frente: a chapa das costas de 5 mm, onde o mini PC encosta por trás; um disco de 8 mm de cada lado, onde o atuador da frente do ombro é aparafusado pela face; um berço cheio por baixo de cada atuador, que desce por fora da parede da caixa da bateria; e a prateleira do servo de giro do pescoço. É impressa com a chapa das costas na mesa e a frente para cima. Os atuadores dos ombros entram pela frente e o servo do pescoço, por cima. A casca branca do peito é a tampa da frente, e a fixação dela na peça ainda não foi desenhada.
+
+**Pescoço e cabeça.** Duas peças. O pescoço é uma coluna de 38 mm com uma bola de 54 mm em cima; gira com o servo de giro e leva o servo de inclinação dentro da bola. A estrutura da cabeça são duas chapas penduradas no eixo de inclinação, uma no disco do servo e a outra num pino, unidas por cima por um prato onde ficam a câmera, o alto-falante e a casca. As duas são impressas de cabeça para baixo. A casca da cabeça e o visor ainda são só a forma de fora.
 
 ### 9.1 Prévia da carenagem
 
@@ -583,7 +602,7 @@ O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
 |---|---|---|---|
 | Largura nos ombros | cerca de 310 mm | 320 mm | |
 | Cabeça | cerca de 145 mm de altura | 132 mm de altura, 110 mm de largura | Não sobra altura acima dos ombros |
-| Pescoço | à mostra, cerca de 35 mm | 16 mm à mostra | A bateria e o mini PC não deixam os ombros descer mais |
+| Pescoço | à mostra, fino, cerca de 35 mm | 18 mm à mostra na frente e 30 mm atrás, com uma bola de 54 mm | A bateria e o mini PC não deixam os ombros descer mais; a bola é o servo de inclinação |
 | Altura dos ombros | cerca de 712 mm | 715 mm | |
 | Mãos | cinco dedos | quatro dedos unidos e polegar fixo | Um servo por mão |
 | Largura do peito | cerca de 160 mm | 174 mm | Os atuadores da frente dos ombros ficam dentro do peito |
@@ -604,7 +623,7 @@ O que a prévia não é:
 
 - As cascas são volumes fechados. Ainda não têm espessura, encaixes, divisão para impressão nem passagem de cabo.
 - Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 56 de 58 poses ficam livres. As que não ficam: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 24°; no esqueleto, 29°); e o braço pendurado reto, a 0°, porque o cotovelo entra na pelve (livre a partir de 2° de abertura, que é o limite da junta). Fora dessa lista, com o braço girado para dentro e o cotovelo dobrado, o antebraço entra no tronco e a mão na coxa, e com o braço girado 45° ele precisa estar 6° aberto para o cotovelo passar pela pelve; evitar essas poses fica para o software.
-- Esse teste só enxerga superfícies que se cruzam. Ele não mede folga, e a cabeça e as mãos não se movem nele.
+- Esse teste só enxerga superfícies que se cruzam. Ele não mede folga, e a cabeça e as mãos não se movem nele. A cabeça tem um teste à parte (`cad/conferir_cabeca.py`, resultado em [`cad/saida/cabeca-poses.md`](../cad/saida/cabeca-poses.md)): 105 de 105 poses livres. As mãos ainda não têm.
 - A cintura e o peito já são peças (seção 9). As cascas ainda não se prendem nelas.
 - A pose andando só gira as juntas; os pés não foram ajustados ao chão.
 - Os plugues do tornozelo, do cotovelo e de baixo do ombro ficam à mostra, como blocos pretos pequenos. Os outros ficam dentro das cascas. O berço do tornozelo e a biela também ficam à mostra: o berço é uma peça preta em volta do atuador da frente, e a biela é uma haste atrás da canela, do lado de fora. A referência não tem nada parecido ali.
@@ -664,7 +683,7 @@ Como o projeto garante isso:
 - Torque contínuo do RobStride 06 com o eixo parado: procurar no manual ou medir.
 - Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 21 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.
 - Mecanismo da mão: como um servo move os quatro dedos, quanto ela abre e se segura os 300 g da carga útil.
-- Movimento da cabeça (giro e inclinação): conferir no modelo se ela encosta no peito.
+- Cabeça e pescoço: conferir com o servo na mão os furos da carcaça e do disco do STS3215, que não achei cotados, e desenhar a fixação dele na bola e os parafusos dos dois discos. Desenhar a bucha do pino M4 do lado direito. Resolver o caminho dos cabos do canal atrás do pescoço para dentro do peito, com folga para os 70° de giro. Escolher a câmera, o alto-falante e o microfone: as caixas do modelo são estimativa. Dar espessura à casca e ao visor, dividir a casca para impressão e prender no prato. O disco do servo de giro leva a cabeça inteira (9 N ao longo do eixo e 0,3 N·m de lado no uso normal, 3 N·m no caso extremo), e a folha de dados não diz quanto ele aguenta de lado: medir a folga com a cabeça montada.
 - Estrutura da pelve: desenhar os furos e rebaixos dos 16 parafusos M3 dos atuadores. Conferir a direção do plugue no conector do RobStride 06 com a peça na mão. O teto do bloco por cima de cada atuador tem cerca de 2 mm no ponto mais fino; a conta não depende dele, mas ele pode pedir reforço na impressão.
 - Peito: desenhar os furos e rebaixos dos 12 parafusos M3 dos discos dos ombros, que precisam ficar com a cabeça embutida (sobra 1 mm até o suporte do ombro, que gira); os 8 parafusos M4 que prendem o peito nas paredes da caixa da bateria, com os insertos no berço; a fixação do mini PC e do servo do pescoço; a passagem dos cabos pela chapa das costas; e a fixação da casca branca. Conferir no fatiador se a peça sai sem suporte.
 - Cintura: desenhar os parafusos das duas tampas e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca do peito, e a de trás é segura em cima pela casca das costas: resolver junto com a divisão das cascas. O duto dos cabos tem 16 × 8 mm: conferir com o cabo na mão se o plugue XT30(2+2) passa.
@@ -673,7 +692,7 @@ Como o projeto garante isso:
 - Tornozelo com biela: medir a folga das rótulas e das buchas na montagem da perna (0,1 mm em cada rótula dá perto de 0,6° no pé); desenhar a parede de 2,5 mm da canela, os parafusos da antepara e da tampa e a passagem dos cabos, que no modelo ainda são um volume maciço; e ensaiar a perna impressa com carga antes de pôr o robô em pé, porque a conta de resistência é de mão.
 - Coxa e quadril: a conta de resistência é de mão e supõe peças maciças. No modelo, as chapas de fora da coxa ainda não têm os furos, os rebaixos, os encaixes da metade de dentro da casca nem a passagem dos cabos; desenhar e conferir de novo. A folga mais baixa é a do plástico sob os 2 parafusos M3 mais puxados do disco do elo do quadril (1,1x no caso extremo): avaliar arruela maior ou inserto. Ensaiar a perna impressa com carga de lado antes de pôr o robô em pé.
 - Cintura ainda mais fina de lado (hoje 90 × 124 mm): com bateria 10S1P sob encomenda, de 10 células e 5 Ah, em pé no centro do tronco, ela chegaria perto de 80 × 90 mm, com o robô uns 0,35 kg mais leve e a autonomia andando de 58 para cerca de 48 min. É conta de layout, ainda não modelada.
-- Mini PC nas costas: conferir a ventilação dentro da casca, o caminho dos cabos até a bateria e se a cabeça inclinada para trás encosta nele.
+- Mini PC nas costas: conferir a ventilação dentro da casca, e o caminho dos cabos até a bateria. A cabeça inclinada 30° para trás fica a 16,6 mm das cascas do tronco e não encosta na das costas, que cobre o mini PC.
 - Luvas brancas das juntas: têm 3,7 mm de espessura e ficam a 1,2 mm das cascas da coxa e da canela. Conferir a folga com as peças impressas.
 - Cascas esculpidas como malha por cima do esqueleto, para chegar às curvas da imagem de referência. As cascas de hoje são geradas por código, com seções ovais: ficaram arredondadas, mas não têm as curvas livres da imagem.
 - Preços em reais das peças nacionais, que não consegui conferir nas lojas.

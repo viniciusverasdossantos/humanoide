@@ -129,6 +129,31 @@ PRATELEIRA_PESCOCO = 4.0     # prateleira e nervuras em volta do servo de giro d
 # ombros, nestas duas alturas
 PARAFUSOS_PEITO = (24.0, 660.0, 678.0)
 
+# pescoço e cabeça. O servo de inclinação fica preso no alto do pescoço,
+# dentro de uma bola centrada no eixo dele. A cabeça tem por baixo um soquete
+# redondo em volta da bola e pendura no servo por duas chapas, uma no disco
+# de saída e outra num pino do lado oposto
+Z_INCLINA = CABECA_Z0 + 18.0     # eixo de inclinação da cabeça
+Y_INCLINA = 17.0                 # face de saída do servo de inclinação
+RAIO_PESCOCO = 19.0
+GARGANTA = (22.0, 54.0)          # meio ângulo do cone da frente do pescoço: de frente e de lado
+BOLA_PESCOCO = 27.0              # raio da bola do alto do pescoço
+FOLGA_BOLA = 1.0                 # entre a bola e o soquete da cabeça
+PAREDE_BOLA = 5.0                # parede da bola atrás do servo, onde entra o pino
+CANAL_PESCOCO = (10.0, 6.0)      # canal dos cabos atrás do pescoço: largura e fundura
+CHAPA_CABECA = 3.0               # chapas que penduram a cabeça no servo
+PRATO_CABECA = 4.0               # prato da cabeça, por cima do servo
+PAREDE_CABECA = 2.0              # espessura da casca da cabeça
+# volumes reservados na cabeça (x, y, z); os modelos não foram escolhidos
+CAMERA = (18.0, 38.0, 38.0)      # atrás do visor
+CAMERA_X = 38.0                  # face de trás dela
+ALTO_FALANTE = (20.0, 40.0, 40.0)
+ALTO_FALANTE_X = -38.0           # face de trás dele
+MASSA_CAMERA = 0.03              # kg, estimativa
+MASSA_ALTO_FALANTE = 0.04
+INCLINA_CABECA = 30.0            # graus, para cima e para baixo
+GIRA_CABECA = 70.0               # graus, para cada lado
+
 # impressora
 VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)
 

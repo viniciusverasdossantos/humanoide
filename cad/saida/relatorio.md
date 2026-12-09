@@ -22,7 +22,7 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 
 ### Interferência entre atuadores, bateria e computador
 
-Nenhuma, entre 22 componentes testados par a par, em pé.
+Nenhuma, entre 24 componentes testados par a par, em pé.
 
 ### Espaço para os plugues dos RobStride 00
 

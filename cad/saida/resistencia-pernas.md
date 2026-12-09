@@ -1,4 +1,4 @@
-# Resistência das pernas, da pelve, da cintura e do peito
+# Resistência das pernas, da pelve, da cintura, do peito e da cabeça
 
 Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. Não substitui o ensaio da perna impressa, na etapa 3.
 
@@ -44,6 +44,8 @@ Para a conta valer, cada peça tem de ser impressa com as camadas no sentido do 
 | Coxa e suporte do giro (chapa de fora, prateleira e disco numa peça só) | de lado, com o perfil em L na mesa | a dobra do L e a flexão da chapa de fora ficam no plano das camadas |
 | Estrutura da pelve, com a caixa da bateria | com a chapa de trás na mesa, os furos dos atuadores de pé e a caixa da bateria aberta para cima | a flexão da chapa de trás e a das paredes da caixa ficam no plano das camadas, os furos saem redondos e nada precisa de suporte por baixo |
 | Tampa da bateria e tampa de trás da cintura | de pé, como ficam no robô | não levam carga na conta; a face de fora sai lisa |
+| Pescoço | de cabeça para baixo, com o alto da bola na mesa | a bola e a garganta sobem sem suporte, e o fundo do bolso do servo sai em ponte de 26 mm. A flexão e a torção da garganta ficam entre camadas, e a conta usa os valores mais baixos |
+| Estrutura da cabeça | de cabeça para baixo, com o prato na mesa | as duas chapas sobem de pé, e a flexão delas com o torque de inclinar fica no plano das camadas |
 | Estrutura do peito | com a chapa das costas na mesa e a frente aberta para cima | a flexão da chapa das costas fica no plano das camadas e os furos dos discos dos ombros saem de pé. Foi desenhada para sair sem suporte; falta conferir no fatiador o alto do furo de cada disco e a borda de baixo dos discos. A flexão dos discos fica entre camadas, e a conta usa o valor mais baixo para ela |
 | Elo do quadril | deitado sobre a chapa de lado, com o disco na mesa | a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas |
 
@@ -108,6 +110,9 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Peito | chapa das costas de 5 mm, no meio do peito, com os dois braços abrindo para o lado ao mesmo tempo: flexão | 1,4 MPa | mais de 20x | 4,6 MPa | 7,7x | 35,0 MPa |
 | Peito | parafuso M4 8.8 mais carregado entre o berço e a parede da caixa da bateria (4 de cada lado): corte | 7,3 MPa | mais de 20x | 37,7 MPa | 6,6x | 247 MPa |
 | Peito | o mesmo parafuso: pressão no furo da parede da caixa, na espessura média dela, descontada a cabeça escareada | 3,0 MPa | 11,6x | 15,5 MPa | 2,3x | 35,0 MPa |
+| Pescoço | garganta, de 29 mm da frente para trás: flexão nos dois sentidos mais compressão, somadas (entre camadas) | 0,1 MPa | mais de 20x | 1,1 MPa | 18,0x | 20,0 MPa |
+| Pescoço | garganta: torção com o servo de giro, no círculo que cabe dentro da seção (entre camadas) | 0,0 MPa | mais de 20x | 1,2 MPa | 8,4x | 10,0 MPa |
+| Cabeça | chapa de 3 x 20 mm presa ao disco do servo de inclinação: flexão no plano, com o torque de inclinar, mais a força de lado e o peso | 1,7 MPa | mais de 20x | 15,41 MPa | 2,3x | 35,0 MPa |
 | Suporte do pé | chapa em pé de 10 x 56 mm: flexão | 11,51 MPa | 3,0x | 26,1 MPa | 1,3x | 35,0 MPa |
 | Suporte do pé | 4 parafusos M4 da aba, com porca: plástico sob arruela de 9 mm | 3,9 MPa | 9,0x | 8,9 MPa | 3,9x | 35,0 MPa |
 | Suporte do pé | parafuso M3 do flange mais puxado: plástico sob arruela de 7 mm | 9,0 MPa | 3,9x | 20,5 MPa | 1,7x | 35,0 MPa |
@@ -180,6 +185,16 @@ O peito é uma peça só, como uma banheira aberta na frente. Ela fica por dentr
 
 A conta supõe que o torque de cada ombro desce pelo berço do lado dele até a parede da caixa, sem passar pelo meio do peito: a peça é aberta na frente e torce com facilidade de um ombro para o outro. Quando os dois braços abrem para o lado ao mesmo tempo, os dois momentos se anulam pela chapa das costas, e é essa a linha da chapa na tabela. Nos parafusos da cintura a conta soma o pior de cada esforço no mesmo parafuso. Os furos dos parafusos, os insertos de rosca e a fixação do mini PC e do servo do pescoço não estão no modelo.
 
+## Pescoço e cabeça
+
+A carga aqui é pequena. No passo normal: o peso da cabeça (450 g) vezes 2, com ela inclinada 30° (0,3 N·m no eixo de inclinação). No caso extremo: o mesmo peso, com força de lado de 15% dele, e os dois servos do pescoço travados no torque máximo (2,9 N·m cada). São duas peças:
+
+- **Pescoço**: gira com o servo de giro, que fica dentro do peito. Embaixo é uma coluna de 38 mm, aparafusada no disco desse servo. Em cima é uma bola de 54 mm, centrada no eixo de inclinação, com um bolso onde o servo de inclinação entra por cima. Entre as duas fica a garganta: a metade da frente da coluna afina em cone, até 29 mm da frente para trás, para a borda da cabeça passar quando ela olha para baixo. Atrás, um canal de 10 mm de largura leva os cabos da cabeça para baixo.
+- **Estrutura da cabeça**: duas chapas de 3 mm descem até o eixo de inclinação, uma de cada lado do pescoço. A da esquerda é aparafusada no disco de saída do servo; a da direita gira num pino M4 preso na bola. Em cima elas são unidas pelo prato de 4 mm, que passa por cima do servo e vai até a casca. A casca, a câmera e o alto-falante são presos nele.
+- **Soquete**: por baixo, a casca da cabeça tem um furo redondo em volta da bola, com 1 mm de folga. Como a bola é centrada no eixo, o furo continua fechado por ela quando a cabeça inclina.
+
+O pescoço e a cabeça sobram em todas as linhas da tabela. O que essa conta não cobre é a queda do robô sobre a cabeça, que só se resolve com ensaio. Os furos dos parafusos dos discos dos servos e os da carcaça do servo de inclinação não estão no modelo: não achei a posição deles nas folhas de dados do servo.
+
 ## O que a conta não fecha: os rolamentos dos atuadores
 
 Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa pelo rolamento de saída. Os manuais não dizem quanto ele aguenta de lado. Reforçar as chapas não muda esses números.
@@ -194,6 +209,7 @@ Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço pass
 | Quadril, lado (RobStride 06) | 321 | 19,08 | 321 | 26,0 |
 | Ombro, frente (RobStride 00) | 41 | 4,7 | 41 | 15,84 |
 | Ombro, lado (RobStride 00) | 41 | 2,9 | 41 | 14,0 |
+| Pescoço, giro (STS3215); a força é ao longo do eixo | 9 | 0,3 | 9 | 3,0 |
 
 É para medir na bancada (etapa 2) e perguntar ao fabricante. Regra para o tornozelo lateral: se o rolamento do RobStride 00 não aguentar a força da biela, entram duas bielas, uma de cada lado do eixo, que dão torque puro e metade da força em cada uma.
 
