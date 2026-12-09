@@ -2,7 +2,7 @@
 
 ## Pernas
 
-Em repouso, 12 pares de peças já se cruzam, por projeto: pinos e discos que passam pelo centro de uma junta, dentro da casca vizinha.
+Em repouso, 14 pares de peças já se cruzam, por projeto: pinos e discos que passam pelo centro de uma junta, dentro da casca vizinha.
 
 | Pose | Resultado |
 |---|---|
@@ -48,7 +48,7 @@ Em repouso, 6 pares de peças já se cruzam, por projeto: pinos e discos que pas
 
 | Pose | Resultado |
 |---|---|
-| Pendurado reto | Cotovelo (esq.) × Casca da pelve; Cotovelo (esq.) × Juntas da pelve |
+| Pendurado reto | Cotovelo (esq.) × Casca da pelve; Cotovelo (esq.) × Juntas da pelve; Estrutura da pelve × Cotovelo (esq.) |
 | Aberto 30° | livre |
 | Aberto 60° | livre |
 | Aberto 90° | livre |

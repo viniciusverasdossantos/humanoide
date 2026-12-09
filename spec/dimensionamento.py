@@ -47,8 +47,8 @@ MASSA = {
     "biela": 0.055,           # 2 terminais rotulares M5 (18 g cada), haste M5 com 2 porcas, 2 parafusos M5
     "pino_tornozelo": 0.060,  # parafuso M8 x 75, porca, 2 arruelas e 2 buchas de bronze 8 x 12 x 12
     "coxa": 0.65,             # elo do quadril, suporte do giro e coxa maciços (0,56) mais a casca
-    "pelve": 0.60,
-    "tronco": 1.20,
+    "pelve": 0.75,            # estrutura da pelve com a caixa da bateria, as duas tampas e as cascas
+    "tronco": 1.05,           # peito: estrutura e cascas (a cintura passou para a pelve)
     "bateria": 1.20,          # 10S, cerca de 6 Ah
     "eletronica": 0.60,       # computador, CAN, conversores, botão de emergência
     "cabeca": 0.45,           # casca, visor, câmera, microfone, alto-falante

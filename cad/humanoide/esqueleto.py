@@ -23,7 +23,7 @@ from build123d import (Axis, Box, CenterOf, Circle, Cylinder, Plane, Polygon, Po
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
                         zona_plugue)
-from .perfil import perfil_bacia, perfil_canela, perfil_coxa
+from .perfil import faixa_cintura, perfil_bacia, perfil_canela, perfil_coxa
 
 ESP = P.ESP
 FOLGA = P.FOLGA
@@ -558,16 +558,40 @@ def pelve():
     return s
 
 
+def caixa_bateria():
+    """Medidas da caixa da bateria: o oco em que ela entra (x0, x1, meia
+    largura y, z_chao, z_teto), o alto do teto (z_alto) e até onde vão, para
+    baixo e para cima, as tampas e os batentes delas (z_saia, z_verga)."""
+    f = P.FOLGA_BATERIA
+    z_chao = P.TRONCO_Z[0] + P.PISO_BATERIA
+    z_teto = z_chao + P.BATERIA[2] + f
+    z_alto = z_teto + P.TETO_BATERIA
+    return dict(x0=P.BATERIA_X[0] - f, x1=P.BATERIA_X[1] + f, y=P.BATERIA[1] / 2 + f,
+                z_chao=z_chao, z_teto=z_teto, z_alto=z_alto,
+                z_saia=P.TRONCO_Z[0] - P.BATENTE_TAMPA, z_verga=z_alto + P.BATENTE_TAMPA)
+
+
+def _perfil_xz(y0, y1, desenho):
+    """Sólido de perfil constante ao longo de Y, desenhado no plano XZ."""
+    return extrude(Plane.XZ.offset(-y0) * desenho, amount=-(y1 - y0))
+
+
 def estrutura_pelve():
-    """Peça que segura os dois atuadores laterais do quadril e leva o peso do
-    tronco até eles. É uma peça só, com quatro partes:
+    """Peça que segura os dois atuadores laterais do quadril, leva o peso do
+    tronco até eles e guarda a bateria. É uma peça só:
     - chapa de trás, onde os dois atuadores são aparafusados pela face (a
       saída deles passa por ela, para trás, até o elo do quadril);
     - bloco à frente da chapa, com um furo redondo para cada atuador, que
       entra pela frente. Entre os dois furos sobra a espinha do meio, com
       10 mm no ponto mais estreito;
     - quilha: a espinha continua abaixo do eixo, entre os dois furos;
-    - piso da bateria, em cima, que vai até a frente da cintura.
+    - caixa da bateria, em cima: piso, duas paredes de lado e teto. É um tubo
+      aberto na frente e atrás, e a bateria entra pela frente, como uma
+      gaveta. Por fora as paredes são a faixa preta da cintura. Na frente o
+      piso e o teto têm um batente (soleira e verga) para os parafusos da
+      tampa;
+    - duto dos cabos, por cima da espinha e por baixo do piso, da frente do
+      bloco até as costas, onde continua pelo canal da tampa de trás.
     Do eixo para cima o bloco enche a bacia branca até 1 mm da superfície,
     como as chapas de fora da coxa. Por baixo de cada atuador fica só o anel
     da chapa de trás, redondo em volta do eixo, para a perna abrir e fechar."""
@@ -578,13 +602,17 @@ def estrutura_pelve():
     z_alto = z_piso + P.PISO_BATERIA
     r_furo = RS06.d_orelhas / 2 + P.FOLGA_FURO_PELVE
     r_anel = P.RAIO_LOBO_PELVE - 1.5                   # o mesmo raio do lobo preto da casca
-    lc = P.CINTURA_LARGURA / 2
+    cb = caixa_bateria()
+    assert abs(cb["x0"] - x0) < 1e-6      # as costas da caixa são a face de trás da pelve
+    xp, b = cb["x1"], P.BATENTE_TAMPA
     dentro = perfil_bacia().miolo(P.PELE_COXA, z_lado, z_alto, passo=8.0)
     s = dentro & caixa((x0, x1), (-200, 200), (z_lado, z_alto))
     s += caixa((x0, x1), (-yq, yq), (z_lado - P.QUILHA_PELVE, z_lado))
-    s += caixa((x0, P.CINTURA_X[1]), (-lc, lc), (z_piso, z_alto))
     for lado in (1, -1):
         s += disco((x0, lado * yq, z_lado), (1, 0, 0), 2 * r_anel, x_face - x0)
+    # duto dos cabos: o piso da bateria, que entra depois, fecha o duto por cima
+    largura, altura = P.DUTO_CABOS
+    s -= caixa((x0 - 1, x1 + 1), (-largura / 2, largura / 2), (z_piso - altura, z_piso))
     # rasgo do conector: o ressalto dele passa 4 mm do corpo, e o atuador entra
     # pela frente. O rasgo vai da frente do bloco até 1 mm antes do ressalto e
     # serve também de canal para o cabo
@@ -596,6 +624,49 @@ def estrutura_pelve():
         s -= furo(centro, (1, 0, 0), RS06.d_ressalto + 0.4, 2 * P.CHAPA_PELVE + 2)
         ref = (REF_CONECTOR_LADO[0], lado * REF_CONECTOR_LADO[1], REF_CONECTOR_LADO[2])
         s -= colocar(rasgo, centro, (-1, 0, 0), ref)
+    # caixa da bateria: o trecho da faixa da cintura entre as duas tampas,
+    # menos o oco, que atravessa da frente às costas. Entra depois dos furos
+    # dos atuadores, para não ser cortada por eles: à frente do bloco o piso
+    # fica 1 mm mais fino dos lados, por onde as orelhas dos atuadores passam
+    # na montagem
+    faixa = faixa_cintura(cb["z_saia"], cb["z_verga"])
+    tubo = faixa & caixa((x0, xp), (-200, 200), (z_piso, cb["z_alto"]))
+    tubo -= caixa((x0 - 50, xp + 50), (-cb["y"], cb["y"]), (z_alto, cb["z_teto"]))
+    for lado in (1, -1):
+        tubo -= caixa((x0 - 1, xp + 1), tuple(sorted((lado * 40.0, lado * 60.0))),
+                      (z_piso - 1, z_piso + 1))
+    s += tubo
+    # batentes da tampa da frente, com a face de trás a 45° para imprimir sem
+    # suporte. A soleira é estreita: dos lados dela passam os dois atuadores e
+    # os conectores deles, que entram pela frente
+    soleira = _perfil_xz(-17, 17, Polygon((xp - 2 * b, z_piso), (xp, z_piso), (xp, z_piso - b),
+                                         (xp - b, z_piso - b), align=None))
+    verga = _perfil_xz(-30, 30, Polygon((xp - 2 * b, cb["z_alto"]), (xp, cb["z_alto"]),
+                                       (xp, cb["z_verga"]), (xp - b, cb["z_verga"]), align=None))
+    s += (soleira + verga) & faixa
+    return s
+
+
+def tampa_bateria():
+    """Tampa da frente da caixa da bateria: é a frente da faixa preta da
+    cintura, do batente de baixo ao de cima. Sai com quatro parafusos, e a
+    bateria sai pela frente."""
+    cb = caixa_bateria()
+    return faixa_cintura(cb["z_saia"], cb["z_verga"]) & caixa(
+        (cb["x1"], 200), (-200, 200), (cb["z_saia"] - 1, cb["z_verga"] + 1))
+
+
+def tampa_tras_cintura():
+    """Costas da faixa preta da cintura, da pelve até 2 mm abaixo do mini PC.
+    Por dentro tem o canal por onde os cabos sobem do duto da pelve para o
+    peito; a bateria fecha o canal pelo outro lado."""
+    cb = caixa_bateria()
+    z1 = P.MINI_PC_Z - 2.0
+    s = faixa_cintura(cb["z_saia"], z1) & caixa(
+        (-200, cb["x0"]), (-200, 200), (cb["z_saia"] - 1, z1 + 1))
+    largura = P.DUTO_CABOS[0]
+    s -= caixa((cb["x0"] - P.CANAL_CABOS, cb["x0"] + 1), (-largura / 2, largura / 2),
+               (cb["z_saia"] - 1, z1 + 1))
     return s
 
 
@@ -607,13 +678,18 @@ def tronco():
     p.append(Peca("Pelve", pelve(), "casca", g, chave_massa="pelve"))
     p.append(Peca("Estrutura da pelve", estrutura_pelve(), "estrutura", g, chave_massa="pelve",
                   impressa=True))
+    p.append(Peca("Tampa da bateria", tampa_bateria(), "estrutura", g, chave_massa="pelve",
+                  impressa=True))
+    p.append(Peca("Tampa de trás da cintura", tampa_tras_cintura(), "estrutura", g,
+                  chave_massa="pelve", impressa=True))
 
-    # em cima, a largura dos ombros; na altura da bateria, só a largura dela;
-    # atrás, a caixa do mini PC
+    # volume do peito: em cima, a largura dos ombros; logo acima da caixa da
+    # bateria, só a largura dela; atrás, a caixa do mini PC. A cintura já não
+    # é volume: é a caixa da bateria, com as duas tampas
     lc = P.CINTURA_LARGURA / 2
     cx, cy, cz = P.MINI_PC
     s = caixa(P.TRONCO_X, (-lt, lt), (P.Z_ALARGA, P.TRONCO_Z[1]), raio=22, so_vertical=False)
-    s += caixa(P.CINTURA_X, (-lc, lc), (P.TRONCO_Z[0], P.Z_ALARGA + 22), raio=14)
+    s += caixa(P.CINTURA_X, (-lc, lc), (caixa_bateria()["z_alto"], P.Z_ALARGA + 22), raio=14)
     s += caixa((P.MINI_PC_X - cx - 4, P.TRONCO_X[0] + 10), (-cy / 2 - 4, cy / 2 + 4),
                (P.MINI_PC_Z - 4, P.MINI_PC_Z + cz + 4), raio=8)
     for lado in (1, -1):
@@ -623,8 +699,8 @@ def tronco():
                   massa=P.dim.MASSA["tronco"] + P.dim.MASSA["cabos_parafusos"]))
 
     bx, by, bz = P.BATERIA
-    z0 = P.TRONCO_Z[0] + 4
-    s = caixa((P.TRONCO_X[1] - 5 - bx, P.TRONCO_X[1] - 5), (-by / 2, by / 2), (z0, z0 + bz))
+    z0 = P.TRONCO_Z[0] + P.PISO_BATERIA
+    s = caixa(P.BATERIA_X, (-by / 2, by / 2), (z0, z0 + bz))
     p.append(Peca("Bateria 10S", s, "bateria", g, massa=P.dim.MASSA["bateria"], envelope=s))
     s = caixa((P.MINI_PC_X - cx, P.MINI_PC_X), (-cy / 2, cy / 2), (P.MINI_PC_Z, P.MINI_PC_Z + cz))
     p.append(Peca("Mini PC", s, "eletronica", g, massa=P.dim.MASSA["eletronica"], envelope=s))

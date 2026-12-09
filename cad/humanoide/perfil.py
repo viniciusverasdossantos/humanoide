@@ -8,7 +8,7 @@ dessa casca.
 import bisect
 import math
 
-from build123d import Edge, Vector, loft, make_face
+from build123d import Edge, Vector, extrude, loft, make_face
 
 from . import parametros as P
 
@@ -165,6 +165,22 @@ def perfil_coxa():
         (440, -45, 45, yq - 33, yq + 47, 2.5),
         (474, -42, 42, yq - 30, yq + 47, 2.5),
     ], fecho=(24, 30))
+
+
+def chaves_cintura():
+    """Faixa preta em volta da bateria, que fica de comprido (71 mm de
+    largura, 106 da frente para trás). A seção é oval até onde os cantos da
+    bateria deixam: com n = 5 sobram perto de 3 mm de parede em cada canto da
+    caixa da bateria (com n = 4 a caixa furava a faixa nos quatro cantos)."""
+    return [(584, -54, 70, -45, 45, 5.0), (652, -54, 70, -45, 45, 5.0)]
+
+
+def faixa_cintura(z0, z1):
+    """Sólido com a seção da faixa preta da cintura, de z0 a z1. A seção é a
+    mesma em toda a altura. Acima de 660 ele fica por dentro do peito."""
+    _, xt, xf, y0, y1, n = chaves_cintura()[0]
+    face = secao(z0, (xt + xf) / 2, (y0 + y1) / 2, (xf - xt) / 2, (y1 - y0) / 2, n)
+    return extrude(face, amount=z1 - z0, dir=(0, 0, 1))
 
 
 def perfil_bacia():

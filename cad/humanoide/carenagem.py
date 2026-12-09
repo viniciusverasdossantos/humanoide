@@ -21,7 +21,7 @@ from . import parametros as P
 from .atuadores import RS00, RS06
 from .esqueleto import (DESVIO_COTOVELO, Peca, centro_da_cabeca, circulos_pe, contorno_pe,
                         espelhar, meia_largura_pe, montar, ovo)
-from .perfil import Perfil, perfil_bacia, perfil_canela, perfil_coxa, secao
+from .perfil import Perfil, chaves_cintura, perfil_bacia, perfil_canela, perfil_coxa, secao
 
 # peças do esqueleto que a carenagem substitui ou escurece
 SUBSTITUIDAS = ("Tronco", "Pelve", "Cabeça", "Visor")
@@ -68,19 +68,12 @@ R_PEITO = 86.0
 Z_ALTO_PEITO = 752.0
 
 
-def perfil_cintura():
-    """Faixa preta em volta da bateria, que fica de comprido (71 mm de
-    largura, 106 da frente para trás). A seção é oval até onde os cantos da
-    bateria deixam."""
-    return [(584, -54, 70, -45, 45, 4.0), (652, -54, 70, -45, 45, 4.0)]
-
-
 def perfil_peito():
     """Largo na altura dos ombros (os atuadores dos ombros ficam dentro),
     afinando em V para a cintura. Em cima ele fecha em cúpula, descendo do
     pescoço para os ombros."""
     base = [(z, xt - 1.5, xf + 1.5, y0 - 1.5, y1 + 1.5, n)
-            for z, xt, xf, y0, y1, n in perfil_cintura()]
+            for z, xt, xf, y0, y1, n in chaves_cintura()]
     base[0] = (Z_PEITO - R_PEITO,) + base[0][1:]
     return Perfil(base + [
         (670, -62, 75, -64, 64, 3.6),
@@ -104,7 +97,7 @@ def peito():
 def cintura():
     """Sobe um pouco por dentro do peito, para aparecer preta abaixo do arco
     da borda dele."""
-    chaves = perfil_cintura()
+    chaves = chaves_cintura()
     chaves[-1] = (660,) + chaves[-1][1:]
     return Perfil(chaves).solido()
 

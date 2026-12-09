@@ -60,6 +60,7 @@ RAIO_LOBO_PELVE = 46.0   # a pelve envolve cada atuador lateral com este raio
 # 71 mm de largura no lugar de 106. Com isso o mini PC não cabe mais atrás
 # dela e sobe para as costas do peito, como uma mochila.
 BATERIA = (106.0, 71.0, 85.0)        # 10S2P de células 21700 deitadas (x, y, z)
+BATERIA_X = (TRONCO_X[1] - 5.0 - BATERIA[0], TRONCO_X[1] - 5.0)   # de trás para a frente
 MINI_PC = (40.0, 90.0, 90.0)         # limite de tamanho (x, y, z)
 MINI_PC_X = -47.0                    # face da frente do mini PC, 2 mm atrás da bateria
 MINI_PC_Z = 650.0                    # face de baixo
@@ -104,6 +105,14 @@ PELE_COXA = 1.0          # as chapas de fora da coxa enchem a casca até este ta
 FOLGA_FURO_PELVE = 1.0   # entre as orelhas do atuador e o furo em que ele entra
 QUILHA_PELVE = 24.0      # quanto o bloco desce abaixo do eixo, entre os dois atuadores
 PISO_BATERIA = 4.0       # espessura do piso em que a bateria apoia
+# caixa da bateria: duas paredes de lado e um teto, na mesma peça da estrutura
+# da pelve. Por fora as paredes são a faixa preta da cintura. A bateria entra
+# pela frente, como uma gaveta; a frente e as costas são tampas aparafusadas
+FOLGA_BATERIA = 1.0      # em volta da bateria, dentro da caixa
+TETO_BATERIA = 3.5       # os atuadores da frente dos ombros ficam 1 mm acima dele
+BATENTE_TAMPA = 8.0      # soleira e verga onde a tampa da frente é aparafusada
+DUTO_CABOS = (16.0, 8.0)     # largura e altura do duto dos cabos, por cima da espinha da pelve
+CANAL_CABOS = 6.0        # fundura do canal dos cabos na tampa de trás da cintura
 
 # impressora
 VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)

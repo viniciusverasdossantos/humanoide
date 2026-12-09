@@ -1,4 +1,4 @@
-# Resistência das pernas e da pelve
+# Resistência das pernas, da pelve e da cintura
 
 Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. Não substitui o ensaio da perna impressa, na etapa 3.
 
@@ -12,6 +12,8 @@ O robô pesa 16,35 kg (160 N). A conta usa dois casos:
 Força do pino em cada orelha do berço: 169 N atrás e 321 N na frente no passo normal; 1257 N atrás e 566 N na frente no caso extremo. A orelha de trás leva mais porque a biela fica 36 mm atrás do meio da perna.
 
 O caso extremo soma coisas que quase nunca acontecem juntas. Ele existe para mostrar o que quebra primeiro numa queda ou num tranco.
+
+Para a cintura a carga é outra: o que fica do piso da bateria para cima, que pesa 7,5 kg com os dois braços. No passo normal: um braço esticado para a frente e o outro para o lado, cada um segurando 300 g, vezes 2 pelo tranco (5,8 N·m em cada sentido). No caso extremo: os quatro atuadores dos ombros no torque de pico ao mesmo tempo (dois empurrando para a frente e dois para o lado), força de lado de 15% do peso de cima, na altura dos ombros, e os dois atuadores de giro das pernas no pico (28,0 N·m para a frente, 28,0 N·m para o lado, 28,0 N·m de giro e 22 N de lado).
 
 ## Material e tensões admissíveis
 
@@ -40,7 +42,8 @@ Para a conta valer, cada peça tem de ser impressa com as camadas no sentido do 
 | Suporte do pé | de lado, com o perfil em L na mesa | a dobra do L não fica entre camadas |
 | Chapa do pé | deitada | é uma chapa |
 | Coxa e suporte do giro (chapa de fora, prateleira e disco numa peça só) | de lado, com o perfil em L na mesa | a dobra do L e a flexão da chapa de fora ficam no plano das camadas |
-| Estrutura da pelve | com a chapa de trás na mesa e os furos dos atuadores de pé | a flexão da chapa de trás fica no plano das camadas, e os furos saem redondos |
+| Estrutura da pelve, com a caixa da bateria | com a chapa de trás na mesa, os furos dos atuadores de pé e a caixa da bateria aberta para cima | a flexão da chapa de trás e a das paredes da caixa ficam no plano das camadas, os furos saem redondos e nada precisa de suporte por baixo |
+| Tampa da bateria e tampa de trás da cintura | de pé, como ficam no robô | não levam carga na conta; a face de fora sai lisa |
 | Elo do quadril | deitado sobre a chapa de lado, com o disco na mesa | a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas |
 
 ## Verificações
@@ -93,6 +96,10 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Pelve | o mesmo parafuso: plástico sob arruela de 7 mm | 11,37 MPa | 3,1x | 21,6 MPa | 1,6x | 35,0 MPa |
 | Pelve | chapa de trás de 10 mm, do parafuso mais puxado até o bloco (4 mm), descontado o rebaixo da cabeça: flexão | 8,8 MPa | 4,0x | 16,68 MPa | 2,1x | 35,0 MPa |
 | Pelve | furos dos 8 parafusos M3 na chapa de trás: pressão, com o torque de abrir a perna e o peso | 2,0 MPa | 17,6x | 6,4 MPa | 5,4x | 35,0 MPa |
+| Cintura | as duas paredes de lado da caixa da bateria, na base: flexão nos dois sentidos mais compressão, somadas | 0,4 MPa | mais de 20x | 1,7 MPa | mais de 20x | 35,0 MPa |
+| Cintura | uma parede de lado sozinha, dobrando para o lado com a força de lado, sem a ajuda do teto nem das tampas: flexão | 0,0 MPa | mais de 20x | 0,9 MPa | mais de 20x | 35,0 MPa |
+| Cintura | paredes de lado: corte com o giro do tronco (entre camadas) | 0,0 MPa | mais de 20x | 0,6 MPa | 15,9x | 10,0 MPa |
+| Cintura | piso de 4 mm sob a bateria, apoiado nas duas paredes: flexão com o peso dela | 0,8 MPa | mais de 20x | 0,8 MPa | mais de 20x | 35,0 MPa |
 | Suporte do pé | chapa em pé de 10 x 56 mm: flexão | 11,51 MPa | 3,0x | 26,1 MPa | 1,3x | 35,0 MPa |
 | Suporte do pé | 4 parafusos M4 da aba, com porca: plástico sob arruela de 9 mm | 3,9 MPa | 9,0x | 8,9 MPa | 3,9x | 35,0 MPa |
 | Suporte do pé | parafuso M3 do flange mais puxado: plástico sob arruela de 7 mm | 9,0 MPa | 3,9x | 20,5 MPa | 1,7x | 35,0 MPa |
@@ -135,10 +142,22 @@ Os dois atuadores laterais do quadril ficam lado a lado, a 16 mm um do outro, co
 
 - **Chapa de trás** de 10 mm, onde cada atuador é aparafusado pela face, com 8 parafusos M3. Para ela ter essa espessura, os dois atuadores foram 2 mm para a frente.
 - **Bloco** à frente da chapa, com um furo de 90 mm para cada atuador, que entra pela frente. Entre os dois furos sobra a espinha do meio, com 10 mm no ponto mais estreito; ela continua 24 mm abaixo do eixo, como quilha. Do eixo para cima o bloco enche a bacia branca até 1 mm da superfície.
-- **Piso da bateria**, de 4 mm, em cima, até a frente da cintura.
+- **Piso da bateria**, de 4 mm, em cima. Ele é o fundo da caixa da bateria, que sai na mesma peça (ver a seção da cintura).
 - **Rasgo do conector**: o conector de cada atuador aponta 45° para cima e para o meio do robô. O rasgo vai da frente do bloco até ele e serve de canal para o cabo.
 
-O peso desce à frente da chapa de trás e tenta arrancar o atuador dela. A conta supõe que só seguram os 4 parafusos que têm o bloco logo à frente. Entre a espinha e o bloco de cima os esforços são baixos, porque ali a peça é maciça. Por baixo de cada atuador fica só o anel da chapa de trás, que a conta não aproveita. O que não entrou na conta: a ligação do piso com as paredes da cintura, que ainda não foram desenhadas.
+O peso desce à frente da chapa de trás e tenta arrancar o atuador dela. A conta supõe que só seguram os 4 parafusos que têm o bloco logo à frente. Entre a espinha e o bloco de cima os esforços são baixos, porque ali a peça é maciça. Por baixo de cada atuador fica só o anel da chapa de trás, que a conta não aproveita.
+
+## Cintura
+
+A cintura é a caixa da bateria, que sai na mesma peça da estrutura da pelve: o piso, duas paredes de lado e um teto de 3,5 mm. É um tubo aberto na frente e atrás. A bateria entra pela frente, como uma gaveta, e as duas aberturas são fechadas por tampas aparafusadas. Por fora as paredes são a faixa preta da cintura:
+
+- **Paredes de lado**: 8,5 mm de espessura no meio e 2,7 mm nas pontas, onde a faixa faz a curva (7,6 mm em média), por 108 mm de comprimento e 86 mm de altura livre. Elas nascem do bloco da pelve e da chapa de trás, sem emenda.
+- **Seção da faixa**: os cantos ficaram um pouco mais cheios (expoente 5 no lugar de 4, cerca de 2 mm a mais na diagonal). Com a forma antiga, os cantos da bateria furavam a faixa. A largura e a profundidade da cintura são as mesmas.
+- **Tampa da frente**: a frente da faixa, presa por 4 parafusos M3 em dois batentes de 8 mm, um sob o piso e outro sobre o teto. O batente de baixo é estreito, porque dos lados dele passam os dois atuadores do quadril na montagem.
+- **Tampa de trás**: as costas da faixa, da pelve até 2 mm abaixo do mini PC, com um canal de 16 x 6 mm por dentro.
+- **Caminho dos cabos**: um duto de 16 x 8 mm por cima da espinha da pelve e por baixo do piso, da frente do bloco (onde saem os cabos dos dois atuadores) até as costas; dali os cabos sobem pelo canal da tampa de trás e entram no peito por baixo do mini PC.
+
+A conta só usa as duas paredes de lado, e supõe que o peito é preso nas duas: assim o momento de lado vira compressão numa parede e tração na outra. Os esforços são baixos, porque as paredes são largas e ficam longe uma da outra. O que manda na cintura não é a resistência das paredes, e sim o que ainda não foi desenhado: a fixação do peito no alto delas, os parafusos das tampas e a fixação da bateria. A medida da bateria no modelo é a das células; com fitas, isolamento e a placa de proteção o pacote real pode ser alguns milímetros maior, e cada milímetro a mais de largura sai da espessura das paredes.
 
 ## O que a conta não fecha: os rolamentos dos atuadores
 

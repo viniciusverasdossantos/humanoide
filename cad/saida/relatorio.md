@@ -18,7 +18,7 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 |---|---|---|
 | X (frente) | -4 | apoio dos pés vai de -50 a +110; centro em +30 |
 | Y (lado) | -0 | 0 = simétrico |
-| Z (altura) | 485 | 54% da altura |
+| Z (altura) | 487 | 54% da altura |
 
 ### Interferência entre atuadores, bateria e computador
 

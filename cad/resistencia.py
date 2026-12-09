@@ -1,5 +1,5 @@
-"""Conta de resistência das pernas e da pelve: tornozelo com biela, canela, joelho, coxa, quadril
-e estrutura da pelve.
+"""Conta de resistência das pernas, da pelve e da cintura: tornozelo com biela, canela, joelho,
+coxa, quadril, estrutura da pelve e caixa da bateria.
 
 Uso:  python cad/resistencia.py      (grava cad/saida/resistencia-pernas.md)
 
@@ -24,7 +24,7 @@ sys.path.insert(0, str(RAIZ))
 import dimensionamento as dim                      # noqa: E402
 from humanoide import parametros as P              # noqa: E402
 from humanoide.atuadores import RS00, RS06         # noqa: E402
-from humanoide.perfil import perfil_canela, perfil_coxa   # noqa: E402
+from humanoide.perfil import chaves_cintura, perfil_canela, perfil_coxa   # noqa: E402
 
 # ------------------------------------------------------------------- materiais
 # PA-CF seco. As folhas de dados dão de 63 a 88 MPa de tração no plano das
@@ -83,6 +83,11 @@ E_PELVE = P.CHAPA_PELVE             # chapa de trás da pelve
 R_FURO_PELVE = RS06.d_orelhas / 2 + P.FOLGA_FURO_PELVE   # furo em que o atuador lateral entra
 M4_AREA = 8.78                      # área resistente da rosca M4 (mm²)
 PAREDE = P.PAREDE_CANELA
+# caixa da bateria (as mesmas medidas de esqueleto.caixa_bateria())
+X_CAIXA = (P.BATERIA_X[0] - P.FOLGA_BATERIA, P.BATERIA_X[1] + P.FOLGA_BATERIA)
+Y_CAIXA = P.BATERIA[1] / 2 + P.FOLGA_BATERIA        # face de dentro de cada parede de lado
+Z_CAIXA = P.TRONCO_Z[0] + P.PISO_BATERIA            # base das paredes
+H_CAIXA = P.BATERIA[2] + P.FOLGA_BATERIA            # altura livre das paredes, do piso ao teto
 
 
 def w_ret(b, h):
@@ -122,6 +127,35 @@ def secao_coxa(z, y0, x=(-28.0, 28.0)):
     return inercia / max(max(b for _, b in tiras) - cg, cg - y0), cg, area, area / (x[1] - x[0])
 
 
+def secao_cintura(partes=432):
+    """Seção das duas paredes de lado da caixa da bateria, que por fora são a
+    faixa preta da cintura. O piso, o teto e as duas tampas não contam."""
+    _, xt, xf, y0, y1, n = chaves_cintura()[0]
+    cx, ax, ay = (xt + xf) / 2, (xf - xt) / 2, (y1 - y0) / 2
+    dx = (X_CAIXA[1] - X_CAIXA[0]) / partes
+    tiras = []                                  # (x, y de dentro, y de fora) de uma parede
+    for i in range(partes):
+        x = X_CAIXA[0] + dx * (i + 0.5)
+        fora = ay * (1 - min(1.0, abs(x - cx) / ax) ** n) ** (1 / n)
+        if fora > Y_CAIXA:
+            tiras.append((x, Y_CAIXA, fora))
+    area = sum(dx * (b - a) for _, a, b in tiras)
+    xg = sum(x * dx * (b - a) for x, a, b in tiras) / area
+    yg = sum(dx * (b - a) * (a + b) / 2 for _, a, b in tiras) / area
+    # as duas paredes de pé, dobrando no plano delas (momento em torno do eixo lateral)
+    i_frente = 2 * sum(dx * (b - a) * (x - xg) ** 2 for x, a, b in tiras)
+    w_frente = i_frente / max(abs(x - xg) for x, _, _ in tiras)
+    # uma parede comprime e a outra estica (momento em torno do eixo de frente para trás)
+    i_lado = 2 * sum(dx * ((b - a) ** 3 / 12 + (b - a) * ((a + b) / 2) ** 2) for _, a, b in tiras)
+    w_lado = i_lado / max(b for _, _, b in tiras)
+    # uma parede sozinha, dobrando para o lado
+    i_so = sum(dx * ((b - a) ** 3 / 12 + (b - a) * ((a + b) / 2 - yg) ** 2) for _, a, b in tiras)
+    w_so = i_so / max(max(b for _, _, b in tiras) - yg, yg - Y_CAIXA)
+    return dict(area=area, w_frente=w_frente, w_lado=w_lado, w_so=w_so, y_meio=yg,
+                grossa=max(b - a for _, a, b in tiras), fina=min(b - a for _, a, b in tiras),
+                media=area / (X_CAIXA[1] - X_CAIXA[0]))
+
+
 def tau_torcao(momento, b, t):
     """Corte máximo na torção de uma seção retangular b x t (t é o lado menor)."""
     return momento / ((1 / 3 - 0.21 * t / b * (1 - t ** 4 / (12 * b ** 4))) * b * t * t)
@@ -135,6 +169,11 @@ def w_red(d):
 PESO = dim.massa_total() * dim.G
 PICO_00 = dim.CAPACIDADE["P"][1]
 PICO_06 = dim.CAPACIDADE["G"][1]
+# o que a cintura carrega: tudo do piso da bateria para cima (a bateria apoia
+# no piso, mas empurra as paredes quando o robô balança)
+M_CIMA = dim.massa_tronco() - dim.m("pelve") + 2 * dim.massa_braco()
+# torque no ombro com o braço esticado na horizontal segurando a carga útil (N·m)
+OMBRO_CARGA = [x[3] for x in dim.torques() if x[0] == "Ombro" and "segurando" in x[2]][0]
 
 
 def casos():
@@ -143,6 +182,10 @@ def casos():
     abaixo = (dim.m("pe") + 2 * dim.m("atuador_pequeno") + dim.m("canela") + dim.m("biela")
               + dim.m("pino_tornozelo") + 0.5 * dim.m("atuador_grande"))
     joelho_30 = (dim.massa_total() - abaixo) * dim.G * dim.L_CANELA * math.sin(math.radians(15))
+    # cintura: o que fica do piso da bateria para cima, e o braço esticado com a carga útil
+    v_cima = dim.FATOR_DINAMICO * M_CIMA * dim.G
+    bateria = dim.FATOR_DINAMICO * dim.m("bateria") * dim.G
+    braco = dim.FATOR_DINAMICO * OMBRO_CARGA * 1000
     normal = dict(
         nome="Passo normal",
         texto=(f"o peso todo numa perna, vezes {dim.FATOR_DINAMICO:.0f} pelo impacto do passo, "
@@ -152,7 +195,11 @@ def casos():
         biela=-v * (Y_MEIO_PE - yq) / rb,
         frente=0.4 * PESO * ponta * 1000,
         joelho=dim.FATOR_DINAMICO * joelho_30 * 1000,
-        giro=0.0)
+        giro=0.0,
+        tronco=dict(
+            texto=(f"um braço esticado para a frente e o outro para o lado, cada um segurando "
+                   f"{dim.CARGA_UTIL * 1000:.0f} g, vezes {dim.FATOR_DINAMICO:.0f} pelo tranco"),
+            V=v_cima, H=0.0, frente=braco, lado=braco, giro=0.0, bateria=bateria))
     h = dim.EMPURRAO_LATERAL * v
     extremo = dict(
         nome="Caso extremo",
@@ -161,7 +208,14 @@ def casos():
                "do giro da perna todos no torque de pico ao mesmo tempo"),
         V=v, H=h, y_cop=Y_DENTRO, x_cop=PICO_00 * 1000 / v,
         biela=PICO_00 * 1000 / rb,
-        frente=PICO_00 * 1000, joelho=PICO_06 * 1000, giro=PICO_00 * 1000)
+        frente=PICO_00 * 1000, joelho=PICO_06 * 1000, giro=PICO_00 * 1000,
+        tronco=dict(
+            texto=(f"os quatro atuadores dos ombros no torque de pico ao mesmo tempo (dois "
+                   f"empurrando para a frente e dois para o lado), força de lado de "
+                   f"{dim.EMPURRAO_LATERAL * 100:.0f}% do peso de cima, na altura dos ombros, e os "
+                   "dois atuadores de giro das pernas no pico"),
+            V=v_cima, H=dim.EMPURRAO_LATERAL * v_cima, frente=2 * PICO_00 * 1000,
+            lado=2 * PICO_00 * 1000, giro=2 * PICO_00 * 1000, bateria=bateria))
     return normal, extremo
 
 
@@ -378,6 +432,7 @@ def conta(c):
               ACO_88, "MPa"))
     r += conta_coxa(c)
     r += conta_pelve(c)
+    r += conta_cintura(c)
 
     # ---- pé
     m_pe = momento_lado(c, Y_SUPORTE, 0.0)
@@ -505,6 +560,33 @@ def conta_pelve(c):
     return r
 
 
+def conta_cintura(c):
+    """Caixa da bateria, que é a cintura do robô. Só as duas paredes de lado
+    entram na conta: o piso e o teto fecham o tubo, e as tampas da frente e
+    de trás são aparafusadas. Os esforços entram por cima, onde o peito é
+    preso nas duas paredes, e são calculados na base delas."""
+    r = []
+    t = c["tronco"]
+    s = secao_cintura()
+    alto = dim.Z_OMBRO * 1000 - Z_CAIXA                 # dos ombros à base das paredes
+    m_lado = t["lado"] + t["H"] * alto
+    r.append(("Cintura", "as duas paredes de lado da caixa da bateria, na base: flexão nos dois "
+              "sentidos mais compressão, somadas",
+              t["V"] / (2 * s["area"]) + t["frente"] / s["w_frente"] + m_lado / s["w_lado"],
+              PLANO, "MPa"))
+    r.append(("Cintura", "uma parede de lado sozinha, dobrando para o lado com a força de lado, "
+              "sem a ajuda do teto nem das tampas: flexão",
+              t["H"] / 2 * H_CAIXA / s["w_so"], PLANO, "MPa"))
+    r.append(("Cintura", "paredes de lado: corte com o giro do tronco (entre camadas)",
+              1.5 * t["giro"] / (2 * s["y_meio"]) / s["area"], CORTE_CAMADAS, "MPa"))
+    # piso: faixa apoiada nas duas paredes, com o peso da bateria espalhado
+    pressao = t["bateria"] / (P.BATERIA[0] * P.BATERIA[1])
+    r.append(("Cintura", f"piso de {P.PISO_BATERIA:.0f} mm sob a bateria, apoiado nas duas paredes: "
+              "flexão com o peso dela", pressao * (2 * Y_CAIXA) ** 2 / 8 / (P.PISO_BATERIA ** 2 / 6),
+              PLANO, "MPa"))
+    return r
+
+
 def atuadores(c):
     """Esforços que passam pelo rolamento de saída de cada atuador e que o
     manual não diz se ele aguenta: (atuador, força radial N, momento N·m)."""
@@ -530,7 +612,7 @@ def num(v):
 
 def relatorio():
     normal, extremo = casos()
-    r = ["# Resistência das pernas e da pelve\n",
+    r = ["# Resistência das pernas, da pelve e da cintura\n",
          "Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta "
          "aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. "
          "Não substitui o ensaio da perna impressa, na etapa 3.\n",
@@ -549,6 +631,13 @@ def relatorio():
              "trás leva mais porque a biela fica 36 mm atrás do meio da perna.\n")
     r.append("O caso extremo soma coisas que quase nunca acontecem juntas. Ele existe para mostrar "
              "o que quebra primeiro numa queda ou num tranco.\n")
+    r.append(f"Para a cintura a carga é outra: o que fica do piso da bateria para cima, que pesa "
+             f"{num(M_CIMA)} kg com os dois braços. No passo normal: {normal['tronco']['texto']} "
+             f"({num(normal['tronco']['frente'] / 1000)} N·m em cada sentido). No caso extremo: "
+             f"{extremo['tronco']['texto']} ({num(extremo['tronco']['frente'] / 1000)} N·m para a "
+             f"frente, {num(extremo['tronco']['lado'] / 1000)} N·m para o lado, "
+             f"{num(extremo['tronco']['giro'] / 1000)} N·m de giro e {extremo['tronco']['H']:.0f} N "
+             "de lado).\n")
 
     r.append("## Material e tensões admissíveis\n")
     r.append("Peças impressas em PA-CF, secas. As folhas de dados consultadas dão de 63 a 88 MPa "
@@ -584,8 +673,13 @@ def relatorio():
             ("Coxa e suporte do giro (chapa de fora, prateleira e disco numa peça só)",
              "de lado, com o perfil em L na mesa",
              "a dobra do L e a flexão da chapa de fora ficam no plano das camadas"),
-            ("Estrutura da pelve", "com a chapa de trás na mesa e os furos dos atuadores de pé",
-             "a flexão da chapa de trás fica no plano das camadas, e os furos saem redondos"),
+            ("Estrutura da pelve, com a caixa da bateria",
+             "com a chapa de trás na mesa, os furos dos atuadores de pé e a caixa da bateria "
+             "aberta para cima",
+             "a flexão da chapa de trás e a das paredes da caixa ficam no plano das camadas, os "
+             "furos saem redondos e nada precisa de suporte por baixo"),
+            ("Tampa da bateria e tampa de trás da cintura", "de pé, como ficam no robô",
+             "não levam carga na conta; a face de fora sai lisa"),
             ("Elo do quadril", "deitado sobre a chapa de lado, com o disco na mesa",
              "a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas")):
         r.append("| " + " | ".join(linha) + " |")
@@ -672,15 +766,45 @@ def relatorio():
              f"{2 * (yq - R_FURO_PELVE):.0f} mm no ponto mais estreito; ela continua "
              f"{P.QUILHA_PELVE:.0f} mm abaixo do eixo, como quilha. Do eixo para cima o bloco enche "
              "a bacia branca até 1 mm da superfície.")
-    r.append(f"- **Piso da bateria**, de {P.PISO_BATERIA:.0f} mm, em cima, até a frente da cintura.")
+    r.append(f"- **Piso da bateria**, de {P.PISO_BATERIA:.0f} mm, em cima. Ele é o fundo da caixa "
+             "da bateria, que sai na mesma peça (ver a seção da cintura).")
     r.append("- **Rasgo do conector**: o conector de cada atuador aponta 45° para cima e para o "
              "meio do robô. O rasgo vai da frente do bloco até ele e serve de canal para o cabo.\n")
     r.append("O peso desce à frente da chapa de trás e tenta arrancar o atuador dela. A conta "
              "supõe que só seguram os 4 parafusos que têm o bloco logo à frente. Entre a espinha e "
              "o bloco de cima os esforços são baixos, porque ali a peça é maciça. Por baixo de cada "
-             "atuador fica só o anel da chapa de trás, que a conta não aproveita. O que não entrou "
-             "na conta: a ligação do piso com as paredes da cintura, que ainda não foram "
-             "desenhadas.\n")
+             "atuador fica só o anel da chapa de trás, que a conta não aproveita.\n")
+
+    s = secao_cintura()
+    r.append("## Cintura\n")
+    r.append("A cintura é a caixa da bateria, que sai na mesma peça da estrutura da pelve: o piso, "
+             f"duas paredes de lado e um teto de {num(P.TETO_BATERIA)} mm. É um tubo aberto na frente "
+             "e atrás. A bateria entra pela frente, como uma gaveta, e as duas aberturas são "
+             "fechadas por tampas aparafusadas. Por fora as paredes são a faixa preta da cintura:\n")
+    r.append(f"- **Paredes de lado**: {num(s['grossa'])} mm de espessura no meio e "
+             f"{num(s['fina'])} mm nas pontas, onde a faixa faz a curva ({num(s['media'])} mm em "
+             f"média), por {X_CAIXA[1] - X_CAIXA[0]:.0f} mm de comprimento e {H_CAIXA:.0f} mm de "
+             "altura livre. Elas nascem do bloco da pelve e da chapa de trás, sem emenda.")
+    r.append("- **Seção da faixa**: os cantos ficaram um pouco mais cheios (expoente 5 no lugar de "
+             "4, cerca de 2 mm a mais na diagonal). Com a forma antiga, os cantos da bateria "
+             "furavam a faixa. A largura e a profundidade da cintura são as mesmas.")
+    r.append(f"- **Tampa da frente**: a frente da faixa, presa por 4 parafusos M3 em dois batentes "
+             f"de {P.BATENTE_TAMPA:.0f} mm, um sob o piso e outro sobre o teto. O batente de baixo é "
+             "estreito, porque dos lados dele passam os dois atuadores do quadril na montagem.")
+    r.append(f"- **Tampa de trás**: as costas da faixa, da pelve até 2 mm abaixo do mini PC, com um "
+             f"canal de {P.DUTO_CABOS[0]:.0f} x {P.CANAL_CABOS:.0f} mm por dentro.")
+    r.append(f"- **Caminho dos cabos**: um duto de {P.DUTO_CABOS[0]:.0f} x {P.DUTO_CABOS[1]:.0f} mm "
+             "por cima da espinha da pelve e por baixo do piso, da frente do bloco (onde saem os "
+             "cabos dos dois atuadores) até as costas; dali os cabos sobem pelo canal da tampa de "
+             "trás e entram no peito por baixo do mini PC.\n")
+    r.append("A conta só usa as duas paredes de lado, e supõe que o peito é preso nas duas: assim "
+             "o momento de lado vira compressão numa parede e tração na outra. Os esforços são "
+             "baixos, porque as paredes são largas e ficam longe uma da outra. O que manda na "
+             "cintura não é a resistência das paredes, e sim o que ainda não foi desenhado: a "
+             "fixação do peito no alto delas, os parafusos das tampas e a fixação da bateria. A "
+             "medida da bateria no modelo é a das células; com fitas, isolamento e a placa de "
+             "proteção o pacote real pode ser alguns milímetros maior, e cada milímetro a mais de "
+             "largura sai da espessura das paredes.\n")
 
     r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
     r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "
