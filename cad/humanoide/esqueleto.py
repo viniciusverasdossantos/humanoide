@@ -23,8 +23,9 @@ from build123d import (Axis, Box, CenterOf, Circle, Cone, Cylinder, Plane, Polyg
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
                         zona_plugue)
-from .perfil import (R_PEITO, Z_ALTO_PEITO, Z_PEITO, faixa_cintura, perfil_bacia,
-                     perfil_canela, perfil_coxa, perfil_peito)
+from .perfil import (R_PEITO, Z_ALTO_PEITO, Z_PEITO, faixa_cintura, perfil_bacia, perfil_braco,
+                     perfil_canela, perfil_coxa, perfil_gola_braco, perfil_peito, secao,
+                     z_giro_braco)
 
 ESP = P.ESP
 FOLGA = P.FOLGA
@@ -424,7 +425,18 @@ JUNTAS_BRACO = [
 # cotovelo dobrado, como na imagem de referência; ali a menor folga para a
 # pelve é de 13 mm.
 REPOUSO_BRACO = (0, 6, 0, 12)
-DESVIO_COTOVELO = 6.0     # quanto o atuador do cotovelo fica para dentro da linha do braço
+# limites das juntas, na mesma ordem (graus)
+LIMITES_BRACO = [(-180, 60), (2, 110), (-90, 90), (0, 120)]
+DESVIO_COTOVELO = P.DESVIO_COTOVELO
+
+
+def _setor(raio, ang0, ang1, passos=24):
+    """Fatia de círculo no plano do desenho, de ang0 a ang1 graus."""
+    pts = [(0, 0)]
+    for i in range(passos + 1):
+        ang = math.radians(ang0 + (ang1 - ang0) * i / passos)
+        pts.append((raio * math.cos(ang), raio * math.sin(ang)))
+    return Polygon(*pts, align=None)
 
 
 def braco():
@@ -441,7 +453,8 @@ def braco():
     x_ol = -comp / 2                      # face do atuador lateral do ombro (saída para trás)
     # face do atuador de giro do braço (saída para baixo); os 16 mm acima dele
     # são para o plugue do atuador lateral do ombro, que aponta para baixo
-    z_gb = int(zs - raio - 16 - comp)
+    z_gb = z_giro_braco()
+    pele = P.PELE_COXA
     # face do atuador do cotovelo. O conjunto do cotovelo (atuador, chapa do
     # garfo e chapa do antebraço) fica centrado embaixo do braço, e não só o
     # atuador: assim ele não sobra para fora
@@ -460,38 +473,74 @@ def braco():
     p += atuador("Cotovelo", a, (0, y_cot, zc), (0, 1, 0), g, ref=(0, 0, 1),
                  elo_corpo=3, elo_flange=4)
 
-    # suporte do ombro: do atuador da frente para o lateral
+    # suporte do ombro: do atuador da frente para o lateral. Atrás, o disco em
+    # que o atuador lateral é preso pela face. Do lado do tronco, uma sela: ela
+    # enche o espaço entre o tronco e o corpo do atuador, que é redondo, e fica
+    # mais grossa acima e abaixo do eixo. É ela que leva o torque de abrir o
+    # braço do disco de trás até o cubo do atuador da frente
     ya = P.TRONCO_LARGURA / 2 + FOLGA
     s = pino(a, (0, y_op, zs), (0, 1, 0), ya - y_op)
-    s += disco((0, ya, zs), (0, 1, 0), 48, 6)
-    s += caixa((x_ol - ESP, 0), (ya, ya + 6), (zs - 22, zs + 22))
-    s += caixa((x_ol - ESP, x_ol), (ya, ys), (zs - 22, zs + 22))
-    s += disco((x_ol - ESP, ys, zs), (1, 0, 0), d_chapa)
+    fatia = ((Pos(ys, zs) * _setor(90.0, *P.SELA_OMBRO))
+             & (Pos((ya + ys) / 2, zs) * Rectangle(ys - ya, 200)))
+    tras = Plane.YZ.offset(x_ol - ESP)
+    s += extrude(tras * (fatia + Pos(ys, zs) * Circle(P.RAIO_LUVA)), amount=ESP)
+    s += extrude(tras * (fatia - Pos(ys, zs) * Circle(raio + P.FOLGA_SELA)),
+                 amount=P.X_SELA - (x_ol - ESP))
+    # luva em volta do corpo do atuador lateral. Preso só pela face, o atuador
+    # dobraria o disco de trás quando o braço é forçado de lado; com a luva,
+    # o corpo dele apoia na ponta dela, que trabalha como uma cinta. A luva
+    # para antes do plugue do atuador, que entra pela frente
+    anel = Circle(P.RAIO_LUVA) - Circle(raio + P.FOLGA_SELA)
+    s += extrude(Plane.YZ.offset(x_ol) * (Pos(ys, zs) * anel), amount=P.X_LUVA - x_ol)
     s -= furo((x_ol, ys, zs), (1, 0, 0), a.d_flange + 2)
     p.append(Peca("Suporte do ombro", s, "estrutura", g, chave_massa="braco",
                   impressa=True, elo=1))
 
-    # braço: do atuador lateral do ombro para o de giro
+    # braço: do atuador lateral do ombro para o de giro. Uma coluna atrás, que
+    # enche a casca do disco do suporte do ombro para trás; um piso embaixo,
+    # com o contorno de dentro da casca, onde o atuador de giro é preso pela
+    # face; e um encosto, que é a coluna avançando até o corpo desse atuador
     xb = x_ol - ESP - FOLGA - 2
+    z_chao, z_alto = z_gb - ESP, zs + P.ALTO_BRACO
+    dentro = perfil_braco().miolo(pele, z_chao, z_alto, passo=8.0)
     s = pino(a, (x_ol, ys, zs), (-1, 0, 0), x_ol - xb)
-    s += disco((xb - ESP, ys, zs), (1, 0, 0), 44)
-    s += caixa((xb - ESP, xb), (ys - 20, ys + 20), (z_gb - ESP, zs))
-    s += caixa((xb - ESP, 0), (ys - 20, ys + 20), (z_gb - ESP, z_gb))
-    s += disco((0, ys, z_gb - ESP), (0, 0, 1), d_chapa)
+    s += dentro & caixa((-200, xb), (ys - 100, ys + 100), (z_chao - 1, z_alto + 1))
+    s += dentro & caixa((-200, 200), (ys - 100, ys + 100), (z_chao - 1, z_gb))
+    # encosto: atrás do atuador de giro a coluna avança até o corpo dele
+    z_encosto = z_gb + comp + 1.0
+    encosto = dentro & caixa((-200, -P.ENCOSTO_BRACO), (ys - 100, ys + 100), (z_gb - 1, z_encosto))
+    s += encosto - disco((0, ys, z_gb), (0, 0, 1), 2 * (raio + P.FOLGA_SELA), comp + 4)
     s -= furo((0, ys, z_gb), (0, 0, 1), a.d_flange + 2)
-    # janela na chapa de trás, por onde sai o plugue do atuador de giro
+    # bolso na coluna para o plugue do atuador de giro, e canal no encosto por
+    # onde o plugue passa quando o atuador entra. O canal é aberto para cima:
+    # o cabo sobe por ele e segue por cima do atuador de giro
     z_plugue = z_gb + comp - 6.5
-    s -= caixa((xb - ESP - 1, xb + 1), (ys - 11, ys + 11), (z_plugue - 6, z_plugue + 6))
+    s -= caixa((xb - P.BOLSO_PLUGUE, xb + 1), (ys - 11, ys + 11), (z_plugue - 6, z_encosto))
+    s -= caixa((xb, 1 - P.ENCOSTO_BRACO), (ys - 11, ys + 11), (z_plugue - 6, z_encosto + 1))
     p.append(Peca("Braço", s, "estrutura", g, chave_massa="braco", impressa=True, elo=2))
 
     # garfo do cotovelo: do giro do braço para o cotovelo
     zg = z_gb - ESP - FOLGA
+    # o teto tem o contorno de dentro da gola do braço, do cubo para fora. A
+    # chapa de lado vai dele até o eixo do cotovelo, e para trás até a casca,
+    # por dentro da cotoveleira; na frente ela para onde o antebraço passa
+    # quando dobra
+    gola = perfil_gola_braco()
     s = pino(a, (0, ys, z_gb), (0, 0, -1), z_gb - zg)
-    s += disco((0, ys, zg - ESP), (0, 0, 1), 40)    # 40 e não 44: o plugue do cotovelo sobe ao lado
-    s += caixa((-20, 20), (ys, y_cot + ESP), (zg - ESP, zg))
-    s += caixa((-20, 20), (y_cot, y_cot + ESP), (zc, zg))
+    cx, cy, ax, ay, n = gola.em(zg - ESP)
+    teto = extrude(secao(zg - ESP, cx, cy, ax - pele, ay - pele, n), amount=ESP, dir=(0, 0, 1))
+    # do lado de dentro o teto para na borda do cubo: dali em diante ele não
+    # leva carga, e é por ali que sobe o plugue do atuador do cotovelo
+    s += teto & caixa((-200, 200), (ys - 20, ys + 100), (zg - ESP - 1, zg + 1))
+    s += (gola.miolo(pele, zc, zg - ESP, passo=8.0)
+          & caixa((-200, P.FRENTE_GARFO), (y_cot, y_cot + ESP), (zc, zg)))
     s += disco((0, y_cot, zc), (0, 1, 0), d_chapa)
     s -= furo((0, y_cot, zc), (0, 1, 0), a.d_flange + 2)
+    # cunha no canto de dentro, entre o teto e a chapa, por cima do atuador
+    fundo, frente = P.CUNHA_GARFO
+    cunha = (gola.miolo(pele, zc + 16, zg - ESP, passo=8.0)
+             & caixa((-200, frente), (y_cot - fundo, y_cot), (zc + 16, zg - ESP)))
+    s += cunha - furo((0, ys, zc), (0, 1, 0), 2 * raio + 1.0, 200.0)
     p.append(Peca("Garfo do cotovelo", s, "estrutura", g, chave_massa="braco",
                   impressa=True, elo=3))
 
@@ -499,10 +548,18 @@ def braco():
     yab = y_cot + ESP + FOLGA
     z_servo = zp + 14.0
     s = pino(a, (0, y_cot, zc), (0, 1, 0), yab - y_cot)
-    s += disco((0, yab, zc), (0, 1, 0), 44)
+    s += disco((0, yab, zc), (0, 1, 0), P.D_DISCO_ANTEBRACO)
     # a chapa de fora só desce 40 mm do eixo; dali uma ombreira volta para o
     # centro, e o resto do antebraço fica na linha do braço e pode ser fino
-    s += caixa((-20, 20), (yab, yab + ESP), (zc - 40, zc))
+    meia = P.MEIA_CHAPA_ANTEBRACO
+    # o canto de baixo da frente é chanfrado: com o cotovelo dobrado 120° ele
+    # passaria do fundo do braço, que fica 36,5 mm acima do eixo
+    dobra = math.radians(LIMITES_BRACO[3][1])
+    z_chanfro = (meia * math.sin(dobra) - P.FUNDO_DO_BRACO) / -math.cos(dobra)
+    x_chanfro = (P.FUNDO_DO_BRACO + 40 * math.cos(dobra)) / math.sin(dobra)
+    chapa = Polygon((-meia, zc - 40), (x_chanfro, zc - 40), (meia, zc + z_chanfro), (meia, zc),
+                    (-meia, zc), align=None)
+    s += _perfil_xz(yab, yab + ESP, chapa)
     s += caixa((-20, 12), (ys + 17, yab + ESP), (zc - 66, zc - 36))   # recuada na frente, para o cotovelo dobrar 120°
     # o corpo do antebraço para 60 mm abaixo do eixo: mais alto, o canto da
     # frente dele bate no disco de baixo do braço com o cotovelo perto de 115°

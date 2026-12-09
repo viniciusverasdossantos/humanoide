@@ -2,7 +2,7 @@
 
 Robô humanoide bípede de 90 cm com estrutura e carenagem impressas em 3D, atuadores comprados prontos e visual de carenagem branca com visor preto. Qualquer peça impressa que quebrar pode ser reimpressa.
 
-Estado: especificação na versão 0.20; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
+Estado: especificação na versão 0.21; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
 
 ![Prévia da carenagem](docs/imagens/previa-vistas.png)
 
@@ -85,4 +85,4 @@ Gerar a prévia da carenagem (cerca de dois minutos):
 | `cad/varrer_juntas.py` | Teste extra: varre cada junta da perna de 5 em 5° à procura de colisão (cerca de um minuto) |
 | `cad/conferir_carenagem.py` | Teste das cascas da prévia com as juntas dobradas, pernas e braços (cerca de um minuto). O resultado fica em `cad/saida/carenagem-poses.md` |
 | `cad/conferir_cabeca.py` | Teste do movimento da cabeça, giro e inclinação, com os braços em repouso e levantados (cerca de um minuto). O resultado fica em `cad/saida/cabeca-poses.md` |
-| `cad/resistencia.py` | Conta de resistência das pernas, da pelve, da cintura, do peito e da cabeça, peça por peça (segundos). O resultado fica em `cad/saida/resistencia-pernas.md` |
+| `cad/resistencia.py` | Conta de resistência das pernas, da pelve, da cintura, do peito, da cabeça e dos braços, peça por peça (segundos). O resultado fica em `cad/saida/resistencia-pernas.md` |

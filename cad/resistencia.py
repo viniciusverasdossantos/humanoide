@@ -1,4 +1,4 @@
-"""Conta de resistência das pernas, da pelve, da cintura, do peito e da cabeça: tornozelo com biela, canela, joelho,
+"""Conta de resistência das pernas, da pelve, da cintura, do peito, da cabeça e dos braços: tornozelo com biela, canela, joelho,
 coxa, quadril, estrutura da pelve e caixa da bateria.
 
 Uso:  python cad/resistencia.py      (grava cad/saida/resistencia-pernas.md)
@@ -24,8 +24,8 @@ sys.path.insert(0, str(RAIZ))
 import dimensionamento as dim                      # noqa: E402
 from humanoide import parametros as P              # noqa: E402
 from humanoide.atuadores import RS00, RS06, STS3215    # noqa: E402
-from humanoide.perfil import (Z_ALTO_PEITO, chaves_cintura, perfil_canela,   # noqa: E402
-                              perfil_coxa)
+from humanoide.perfil import (Z_ALTO_PEITO, chaves_cintura, perfil_braco,    # noqa: E402
+                              perfil_canela, perfil_coxa, perfil_gola_braco, z_giro_braco)
 
 # ------------------------------------------------------------------- materiais
 # PA-CF seco. As folhas de dados dão de 63 a 88 MPa de tração no plano das
@@ -187,6 +187,117 @@ def secao_garganta(passo=0.25):
                 fundo=a + r, raio=(a + r - fundura) / 2)
 
 
+def secao_grade(dentro, u, v, passo=0.25):
+    """Seção qualquer, dada por uma função dentro(u, v), varrida numa grade.
+    Devolve a área, o módulo de flexão com a tensão variando ao longo de u e
+    ao longo de v, e as duas medidas de fora."""
+    pontos = []
+    for i in range(int((u[1] - u[0]) / passo)):
+        a = u[0] + passo * (i + 0.5)
+        for j in range(int((v[1] - v[0]) / passo)):
+            b = v[0] + passo * (j + 0.5)
+            if dentro(a, b):
+                pontos.append((a, b))
+    da = passo * passo
+    ug = sum(a for a, _ in pontos) / len(pontos)
+    vg = sum(b for _, b in pontos) / len(pontos)
+    iu = sum((a - ug) ** 2 for a, _ in pontos) * da
+    iv = sum((b - vg) ** 2 for _, b in pontos) * da
+    us, vs = [a for a, _ in pontos], [b for _, b in pontos]
+    # espessura ao longo de u em cada tira de v, para a torção
+    tiras = {}
+    for _, b in pontos:
+        tiras[b] = tiras.get(b, 0.0) + passo
+    return dict(area=len(pontos) * da, w_u=iu / max(abs(a - ug) for a in us),
+                w_v=iv / max(abs(b - vg) for b in vs),
+                du=max(us) - min(us) + passo, dv=max(vs) - min(vs) + passo,
+                j_tiras=sum(t ** 3 for t in tiras.values()) * passo / 3,
+                grossa=max(tiras.values()))
+
+
+def tau_secao(momento, s):
+    """Torção de uma seção maciça larga em v e fina em u, pela maior de duas
+    estimativas: o retângulo de mesma largura e mesma área, e a soma de tiras
+    (J = soma de t³/3, com o desconto das pontas), que enxerga um rasgo no
+    meio da seção."""
+    media = s["area"] / s["dv"]
+    j = s["j_tiras"] * (1 - 0.63 * media / s["dv"])
+    return max(tau_torcao(momento, s["dv"], media), momento * s["grossa"] / j)
+
+
+def secao_sela():
+    """Suporte do ombro entre o disco de trás e o cubo, cortado de frente para
+    trás: a luva em volta do atuador mais a sela do lado do tronco."""
+    r0 = RAIO_00 + P.FOLGA_SELA
+    a0, a1 = P.SELA_OMBRO
+    borda = P.TRONCO_LARGURA / 2 + P.FOLGA - P.Y_OMBRO      # face da sela do lado do tronco
+
+    def dentro(y, z):
+        r = math.hypot(y, z)
+        if r < r0:
+            return False
+        if r <= P.RAIO_LUVA:
+            return True
+        return y >= borda and a0 <= math.degrees(math.atan2(z, y)) % 360 <= a1
+    return secao_grade(dentro, (-40.0, 40.0), (-40.0, 40.0))
+
+
+def secao_coluna(z):
+    """Braço na altura z: a coluna de trás, que é o que fica dentro da casca,
+    menos a pele, da face da frente dela para trás; do alto do atuador de
+    giro para baixo, mais o encosto, que avança até o corpo do atuador, menos
+    o bolso e o canal do plugue."""
+    perfil = perfil_braco()
+    no_canal = Z_GB + COMP_00 - 12.5 <= z <= Z_ENCOSTO
+    oco = RAIO_00 + P.FOLGA_SELA
+
+    def dentro(x, y):
+        if not perfil.contem(x, y, z, folga=P.PELE_COXA):
+            return False
+        if no_canal and x >= X_COLUNA - P.BOLSO_PLUGUE and abs(y - P.Y_OMBRO) <= 11:
+            return False
+        if x <= X_COLUNA:
+            return True
+        return (z <= Z_ENCOSTO and x <= -P.ENCOSTO_BRACO
+                and math.hypot(x, y - P.Y_OMBRO) >= oco)
+    return secao_grade(dentro, (-56.0, 0.0), (P.Y_OMBRO - 36, P.Y_OMBRO + 36))
+
+
+def largura_casca(perfil, z, fixo, eixo, limite=None):
+    """Largura da casca por dentro, menos a pele, numa altura: ao longo de y
+    com x fixo (eixo "y") ou ao longo de x com y fixo (eixo "x"). `limite` é
+    até onde a peça vai nesse sentido."""
+    conta_, passo = 0, 0.1
+    for i in range(-800, 2400):
+        t = i * passo
+        if limite is not None and t > limite:
+            break
+        x, y = (fixo, t) if eixo == "y" else (t, fixo)
+        conta_ += perfil.contem(x, y, z, folga=P.PELE_COXA)
+    return conta_ * passo
+
+
+def secao_teto_garfo():
+    """Teto do garfo do cotovelo no canto com a chapa de lado, cortado de
+    lado: os 8 mm do teto e, por baixo, a cunha, que desce até o corpo do
+    atuador do cotovelo. Devolve a largura e a espessura em cada ponto."""
+    gola = perfil_gola_braco()
+    z_meio = Z_TETO_GARFO - ESP / 2
+    fundo = P.Z_COTOVELO + 16.0
+    tiras, passo = [], 0.25
+    for i in range(-240, 160):
+        x = i * passo
+        if not gola.contem(x, Y_COT - 2.0, z_meio, folga=P.PELE_COXA):
+            continue
+        t = ESP
+        if x <= P.CUNHA_GARFO[1]:
+            sobre = math.sqrt(max(0.0, (RAIO_00 + 0.5) ** 2 - x * x))
+            t = Z_TETO_GARFO - max(fundo, P.Z_COTOVELO + sobre)
+        tiras.append(t)
+    return dict(largura=len(tiras) * passo, w=sum(t * t for t in tiras) * passo / 6,
+                j=sum(t ** 3 for t in tiras) * passo / 3, grossa=max(tiras), fina=min(tiras))
+
+
 def tau_torcao(momento, b, t):
     """Corte máximo na torção de uma seção retangular b x t (t é o lado menor)."""
     return momento / ((1 / 3 - 0.21 * t / b * (1 - t ** 4 / (12 * b ** 4))) * b * t * t)
@@ -216,6 +327,16 @@ X_CABECA, Z_CABECA = P.CABECA_X, P.ALTURA - P.CABECA_RZ_CIMA
 # com a cabeça inclinada, quanto o centro dela fica à frente do eixo de inclinação (mm)
 BRACO_CABECA = ((Z_CABECA - P.Z_INCLINA) * math.sin(math.radians(P.INCLINA_CABECA))
                 + X_CABECA * math.cos(math.radians(P.INCLINA_CABECA)))
+# braço esquerdo, como em esqueleto.braco()
+COMP_00 = RS00.l_corpo + RS00.l_tampa               # do rosto de fixação ao fundo do atuador
+RAIO_00 = RS00.d_corpo / 2
+X_OL = -COMP_00 / 2                                 # face do atuador lateral do ombro
+X_COLUNA = X_OL - ESP - P.FOLGA - 2                 # face da frente da coluna do braço
+Z_GB = z_giro_braco()                               # face do atuador de giro do braço
+Y_COT = P.Y_OMBRO + COMP_00 / 2 - P.DESVIO_COTOVELO     # face do atuador do cotovelo
+Z_TETO_GARFO = Z_GB - ESP - P.FOLGA                 # alto do teto do garfo do cotovelo
+Z_ENCOSTO = Z_GB + COMP_00 + 1.0                    # alto do encosto atrás do atuador de giro
+MAO = (dim.L_ANTEBRACO + 0.06) * 1000               # do cotovelo ao meio da mão (mm)
 # garganta: a seção mais fina do pescoço, onde o cone da frente encontra a bola
 Z_GARGANTA = P.Z_INCLINA - P.BOLA_PESCOCO * math.cos(math.radians(P.GARGANTA[0]))
 
@@ -271,6 +392,33 @@ def casos():
                f"dois servos do pescoço travados no torque máximo ({num(TORQUE_SERVO)} N·m cada)"),
         V=v_cab, H=dim.EMPURRAO_LATERAL * v_cab, inclina=TORQUE_SERVO * 1000,
         giro=TORQUE_SERVO * 1000)
+    # braço: o que manda é momento. No uso normal, o braço esticado na
+    # horizontal com a carga útil; no extremo, o torque de pico do atuador em
+    # qualquer direção, em cada junta
+    alem_do_giro = [
+        (dim.m("atuador_pequeno"), dim.L_BRACO),
+        (dim.m("antebraco"), dim.L_BRACO + dim.L_ANTEBRACO / 2),
+        (dim.m("servo"), dim.L_BRACO + dim.L_ANTEBRACO - 0.01),
+        (dim.m("garra") + dim.m("servo"), dim.L_BRACO + dim.L_ANTEBRACO + 0.03),
+        (dim.CARGA_UTIL, dim.L_BRACO + dim.L_ANTEBRACO + 0.06)]
+    d_giro = dim.Z_OMBRO - Z_GB / 1000
+    no_giro = sum(m * dim.G * (d - d_giro) for m, d in alem_do_giro)
+    no_cotovelo = [x[3] for x in dim.torques() if x[0] == "Cotovelo"][0]
+    fator = dim.FATOR_DINAMICO * 1000
+    normal["braco"] = dict(
+        texto=(f"o braço esticado na horizontal segurando {dim.CARGA_UTIL * 1000:.0f} g, vezes "
+               f"{dim.FATOR_DINAMICO:.0f} pelo tranco"),
+        ombro=fator * OMBRO_CARGA, giro=fator * no_giro, cotovelo=fator * no_cotovelo,
+        torce=fator * dim.CARGA_UTIL * dim.G * 0.05,
+        peso_giro=dim.FATOR_DINAMICO * sum(m for m, _ in alem_do_giro) * dim.G,
+        peso_cotovelo=dim.FATOR_DINAMICO * sum(m for m, _ in alem_do_giro[1:]) * dim.G)
+    pico = PICO_00 * 1000
+    extremo["braco"] = dict(
+        texto=(f"{num(PICO_00)} N·m, o torque de pico do atuador, em qualquer direção e em cada "
+               f"junta. No cotovelo isso é uma força de {pico / MAO:.0f} N na mão. Torcendo o "
+               f"antebraço, o servo do punho travado ({num(TORQUE_SERVO)} N·m)"),
+        ombro=pico, giro=pico, cotovelo=pico, torce=TORQUE_SERVO * 1000,
+        peso_giro=normal["braco"]["peso_giro"], peso_cotovelo=normal["braco"]["peso_cotovelo"])
     return normal, extremo
 
 
@@ -490,6 +638,7 @@ def conta(c):
     r += conta_cintura(c)
     r += conta_peito(c)
     r += conta_cabeca(c)
+    r += conta_braco(c)
 
     # ---- pé
     m_pe = momento_lado(c, Y_SUPORTE, 0.0)
@@ -717,6 +866,82 @@ def conta_cabeca(c):
     return r
 
 
+def conta_braco(c):
+    """Braço. As quatro peças são em L e seguram o atuador só de um lado: o
+    que manda é o momento, que pode vir em qualquer direção conforme a pose.
+    Cada seção é conferida no sentido mais fraco dela."""
+    r = []
+    b = c["braco"]
+    # ---- suporte do ombro, impresso com o disco de trás na mesa e a luva de pé
+    s = secao_sela()
+    r.append(("Suporte do ombro", "luva mais sela, entre o disco de trás e o cubo: flexão no "
+              "sentido mais fraco (entre camadas)", b["ombro"] / min(s["w_u"], s["w_v"]), CAMADAS,
+              "MPa"))
+    r_meio = P.RAIO_LUVA - P.LUVA_OMBRO / 2
+    r.append(("Suporte do ombro", f"luva de {num(P.LUVA_OMBRO)} mm: torção, como tubo fechado (corte "
+              "entre camadas)", b["ombro"] / (2 * math.pi * r_meio ** 2 * P.LUVA_OMBRO),
+              CORTE_CAMADAS, "MPa"))
+    # o atuador é preso pela face no disco de trás e o corpo dele apoia na
+    # ponta da luva: o momento de lado vira um par de forças, uma em cada ponta
+    alavanca = P.X_LUVA - X_OL - 10.0 + ESP / 2
+    r.append(("Suporte do ombro", "luva: tração, como uma cinta, nos 20 mm da ponta, com o corpo do "
+              "atuador forçando para fora", b["ombro"] / alavanca / 2 / (20.0 * P.LUVA_OMBRO), PLANO,
+              "MPa"))
+    r.append(("Suporte do ombro", "cubo de 36 mm, na junção com a sela: flexão",
+              b["ombro"] / (math.pi * 18.0 ** 3 / 4), PLANO, "MPa"))
+    # ---- as quatro juntas: parafusos
+    por_flange = 2 * b["ombro"] / (RS00.n_m4 * RS00.d_circ_m4 / 2)
+    r.append(("Braço, as quatro juntas", "parafuso M3 8.8 mais puxado do flange do atuador (6 no "
+              f"círculo de {RS00.d_circ_m4:.0f} mm): tração", por_flange / M3_AREA, ACO_88, "MPa"))
+    arruela = math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)
+    r.append(("Braço, as quatro juntas", "o mesmo parafuso: plástico sob arruela de 7 mm",
+              por_flange / arruela, ESMAGA, "MPa"))
+    por_carcaca = 2 * b["ombro"] / (RS00.n_m3 * RS00.d_circ_m3 / 2)
+    r.append(("Braço, as quatro juntas", "parafuso M3 mais puxado da carcaça do atuador (6 no "
+              f"círculo de {RS00.d_circ_m3:.0f} mm): plástico sob arruela de 7 mm",
+              por_carcaca / arruela, ESMAGA, "MPa"))
+    # ---- braço, impresso com o piso na mesa e a coluna de pé
+    s = secao_coluna(Z_ENCOSTO + 2.0)
+    r.append(("Braço", "coluna de trás, logo acima do atuador de giro: flexão no sentido mais fraco "
+              "(entre camadas)", b["ombro"] / min(s["w_u"], s["w_v"]), CAMADAS, "MPa"))
+    r.append(("Braço", "coluna de trás, na mesma altura: torção (corte entre camadas)",
+              tau_secao(b["ombro"], s), CORTE_CAMADAS, "MPa"))
+    s = secao_coluna(Z_GB + COMP_00 - 6.5)
+    r.append(("Braço", "coluna com o encosto, na altura do bolso do plugue: flexão no sentido mais "
+              "fraco (entre camadas)", b["ombro"] / min(s["w_u"], s["w_v"]), CAMADAS, "MPa"))
+    r.append(("Braço", "coluna com o encosto, na mesma altura: torção (corte entre camadas)",
+              tau_secao(b["ombro"], s), CORTE_CAMADAS, "MPa"))
+    piso = largura_casca(perfil_braco(), Z_GB - ESP / 2, X_COLUNA, "y")
+    r.append(("Braço", f"piso de {ESP:.0f} mm, entre a coluna e o atuador de giro, sem contar o "
+              "encosto: flexão",
+              b["giro"] / w_ret(piso, ESP), PLANO, "MPa"))
+    r.append(("Braço", "piso, no mesmo lugar: torção", tau_torcao(b["giro"], piso, ESP),
+              CORTE_PLANO, "MPa"))
+    # ---- garfo do cotovelo, impresso com a chapa de lado na mesa
+    gola = perfil_gola_braco()
+    chapa = largura_casca(gola, P.Z_COTOVELO + 33.0, Y_COT + ESP / 2, "x", P.FRENTE_GARFO)
+    r.append(("Garfo do cotovelo", f"chapa de lado de {ESP:.0f} mm, entre o atuador do cotovelo e o "
+              "teto: flexão para o lado", b["cotovelo"] / w_ret(chapa, ESP), PLANO, "MPa"))
+    r.append(("Garfo do cotovelo", "chapa de lado, no mesmo lugar: torção",
+              tau_torcao(b["cotovelo"], chapa, ESP), CORTE_PLANO, "MPa"))
+    t = secao_teto_garfo()
+    r.append(("Garfo do cotovelo", "teto com a cunha, no canto com a chapa de lado: flexão (entre "
+              "camadas)", b["giro"] / t["w"], CAMADAS, "MPa"))
+    r.append(("Garfo do cotovelo", "teto com a cunha, no mesmo lugar: torção (corte entre camadas)",
+              b["giro"] * t["grossa"] / t["j"], CORTE_CAMADAS, "MPa"))
+    # ---- antebraço, impresso com a chapa de fora na mesa
+    dobra = math.radians(120.0)
+    na_ombreira = (P.FUNDO_DO_BRACO + 36.0 * math.cos(dobra)) / math.sin(dobra)
+    chapa = P.MEIA_CHAPA_ANTEBRACO + min(P.MEIA_CHAPA_ANTEBRACO, na_ombreira)
+    r.append(("Antebraço", f"chapa de fora de {ESP:.0f} mm, entre o disco e a ombreira: flexão para "
+              "o lado", b["cotovelo"] / w_ret(chapa, ESP), PLANO, "MPa"))
+    r.append(("Antebraço", "a mesma chapa: flexão no plano dela, com o torque do cotovelo",
+              b["cotovelo"] / w_ret(ESP, chapa), PLANO, "MPa"))
+    r.append(("Antebraço", "a mesma chapa: torção", tau_torcao(b["torce"], chapa, ESP),
+              CORTE_PLANO, "MPa"))
+    return r
+
+
 def atuadores(c):
     """Esforços que passam pelo rolamento de saída de cada atuador e que o
     manual não diz se ele aguenta: (atuador, força radial N, momento N·m)."""
@@ -733,9 +958,18 @@ def atuadores(c):
         ("Ombro, frente (RobStride 00)", PESO_BRACO,
          (c["tronco"]["lado"] / 2 + PESO_BRACO * (Y_OMBRO - Y_DISCO_OMBRO)) / 1000),
         ("Ombro, lado (RobStride 00)", PESO_BRACO, c["tronco"]["frente"] / 2 / 1000),
+        ("Giro do braço (RobStride 00); a força é ao longo do eixo", c["braco"]["peso_giro"],
+         c["braco"]["giro"] / 1000),
+        ("Cotovelo (RobStride 00)", c["braco"]["peso_cotovelo"], c["braco"]["cotovelo"] / 1000),
         ("Pescoço, giro (STS3215); a força é ao longo do eixo", c["cabeca"]["V"],
          (c["cabeca"]["inclina"] + c["cabeca"]["H"] * (Z_CABECA - P.Z_PESCOCO)) / 1000),
     ]
+
+
+def teto_sela(graus):
+    """Espessura da sela do suporte do ombro num ângulo (180 é o meio dela), em mm."""
+    borda = P.Y_OMBRO - (P.TRONCO_LARGURA / 2 + P.FOLGA)
+    return borda / math.cos(math.radians(180.0 - graus)) - RAIO_00 - P.FOLGA_SELA
 
 
 def num(v):
@@ -747,7 +981,7 @@ def num(v):
 
 def relatorio():
     normal, extremo = casos()
-    r = ["# Resistência das pernas, da pelve, da cintura, do peito e da cabeça\n",
+    r = ["# Resistência das pernas, da pelve, da cintura, do peito, da cabeça e dos braços\n",
          "Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta "
          "aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. "
          "Não substitui o ensaio da perna impressa, na etapa 3.\n",
@@ -822,6 +1056,18 @@ def relatorio():
             ("Estrutura da cabeça", "de cabeça para baixo, com o prato na mesa",
              "as duas chapas sobem de pé, e a flexão delas com o torque de inclinar fica no plano "
              "das camadas"),
+            ("Suporte do ombro", "com o disco de trás na mesa e a luva de pé, com suporte sob o cubo",
+             "a luva trabalha como cinta e o disco como chapa, os dois no plano das camadas. A "
+             "flexão e a torção do conjunto ficam entre camadas, e a conta usa os valores mais "
+             "baixos"),
+            ("Braço", "com o piso na mesa e a coluna de pé, com suporte sob o cubo",
+             "a flexão e a torção do piso ficam no plano das camadas, e o encosto sobe sem "
+             "suporte. As da coluna ficam entre camadas, e a conta usa os valores mais baixos"),
+            ("Garfo do cotovelo", "com a chapa de lado na mesa e o teto de pé",
+             "a flexão e a torção da chapa de lado ficam no plano das camadas. As do teto ficam "
+             "entre camadas; por isso a cunha"),
+            ("Antebraço", "com a chapa de fora na mesa",
+             "a flexão e a torção da chapa ficam no plano das camadas"),
             ("Estrutura do peito", "com a chapa das costas na mesa e a frente aberta para cima",
              "a flexão da chapa das costas fica no plano das camadas e os furos dos discos dos "
              "ombros saem de pé. Foi desenhada para sair sem suporte; falta conferir no fatiador "
@@ -1007,6 +1253,46 @@ def relatorio():
              "cobre é a queda do robô sobre a cabeça, que só se resolve com ensaio. Os furos dos "
              "parafusos dos discos dos servos e os da carcaça do servo de inclinação não estão no "
              "modelo: não achei a posição deles nas folhas de dados do servo.\n")
+
+    r.append("## Braço\n")
+    coluna, teto = secao_coluna(Z_ENCOSTO + 2.0), secao_teto_garfo()
+    r.append("No braço o que manda é momento, e ele pode vir em qualquer direção, conforme a pose. "
+             f"No uso normal: {normal['braco']['texto']} ({num(normal['braco']['ombro'] / 1000)} N·m "
+             f"no ombro, {num(normal['braco']['giro'] / 1000)} N·m no atuador de giro e "
+             f"{num(normal['braco']['cotovelo'] / 1000)} N·m no cotovelo). No caso extremo: "
+             f"{extremo['braco']['texto']}. A força que acompanha esses momentos é pequena e não "
+             "entra na conta.\n")
+    r.append("As quatro peças são em L e seguram o atuador só de um lado, pela face. Para "
+             "aguentar o momento no sentido mais fraco, elas enchem a casca por dentro, como as "
+             "chapas de fora da coxa:\n")
+    r.append(f"- **Suporte do ombro**: do atuador da frente do ombro para o lateral. Atrás, um disco "
+             f"de {ESP:.0f} mm, onde o atuador lateral é preso pela face. Em volta do corpo dele, uma "
+             f"luva de {num(P.LUVA_OMBRO)} mm de parede e {num(P.X_LUVA - X_OL)} mm de comprimento, "
+             "que cobre três quartos dele; mais à frente a casca do braço fecha e não sobra "
+             "espaço. Do lado do tronco, uma sela que "
+             f"enche o espaço entre o tronco e o atuador, de {teto_sela(180.0):.0f} mm no meio a "
+             f"{teto_sela(P.SELA_OMBRO[0]):.0f} mm em "
+             "cima, e que liga tudo ao cubo do atuador da frente. Sem a luva, o disco de trás "
+             "sozinho dobraria quando o braço é forçado de lado. A luva é redonda em volta do "
+             "eixo em que o braço abre, e a casca do braço gira por fora dela.")
+    r.append(f"- **Braço**: do atuador lateral do ombro para o de giro. Atrás, uma coluna que enche a "
+             f"casca, com {coluna['dv']:.0f} mm de largura e {coluna['du']:.0f} mm de espessura. "
+             f"Embaixo, um piso de {ESP:.0f} mm com o contorno de dentro da casca, onde o atuador de "
+             "giro é preso pela face. Atrás desse atuador a coluna avança até o corpo "
+             f"dele, dos dois lados do plugue, e para a frente até {P.ENCOSTO_BRACO:.0f} mm do eixo: "
+             "é o encosto. Nessa altura a coluna tem um bolso para o plugue, e sozinha não "
+             "aguentava a torção. O atuador entra pela frente, já com o cabo ligado.")
+    r.append(f"- **Garfo do cotovelo**: do atuador de giro para o do cotovelo. Um teto de {ESP:.0f} mm "
+             f"e uma chapa de lado de {ESP:.0f} mm, que vai para trás até a casca, por dentro da "
+             f"cotoveleira. No canto de dentro, por cima do atuador, uma cunha deixa o teto com "
+             f"{teto['fina']:.0f} a {teto['grossa']:.0f} mm.")
+    r.append(f"- **Antebraço**: a chapa de fora, que desce do eixo do cotovelo, passou de 40 para "
+             f"{2 * P.MEIA_CHAPA_ANTEBRACO:.0f} mm de largura, com um canto chanfrado para o "
+             "cotovelo dobrar 120°. O corpo do antebraço ainda é um volume.\n")
+    r.append("O que essa conta não cobre: a queda do robô sobre o braço, e o robô se apoiando ou "
+             "se levantando com as mãos. A luva só trabalha como cinta se ficar justa no corpo "
+             f"do atuador; o modelo deixa {num(P.FOLGA_SELA)} mm, a acertar na impressão. Os furos "
+             "dos parafusos e os rebaixos não estão no modelo.\n")
 
     r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
     r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "

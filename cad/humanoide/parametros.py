@@ -154,6 +154,39 @@ MASSA_ALTO_FALANTE = 0.04
 INCLINA_CABECA = 30.0            # graus, para cima e para baixo
 GIRA_CABECA = 70.0               # graus, para cada lado
 
+# braço. As quatro peças são em L e seguram o atuador só de um lado. Para
+# aguentar o torque de pico do atuador em qualquer direção, elas enchem a
+# casca por dentro, como as chapas de fora da coxa
+DESVIO_COTOVELO = 6.0    # quanto o atuador do cotovelo fica para dentro da linha do braço
+# sela do suporte do ombro: entre o tronco e o atuador lateral do ombro, do
+# disco de trás até X_SELA. Fica na fatia do lado do tronco por onde a casca
+# do braço nunca passa (ela é aberta de 30 a 212 graus e o braço abre até
+# 110: sobra de 140 a 212). Ângulos medidos a partir de +Y, subindo
+SELA_OMBRO = (143.0, 209.0)
+X_SELA = 20.0
+FOLGA_SELA = 0.3         # entre a sela e o corpo do atuador, que é preso nela
+# luva: tubo fino em volta do corpo do atuador lateral do ombro, do disco de
+# trás até X_LUVA. Mais à frente a casca do braço fecha e não sobra parede
+# para ela. É redonda em volta do eixo em que o braço abre, e a casca do
+# braço gira por fora dela
+LUVA_OMBRO = 2.5
+RAIO_LUVA = 57.0 / 2 + FOLGA_SELA + LUVA_OMBRO
+X_LUVA = 12.0
+ALTO_BRACO = 26.0        # a coluna de trás do braço sobe este tanto acima do eixo do ombro
+BOLSO_PLUGUE = 7.0       # fundura do bolso do plugue do atuador de giro, na coluna do braço
+# encosto: do piso até 1 mm acima do atuador de giro, a coluna do braço avança
+# até o corpo dele, dos dois lados do plugue, e para a frente até este tanto
+# atrás do eixo. Compensa o bolso do plugue, que enfraquece a coluna. O
+# atuador continua entrando pela frente, já com o cabo ligado
+ENCOSTO_BRACO = 24.0
+FRENTE_GARFO = 20.0      # a chapa do garfo do cotovelo vai até este tanto à frente do eixo
+# cunha no canto entre o teto e a chapa do garfo: enche o espaço acima do
+# atuador do cotovelo, da chapa para dentro e até este tanto à frente do eixo
+CUNHA_GARFO = (25.0, 12.0)
+D_DISCO_ANTEBRACO = 56.0     # disco do antebraço, por baixo da tampa do cotovelo
+MEIA_CHAPA_ANTEBRACO = 26.0  # meia largura da chapa que desce desse disco
+FUNDO_DO_BRACO = 35.5    # com o cotovelo todo dobrado, a chapa do antebraço sobe até aqui acima do eixo
+
 # impressora
 VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)
 

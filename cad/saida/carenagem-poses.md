@@ -44,7 +44,7 @@ Com a perna na vertical e o outro pé parado no chão, o pé inclina 12° com a 
 
 ## Braços
 
-Em repouso, 6 pares de peças já se cruzam, por projeto: pinos e discos que passam pelo centro de uma junta, dentro da casca vizinha.
+Em repouso, 4 pares de peças já se cruzam, por projeto: pinos e discos que passam pelo centro de uma junta, dentro da casca vizinha.
 
 | Pose | Resultado |
 |---|---|

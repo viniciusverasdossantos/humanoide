@@ -21,8 +21,9 @@ from . import parametros as P
 from .atuadores import RS00, RS06
 from .esqueleto import (DESVIO_COTOVELO, Peca, centro_da_cabeca, circulos_pe, contorno_pe,
                         espelhar, meia_largura_pe, montar, ovo)
-from .perfil import (R_PEITO, Z_PEITO, Perfil, chaves_cintura, perfil_bacia, perfil_canela,
-                     perfil_coxa, perfil_peito, secao)
+from .perfil import (R_PEITO, Z_PEITO, Perfil, chaves_cintura, perfil_antebraco, perfil_bacia,
+                     perfil_braco, perfil_canela, perfil_coxa, perfil_gola_braco, perfil_peito,
+                     secao)
 
 # peças do esqueleto que a carenagem substitui ou escurece
 SUBSTITUIDAS = ("Tronco", "Pelve", "Cabeça", "Visor")
@@ -316,55 +317,6 @@ def perna():
 
 
 # ----------------------------------------------------------------------- braço
-MEIO_BRACO = 31.8        # meia largura da casca do braço, do atuador de giro para baixo
-
-
-def perfil_braco():
-    """Seção oval do atuador de giro até o ombro, com uma calota em cima,
-    redonda em volta do eixo que abre o braço. Na altura do ombro a seção é
-    mais cheia nos cantos: com ela oval, os ocos do atuador lateral e do disco
-    do suporte furavam a parede na frente e atrás."""
-    ys, zs = P.Y_OMBRO, P.Z_OMBRO
-    z_gb = int(zs - RS00.d_corpo / 2 - 16 - RS00.l_corpo - RS00.l_tampa)   # como no esqueleto
-    return Perfil([
-        (z_gb - 8.4, -50, 32.5, ys - MEIO_BRACO, ys + MEIO_BRACO, 3.0),
-        (z_gb + 45, -50.5, 33, ys - MEIO_BRACO, ys + MEIO_BRACO, 3.0),
-        (zs - 30, -51.5, 34.5, ys - 33.5, ys + 33.5, 3.3),
-        (zs, -52, 35, ys - 34, ys + 34, 3.6),
-        (zs + 38, -52, 35, ys - 34, ys + 34, 3.6),
-    ], fecho=(0, 38), p=2.2)
-
-
-def perfil_gola_braco():
-    """Continuação do braço abaixo do atuador de giro, até o cotovelo. Gira
-    com o garfo do cotovelo. Atrás ela afina na direção do cotovelo."""
-    ys, zs, zc = P.Y_OMBRO, P.Z_OMBRO, P.Z_COTOVELO
-    z_gb = int(zs - RS00.d_corpo / 2 - 16 - RS00.l_corpo - RS00.l_tampa)
-    return Perfil([
-        (zc - 34, -35, 30, ys - 33, ys + MEIO_BRACO, 2.8),
-        (zc, -40, 32, ys - 33, ys + MEIO_BRACO, 2.8),
-        (zc + 35, -47, 32.5, ys - 33, ys + MEIO_BRACO, 3.0),
-        (z_gb - 9.4, -50, 32.5, ys - MEIO_BRACO, ys + MEIO_BRACO, 3.0),
-    ])
-
-
-def perfil_antebraco():
-    """Começa logo abaixo da junta do cotovelo, na largura dela, e afina até o
-    punho. Por dentro ele desce reto, na linha do braço; por fora ele abre
-    aos poucos para cobrir a chapa que desce do eixo do cotovelo."""
-    ys, zc, zp = P.Y_OMBRO, P.Z_COTOVELO, P.Z_PUNHO
-    y_fora = ys + (RS00.l_corpo + RS00.l_tampa) / 2 - DESVIO_COTOVELO + 2 * P.ESP + P.FOLGA + 0.5
-    return Perfil([
-        (zp + 9, -36, 31, ys - 20, ys + 20.5, 3.8),
-        (zp + 22, -38, 32, ys - 21, ys + 23, 3.8),          # cantos cheios: cobre o servo do punho
-        (zp + 40, -38, 33, ys - 22.5, ys + 26, 4.0),
-        (zc - 95, -37.5, 33, ys - 22.5, ys + 30, 3.9),
-        (zc - 78, -36.5, 33, ys - 22.5, ys + 34.5, 3.8),
-        (zc - 60, -35, 33, ys - 22.5, y_fora + 2.5, 3.6),
-        (zc - 33, -33, 32, ys - 22.5, y_fora + 3.5, 3.4),   # 2,5 mm abaixo do disco do garfo do cotovelo
-    ], fecho=(4, 3))
-
-
 def braco():
     """Cascas do braço esquerdo, com o braço pendurado reto (zero das juntas)."""
     g = "braco_e"
@@ -383,9 +335,10 @@ def braco():
     s -= extrude(atras * (vao - Circle(raio + 0.4)), amount=61)
     # oco onde fica o atuador lateral do ombro, que não gira com o braço
     s -= extrude(Plane.YZ.offset(-comp / 2 - 1) * Pos(ys, zs) * Circle(raio + 0.4), amount=comp + 2)
-    # e o disco do suporte do ombro, atrás dele
-    s -= extrude(Plane.YZ.offset(-comp / 2 - P.ESP - 1) * Pos(ys, zs) * Circle(raio + 2.7),
-                 amount=P.ESP + 2)
+    # e o disco e a luva do suporte do ombro, atrás e em volta dele. A luva
+    # para em X_LUVA: mais à frente este oco furaria a calota
+    s -= extrude(Plane.YZ.offset(-comp / 2 - P.ESP - 1) * Pos(ys, zs) * Circle(P.RAIO_LUVA + 0.4),
+                 amount=P.ESP + 1 + comp / 2 + P.X_LUVA + 1)
     # embaixo do ombro, um rasgo para o plugue do atuador lateral, que não gira
     # com o braço
     x_plugue = -comp / 2 + comp - 6.5

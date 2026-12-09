@@ -52,7 +52,7 @@ MASSA = {
     "bateria": 1.20,          # 10S, cerca de 6 Ah
     "eletronica": 0.60,       # computador, CAN, conversores, botão de emergência
     "cabeca": 0.45,           # casca, visor, câmera, microfone, alto-falante
-    "braco": 0.15,
+    "braco": 0.37,            # suporte do ombro, braço e garfo do cotovelo maciços (0,32) mais as cascas
     "antebraco": 0.15,
     "garra": 0.12,
     "cabos_parafusos": 0.50,

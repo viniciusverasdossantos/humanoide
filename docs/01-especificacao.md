@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.20, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.21, 9 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -9,7 +9,7 @@ Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuad
 | Item | Definição |
 |---|---|
 | Altura | 90 cm |
-| Massa | 16,3 kg (estimativa; faixa provável de 16 a 18 kg) |
+| Massa | 16,8 kg (estimativa; faixa provável de 16 a 18 kg) |
 | Juntas | 26: 6 por perna, 5 por braço, 1 por mão (os quatro dedos fecham juntos), 2 no pescoço |
 | Atuadores | 20 comprados prontos, de dois modelos: 6 RobStride 06 (quadril, lado e frente, e joelho) e 14 RobStride 00 (giro do quadril, tornozelos e braços) |
 | Servos seriais | 6 Feetech STS3215: punhos, mãos e pescoço |
@@ -226,6 +226,27 @@ O pescoço e a cabeça do esqueleto eram só volumes. Viraram duas peças, e o m
 - **Conferência**: nenhuma interferência entre componentes; as 18 poses das pernas, as 58 poses das cascas e a varredura das juntas deram o mesmo resultado da versão 0.19.
 - **O que não foi feito**: os furos dos parafusos dos discos dos dois servos e os da carcaça do servo de inclinação, que não achei cotados nas folhas de dados; a bucha do pino; o caminho dos cabos da cabeça, do canal atrás do pescoço para dentro do peito, com folga para o giro; a espessura, a divisão e a fixação da casca da cabeça e do visor, que no esqueleto continuam sendo volumes; e o lugar do microfone.
 
+### O que mudou da versão 0.20
+
+As quatro peças de cada braço eram chapas simplificadas de 8 mm. Foram redesenhadas a partir da conta de resistência, que está em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+
+- **O que a conta mostrou nas chapas antigas**: duas não passavam. No suporte do ombro, a tira de 6 × 44 mm entre os dois atuadores ficava em 29 MPa de torção (o limite é 20) e 53 MPa de flexão no sentido fraco (o limite é 35). Na chapa de trás do braço, a janela do plugue deixava duas tiras de 9 mm, que iam a 73 MPa. As outras seções passavam com 1,07x.
+- **Regra de carga**: cada peça do braço aguenta 14 N·m, o torque de pico do atuador, em qualquer direção e em cada junta. O momento de lado numa junta é o torque de outro atuador em alguma pose. No cotovelo isso equivale a 67 N na mão. No uso normal a carga é o braço esticado na horizontal segurando 300 g, vezes 2: 6,1 N·m no ombro.
+- **Como ficaram**: as peças passaram a encher a casca por dentro, até 1 mm da superfície, como as chapas de fora da coxa.
+  - *Suporte do ombro* (68 g): o disco de trás, onde o atuador lateral é preso pela face; uma luva de 2,5 mm em volta do corpo desse atuador, com 37,5 mm de comprimento; e uma sela do lado do tronco, de 7 a 16 mm, que liga tudo ao cubo do atuador da frente.
+  - *Braço* (161 g): uma coluna atrás, com 56 mm de largura e 14 mm de espessura; um piso de 8 mm com o contorno de dentro da casca, onde o atuador de giro é preso; e um encosto, que é a coluna avançando até o corpo desse atuador, dos dois lados do plugue.
+  - *Garfo do cotovelo* (91 g): um teto de 8 mm, uma chapa de lado de 8 mm que vai para trás até a casca, por dentro da cotoveleira, e uma cunha no canto entre os dois, por cima do atuador do cotovelo.
+  - *Antebraço*: a chapa de fora passou de 40 para 52 mm de largura, com o canto da frente chanfrado. O corpo do antebraço continua sendo um volume.
+- **Resultado da conta**: tudo passa. No caso extremo as folgas menores são 1,2x (chapa de fora do antebraço), 1,3x (torção da coluna do braço, logo acima do atuador de giro) e 1,4x (piso do braço); no uso normal a menor é 3,1x. Fica perto do que a seção 10 pede: o plástico cede perto de 1,5 vez o pico do atuador. A queda do robô sobre o braço não entra na conta.
+- **Corrigido no caminho**: três desenhos intermediários foram descartados pelos testes. A chapa mais larga do antebraço batia no garfo com o cotovelo a 120°; daí o chanfro. Uma parede fechada em volta do atuador de giro resolvia a torção, mas o atuador não entrava nela na montagem; foi trocada pelo encosto, que deixa o atuador entrar pela frente. E a luva do ombro, quando ia até o fundo do atuador, furava a casca branca na frente do ombro; foi encurtada para 37,5 mm.
+- **Massa**: as três peças do ombro ao cotovelo passaram de 167 para 319 g por braço, se impressas maciças em PA-CF. A estimativa delas, com as cascas, subiu de 150 para 370 g. O robô foi de 16,35 para 16,79 kg e o centro de massa subiu de 487 para 491 mm.
+- **O que a massa custa**: os torques exigidos das pernas subiram cerca de 3%. O joelho a 60° numa perna só passou de 1,3x para 1,2x de folga, e o ombro segurando 300 g com o braço esticado, de 1,3x para 1,2x (seção 6.2). Na conta de resistência das pernas nenhuma peça deixou de passar; no passo normal a menor folga passou de 2,0x para 1,9x.
+- **Rolamentos**: o atuador de giro do braço e o do cotovelo entraram na lista dos rolamentos que o manual não cobre (seção 13): até 14 N·m de lado em cada um.
+- **Impressão**: o suporte do ombro com o disco de trás na mesa (54 × 75 × 63 mm), o braço com o piso na mesa e a coluna de pé (83 × 62 × 130 mm), o garfo com a chapa de lado na mesa (78 × 51 × 84 mm). O material das quatro peças passou de PETG-CF para PA-CF, que é o da conta.
+- **Aparência**: a silhueta não mudou, porque as peças ficam dentro das cascas. No alto do ombro, na fresta entre o peito e o braço, aparece um pouco mais de preto, que é a sela.
+- **Conferência**: nenhuma interferência entre componentes. As 4 peças do braço foram testadas contra todas as outras em 25 poses (abrir, levantar, girar e dobrar): só se cruzam nas duas poses que a especificação já proibia, com o braço girado para dentro e o cotovelo dobrado. As 18 poses das pernas, as 58 das cascas, as 105 da cabeça e a varredura das juntas deram o mesmo resultado da versão 0.20.
+- **O que não foi feito**: os furos e rebaixos dos parafusos (os do flange do atuador de giro atravessam a cunha do garfo); o caminho dos cabos pelas quatro juntas; a fixação das cascas brancas nas peças; e o corpo do antebraço, que no modelo é um bloco maciço de 228 g contra 150 g da estimativa. A ordem de montagem (cada atuador entra pela frente, já com o cabo ligado) foi pensada, mas não ensaiada.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -274,7 +295,7 @@ O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na o
 | Profundidade | 201 mm, de 91 mm atrás do eixo do tornozelo (mini PC) a 110 mm na frente |
 | Interferência entre atuadores, bateria e computador | Nenhuma, na pose em pé |
 | Colisão com as pernas dobradas | Nenhuma, em 18 poses nos limites de movimento; o giro para dentro com os pés lado a lado para em 29° |
-| Centro de massa, em pé | 487 mm de altura; 4 mm atrás do eixo do tornozelo |
+| Centro de massa, em pé | 491 mm de altura; 5 mm atrás do eixo do tornozelo |
 | Braços em repouso | Nenhuma colisão com o tronco, a pelve e as pernas |
 | Espaço para os plugues dos 14 RobStride 00 | Livre, em pé e nas 18 poses das pernas |
 
@@ -394,7 +415,7 @@ O projeto aberto mais parecido, o Berkeley Humanoid Lite (80 cm, 16 kg), usa red
 
 ### 5.4 Por que o RobStride 00 em todas as juntas pequenas
 
-A prévia da carenagem (seção 9.1) mostrou que os braços eram a parte mais distante da imagem de referência: 94 mm de largura, por causa do RobStride 02 de 78,5 mm dentro deles. Os braços pedem pouco torque (2,9 N·m contínuos no ombro e 1,1 N·m no cotovelo, seção 6.2), então cabe um modelo menor.
+A prévia da carenagem (seção 9.1) mostrou que os braços eram a parte mais distante da imagem de referência: 94 mm de largura, por causa do RobStride 02 de 78,5 mm dentro deles. Os braços pedem pouco torque (3,0 N·m contínuos no ombro e 1,1 N·m no cotovelo, seção 6.2), então cabe um modelo menor.
 
 | | RobStride 02 (antes) | RobStride 00 (escolhido) | RobStride 05 |
 |---|---|---|---|
@@ -403,11 +424,11 @@ A prévia da carenagem (seção 9.1) mostrou que os braços eram a parte mais di
 | Torque nominal e de pico | 6 e 17 N·m | 5 e 14 N·m | 1,6 a 1,8 e 5,5 N·m |
 | Preço | US$ 145 | US$ 125 | US$ 110 a 155 |
 
-O RobStride 05 não serve no ombro (1,6 N·m contínuos girando e 1,2 parado, para 2,9 exigidos). No giro do braço e no cotovelo ele caberia: mede 46 mm de diâmetro por 44 de comprimento (o RobStride 00 mede 57 por 51), e afinaria o braço de 64 para cerca de 53 mm, que é uma estimativa, porque não foi modelado. Mas o manual dá só 1,2 N·m contínuos com o eixo parado, e segurar 300 g com o antebraço na horizontal pede 1,1 (folga de 1,1x; com o RobStride 00 é 3,2x). Fiquei com o RobStride 00 nas quatro juntas pela folga e por ser uma peça só para comprar, desenhar e ter de reserva.
+O RobStride 05 não serve no ombro (1,6 N·m contínuos girando e 1,2 parado, para 3,0 exigidos). No giro do braço e no cotovelo ele caberia: mede 46 mm de diâmetro por 44 de comprimento (o RobStride 00 mede 57 por 51), e afinaria o braço de 64 para cerca de 53 mm, que é uma estimativa, porque não foi modelado. Mas o manual dá só 1,2 N·m contínuos com o eixo parado, e segurar 300 g com o antebraço na horizontal pede 1,1 (folga de 1,1x; com o RobStride 00 é 3,2x). Fiquei com o RobStride 00 nas quatro juntas pela folga e por ser uma peça só para comprar, desenhar e ter de reserva.
 
 O que essa troca custa:
 
-- **Menos folga no ombro**: segurar 300 g com o braço esticado na horizontal pede 2,9 N·m, e o RobStride 00 aguenta 3,6 N·m parado (1,3x). Com o RobStride 02 a folga era maior, mas não tenho o número parado dele.
+- **Menos folga no ombro**: segurar 300 g com o braço esticado na horizontal pede 3,0 N·m, e o RobStride 00 aguenta 3,6 N·m parado (1,2x). Com o RobStride 02 a folga era maior, mas não tenho o número parado dele.
 - **Plugue de lado**: o cabo sai pela lateral do atuador, e cada um dos oito atuadores dos braços precisa de 12 mm livres num ponto da volta (seção 3.1).
 
 Nos tornozelos o motivo é o mesmo. Com o RobStride 02 deitado sobre o pé, o sapato precisava de 105 mm de altura, e a junta do tornozelo (78,5 mm) era mais larga que a canela (72 mm). Com o RobStride 00 o sapato caiu para 77 mm e a junta para 57 mm. Na versão 0.15 o atuador deitado saiu do pé e foi para a panturrilha, e o sapato ficou com 41 mm.
@@ -424,7 +445,7 @@ O giro do quadril foi o último a trocar. Com o RobStride 02 dentro dela, a coxa
 
 O que essa troca custa no giro do quadril:
 
-- **Esforço de lado no rolamento de saída**: o atuador de giro fica no meio do caminho entre o quadril e o joelho. O que a perna transmite ao quadril passa pelo flange dele como flexão: 15 N·m no passo normal e 46 N·m no caso extremo da conta de resistência, mais 321 N ao longo do eixo. Isso já valia para o RobStride 02, mas o 00 é menor, e o manual dele não informa a carga que o rolamento admite. Se o fabricante der um valor baixo, ou se a bancada mostrar folga, a coxa ganha um rolamento de apoio em volta do atuador, o que devolve parte da largura.
+- **Esforço de lado no rolamento de saída**: o atuador de giro fica no meio do caminho entre o quadril e o joelho. O que a perna transmite ao quadril passa pelo flange dele como flexão: 15 N·m no passo normal e 47 N·m no caso extremo da conta de resistência, mais 329 N ao longo do eixo. Isso já valia para o RobStride 02, mas o 00 é menor, e o manual dele não informa a carga que o rolamento admite. Se o fabricante der um valor baixo, ou se a bancada mostrar folga, a coxa ganha um rolamento de apoio em volta do atuador, o que devolve parte da largura.
 
 ### 5.5 Servos seriais (6 unidades)
 
@@ -441,11 +462,11 @@ Segundo o manual, o atuador informa ao ligar a posição absoluta da saída dent
 | Conjunto | Massa (kg) |
 |---|---|
 | Uma perna (6 atuadores) | 4,06 |
-| Um braço (4 atuadores, 2 servos) | 1,78 |
+| Um braço (4 atuadores, 2 servos) | 2,00 |
 | Tronco, pelve, cabeça, bateria e eletrônica | 4,67 |
-| **Robô completo** | **16,3** |
+| **Robô completo** | **16,8** |
 
-Os atuadores somam 8,4 kg, 52% do robô. A massa de cada perna inclui 115 g de ferragens do tornozelo (a biela com os dois terminais rotulares, o pino e as buchas) e 650 g para o quadril e a coxa, que eram 400 g antes do reforço da versão 0.16.
+Os atuadores somam 8,4 kg, 50% do robô. A massa de cada perna inclui 115 g de ferragens do tornozelo (a biela com os dois terminais rotulares, o pino e as buchas) e 650 g para o quadril e a coxa, que eram 400 g antes do reforço da versão 0.16. A de cada braço inclui 370 g para o suporte do ombro, o braço e o garfo do cotovelo, com as cascas, que eram 150 g antes da versão 0.21.
 
 ### 6.2 Torque por junta
 
@@ -453,32 +474,32 @@ Os atuadores somam 8,4 kg, 52% do robô. A massa de cada perna inclui 115 g de f
 
 | Junta | Atuador | Postura | Tipo | Exigido (N·m) | Disponível (N·m) | Folga |
 |---|---|---|---|---|---|---|
-| Joelho | 06 | em pé nas duas pernas, joelhos dobrados 30° | contínuo | 3,3 | 11 | 3,4x |
-| Joelho | 06 | apoio em uma perna, joelho dobrado 30° | pico | 14,7 | 36 | 2,5x |
-| Joelho | 06 | apoio em uma perna, joelho dobrado 45° | pico | 21,7 | 36 | 1,7x |
-| Joelho | 06 | apoio em uma perna, joelho dobrado 60° | pico | 28,3 | 36 | 1,3x |
-| Joelho | 06 | agachado nas duas pernas, joelhos a 90° | pico | 17,9 | 36 | 2,0x |
-| Quadril, lado | 06 | apoio em uma perna, corpo ereto | pico | 12,7 | 36 | 2,8x |
+| Joelho | 06 | em pé nas duas pernas, joelhos dobrados 30° | contínuo | 3,4 | 11 | 3,2x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 30° | pico | 15,1 | 36 | 2,4x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 45° | pico | 22,3 | 36 | 1,6x |
+| Joelho | 06 | apoio em uma perna, joelho dobrado 60° | pico | 29,2 | 36 | 1,2x |
+| Joelho | 06 | agachado nas duas pernas, joelhos a 90° | pico | 18,5 | 36 | 1,9x |
+| Quadril, lado | 06 | apoio em uma perna, corpo ereto | pico | 13,1 | 36 | 2,7x |
 | Quadril, frente | 06 | perna esticada na horizontal | pico | 13,3 | 36 | 2,7x |
-| Quadril, frente | 06 | apoio em uma perna, tronco inclinado 30° | pico | 16,1 | 36 | 2,2x |
-| Quadril, giro | 00 | girar o pé no chão com o peso todo nele (atrito de 0,8) | pico | 6,9 | 14 | 2,0x |
-| Tornozelo, frente | 00 | em pé, peso 3 cm à frente do tornozelo | contínuo | 2,4 | 3,6 | 1,5x |
-| Tornozelo, frente | 00 | andando (40% do limite do pé) | pico | 7,1 | 14 | 2,0x |
-| Tornozelo, frente | 00 | peso todo na ponta de um pé | pico | 17,6 | 14 | 0,8x |
-| Tornozelo, lado | 00 | peso todo na borda de fora de um pé | pico | 7,9 | 14 | 1,8x |
-| Tornozelo, lado | 00 | o mesmo, com força de lado de 15% do peso | pico | 10,3 | 14 | 1,4x |
-| Ombro | 00 | segurando 300 g com o braço na horizontal | contínuo | 2,9 | 3,6 | 1,3x |
-| Ombro | 00 | levantando 300 g com o braço esticado | pico | 5,8 | 14 | 2,4x |
+| Quadril, frente | 06 | apoio em uma perna, tronco inclinado 30° | pico | 17,0 | 36 | 2,1x |
+| Quadril, giro | 00 | girar o pé no chão com o peso todo nele (atrito de 0,8) | pico | 7,1 | 14 | 2,0x |
+| Tornozelo, frente | 00 | em pé, peso 3 cm à frente do tornozelo | contínuo | 2,5 | 3,6 | 1,5x |
+| Tornozelo, frente | 00 | andando (40% do limite do pé) | pico | 7,2 | 14 | 1,9x |
+| Tornozelo, frente | 00 | peso todo na ponta de um pé | pico | 18,1 | 14 | 0,8x |
+| Tornozelo, lado | 00 | peso todo na borda de fora de um pé | pico | 8,1 | 14 | 1,7x |
+| Tornozelo, lado | 00 | o mesmo, com força de lado de 15% do peso | pico | 10,6 | 14 | 1,3x |
+| Ombro | 00 | segurando 300 g com o braço na horizontal | contínuo | 3,0 | 3,6 | 1,2x |
+| Ombro | 00 | levantando 300 g com o braço esticado | pico | 6,1 | 14 | 2,3x |
 | Cotovelo | 00 | segurando 300 g com o antebraço na horizontal | contínuo | 1,1 | 3,6 | 3,2x |
 
 ### 6.3 Limites de uso que saem dessas contas
 
-- **Caminhada e agachamento**: todas as posturas calculadas ficam dentro do pico, inclusive apoio numa perna com o joelho a 60°.
+- **Caminhada e agachamento**: todas as posturas calculadas ficam dentro do pico, inclusive apoio numa perna com o joelho a 60°, que é a mais apertada (1,2x).
 - **Ponta do pé**: o tornozelo não segura o peso todo na ponta de um pé só (0,8x). O robô não fica na ponta do pé numa perna; com as duas pernas, fica.
-- **Biela do tornozelo**: com braço de 20 mm, ela leva 517 N no pior caso da tabela e 700 N com o atuador no pico. Os terminais rotulares M5 de catálogo aguentam de 5,2 a 8,2 kN parados, conforme o modelo. Todas as peças da perna foram conferidas em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
-- **Queda ou tranco de lado**: no caso extremo dessa conta todas as peças da perna passam. As folgas menores são 1,1x (plástico sob os parafusos do disco do elo do quadril), 1,2x (braço da manivela) e 1,3x (chapa de fora da coxa e suporte do pé); no passo normal a menor é 2,0x. O que a conta não cobre é o rolamento de saída dos atuadores (seção 13).
-- **Carga na garra com o braço esticado**: segurar 300 g com o braço na horizontal usa 2,9 dos 3,6 N·m que o ombro aguenta parado, e esse número do manual é com dissipador de alumínio. Preso em plástico, o ombro pode não segurar essa pose por tempo indeterminado; a bancada dá o tempo real. Com o cotovelo dobrado a carga no ombro cai para menos da metade.
-- **Em pé parado**: o centro de massa cai 4 mm atrás do tornozelo, e nessa posição o tornozelo faz perto de 0,3 N·m. Os 2,4 N·m da tabela são com o corpo inclinado 3 cm para a frente.
+- **Biela do tornozelo**: com braço de 20 mm, ela leva 531 N no pior caso da tabela e 700 N com o atuador no pico. Os terminais rotulares M5 de catálogo aguentam de 5,2 a 8,2 kN parados, conforme o modelo. Todas as peças da perna foram conferidas em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+- **Queda ou tranco de lado**: no caso extremo dessa conta todas as peças da perna passam. As folgas menores são 1,1x (plástico sob os parafusos do disco do elo do quadril), 1,2x (braço da manivela) e 1,3x (chapas de fora da coxa e do suporte do giro, chapa de lado do elo do quadril e suporte do pé); no passo normal a menor é 1,9x. O que a conta não cobre é o rolamento de saída dos atuadores (seção 13).
+- **Carga na garra com o braço esticado**: segurar 300 g com o braço na horizontal usa 3,0 dos 3,6 N·m que o ombro aguenta parado, e esse número do manual é com dissipador de alumínio. Preso em plástico, o ombro pode não segurar essa pose por tempo indeterminado; a bancada dá o tempo real. Com o cotovelo dobrado a carga no ombro cai para menos da metade.
+- **Em pé parado**: o centro de massa cai 5 mm atrás do tornozelo, e nessa posição o tornozelo faz perto de 0,4 N·m. Os 2,5 N·m da tabela são com o corpo inclinado 3 cm para a frente.
 
 ## 7. Eletrônica
 
@@ -555,10 +576,10 @@ Peças do lado .NET:
 
 | Parte | Material |
 |---|---|
-| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), peito, pescoço, estrutura da cabeça, garfos do tornozelo, ombro | PA-CF (seco) |
+| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), peito, pescoço, estrutura da cabeça, garfos do tornozelo, suporte do ombro, braço, garfo do cotovelo e antebraço | PA-CF (seco) |
 | Elo do quadril, suporte do giro e coxa (chapa de fora, prateleira e disco numa peça só) | PA-CF (seco); a face de fora da coxa tem a forma da casca e é pintada de branco |
 | Canela (casca, chapa do joelho e haste numa peça só), antepara, manivela, berço do tornozelo e suporte do pé | PA-CF (seco); a canela é pintada de branco |
-| Braços, tampas da frente e de trás da cintura | PETG-CF ou ASA preto |
+| Mãos, tampas da frente e de trás da cintura | PETG-CF ou ASA preto |
 | Carenagem | ASA ou PETG branco, lixado e pintado onde se quiser acabamento liso |
 | Solas dos pés e protetores de impacto | TPU (a comprar; não estava na sua lista) |
 | Testes de encaixe | PLA |
@@ -579,6 +600,8 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 **Peito.** Uma peça só, por dentro da casca branca, como uma banheira aberta na frente: a chapa das costas de 5 mm, onde o mini PC encosta por trás; um disco de 8 mm de cada lado, onde o atuador da frente do ombro é aparafusado pela face; um berço cheio por baixo de cada atuador, que desce por fora da parede da caixa da bateria; e a prateleira do servo de giro do pescoço. É impressa com a chapa das costas na mesa e a frente para cima. Os atuadores dos ombros entram pela frente e o servo do pescoço, por cima. A casca branca do peito é a tampa da frente, e a fixação dela na peça ainda não foi desenhada.
 
 **Pescoço e cabeça.** Duas peças. O pescoço é uma coluna de 38 mm com uma bola de 54 mm em cima; gira com o servo de giro e leva o servo de inclinação dentro da bola. A estrutura da cabeça são duas chapas penduradas no eixo de inclinação, uma no disco do servo e a outra num pino, unidas por cima por um prato onde ficam a câmera, o alto-falante e a casca. As duas são impressas de cabeça para baixo. A casca da cabeça e o visor ainda são só a forma de fora.
+
+**Braços.** Quatro peças por braço, todas em L, cada uma segurando um atuador só de um lado, pela face. Para aguentar o torque de pico dos atuadores em qualquer direção, elas enchem a casca por dentro até 1 mm da superfície. O suporte do ombro tem um disco atrás, uma luva em volta do atuador lateral e uma sela do lado do tronco. O braço tem uma coluna atrás, um piso onde o atuador de giro é preso e um encosto atrás desse atuador. O garfo do cotovelo tem um teto, uma chapa de lado e uma cunha no canto. O antebraço tem a chapa de fora que desce do cotovelo; o corpo dele ainda é um volume. Cada atuador entra na peça pela frente, já com o cabo ligado. As cascas brancas do braço são capas finas presas nessas peças, e a fixação ainda não foi desenhada.
 
 ### 9.1 Prévia da carenagem
 
@@ -612,7 +635,7 @@ O que fica diferente, com a medida da referência ampliada para 90 cm de altura:
 | Largura da coxa | cerca de 87 mm | 80 mm | |
 | Vão entre as coxas | pequeno | 34 mm | Os eixos das pernas ficam a 100 mm um do outro |
 | Largura da canela | cerca de 71 mm, afinando até cerca de 45 mm no tornozelo | 72 mm no alto, 70 mm na panturrilha, 40 mm no tornozelo | O atuador lateral do tornozelo, de 57 mm, fica deitado na panturrilha |
-| Braço | fino, cerca de 60 mm | 64 mm de largura, 83 mm de profundidade (68 e 87 no ombro) | Atuador de giro de 57 mm dentro do braço, com uma chapa e o plugue por trás |
+| Braço | fino, cerca de 60 mm | 64 mm de largura, 83 mm de profundidade (68 e 87 no ombro) | Atuador de giro de 57 mm dentro do braço, com a coluna da estrutura e o plugue por trás |
 | Largura nos cotovelos | pouco mais que os ombros | 370 mm | Braço 6° aberto, com a tampa do cotovelo por fora |
 | Altura do sapato | baixo | 41 mm no cabedal, 14 mm na sola | Sem atuador na frente do pé |
 | Junta do tornozelo | menor que a canela | bloco preto de 72 mm de largura, abaixo de uma canela que chega ali com 40 mm | Atuador da frente (57 mm de diâmetro, 51 mm de comprimento) atravessado, mais o berço e o suporte do pé |
@@ -676,14 +699,15 @@ Como o projeto garante isso:
 - Modelo do adaptador USB para CAN: a bancada compara o adaptador da RobStride, que usa porta serial, com um do tipo CANable, que aparece no Linux como interface CAN ([compras da etapa 2](04-compras-etapa-2.md)).
 - Número de conectores por atuador: os desenhos dos manuais mostram um só no RobStride 00 e no RobStride 06. Com um só, o cabo não segue por dentro do atuador para o seguinte, e cada atuador precisa de uma derivação no cabo (seção 7.2). Conferir com a peça na mão.
 - Bateria: 10S de prateleira ou 12S sob encomenda.
-- Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 46 N·m, com 321 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 39 N·m; quadril, lado, 20 e 27 N·m; joelho, 7 e 33 N·m; tornozelo da frente, 11 e 24 N·m; tornozelo lateral, 104 N e 1,1 N·m no passo normal e 700 N da biela com 7,7 N·m no pico; ombro, frente, 5 e 16 N·m; ombro, lado, 3 e 14 N·m. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
-- RobStride 00, furos M3 da carcaça e do flange: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô. No giro do quadril, os 6 parafusos M3 do flange levam o momento de lado da perna (226 MPa no mais puxado, no caso extremo), e a conta supõe 5 mm de rosca em metal.
+- Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 47 N·m, com 329 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 40 N·m; quadril, lado, 20 e 26 N·m; joelho, 7 e 34 N·m; tornozelo da frente, 11 e 25 N·m; tornozelo lateral, 107 N e 1,2 N·m no passo normal e 700 N da biela com 7,7 N·m no pico; ombro, frente, 5 e 16 N·m; ombro, lado, 3 e 14 N·m; giro do braço, 3 e 14 N·m; cotovelo, 2 e 14 N·m. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
+- RobStride 00, furos M3 da carcaça e do flange: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô. No giro do quadril, os 6 parafusos M3 do flange levam o momento de lado da perna (228 MPa no mais puxado, no caso extremo), e a conta supõe 5 mm de rosca em metal.
 - Plugue XT30(2+2): os 12 mm reservados no modelo são estimativa. Medir com o cabo na mão.
 - Torque contínuo com o atuador preso em plástico, sem dissipador de alumínio: medir na bancada, parado e girando.
 - Torque contínuo do RobStride 06 com o eixo parado: procurar no manual ou medir.
 - Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 21 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.
 - Mecanismo da mão: como um servo move os quatro dedos, quanto ela abre e se segura os 300 g da carga útil.
 - Cabeça e pescoço: conferir com o servo na mão os furos da carcaça e do disco do STS3215, que não achei cotados, e desenhar a fixação dele na bola e os parafusos dos dois discos. Desenhar a bucha do pino M4 do lado direito. Resolver o caminho dos cabos do canal atrás do pescoço para dentro do peito, com folga para os 70° de giro. Escolher a câmera, o alto-falante e o microfone: as caixas do modelo são estimativa. Dar espessura à casca e ao visor, dividir a casca para impressão e prender no prato. O disco do servo de giro leva a cabeça inteira (9 N ao longo do eixo e 0,3 N·m de lado no uso normal, 3 N·m no caso extremo), e a folha de dados não diz quanto ele aguenta de lado: medir a folga com a cabeça montada.
+- Braços: a conta de resistência é de mão e supõe peças maciças. Desenhar os furos e rebaixos dos parafusos das quatro juntas; os do flange do atuador de giro atravessam a cunha do garfo do cotovelo. Resolver o caminho dos cabos pelo ombro, pelo giro do braço e pelo cotovelo, com folga para os 110°, os 180° e os 120° de movimento. Desenhar a fixação das cascas brancas. Ensaiar a montagem com peças de PLA: cada atuador entra pela frente com o cabo ligado, e a luva do ombro precisa ficar justa no corpo do atuador (0,3 mm no modelo). Desenhar o corpo do antebraço, que ainda é um bloco. Se o robô ficar pesado demais nas pernas, o primeiro lugar para tirar massa são essas peças: maciças elas somam 319 g por braço, e a conta sobra no suporte do ombro (mais de 7x).
 - Estrutura da pelve: desenhar os furos e rebaixos dos 16 parafusos M3 dos atuadores. Conferir a direção do plugue no conector do RobStride 06 com a peça na mão. O teto do bloco por cima de cada atuador tem cerca de 2 mm no ponto mais fino; a conta não depende dele, mas ele pode pedir reforço na impressão.
 - Peito: desenhar os furos e rebaixos dos 12 parafusos M3 dos discos dos ombros, que precisam ficar com a cabeça embutida (sobra 1 mm até o suporte do ombro, que gira); os 8 parafusos M4 que prendem o peito nas paredes da caixa da bateria, com os insertos no berço; a fixação do mini PC e do servo do pescoço; a passagem dos cabos pela chapa das costas; e a fixação da casca branca. Conferir no fatiador se a peça sai sem suporte.
 - Cintura: desenhar os parafusos das duas tampas e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca do peito, e a de trás é segura em cima pela casca das costas: resolver junto com a divisão das cascas. O duto dos cabos tem 16 × 8 mm: conferir com o cabo na mão se o plugue XT30(2+2) passa.
