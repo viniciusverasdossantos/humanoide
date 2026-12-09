@@ -155,22 +155,38 @@ def servo(nome, origem, eixo, grupo, ref=None, elo=0):
 FUROS = True      # desligado, as peças saem sem os furos dos parafusos (para conferência)
 
 
-def furos_junta(a, origem, eixo, ref, assento):
+def furos_junta(a, origem, eixo, ref, assento, chapa=ESP, sob=None, rebaixo=None, quais=None,
+                rebaixo_carcaca=None):
     """Furos dos parafusos de uma junta, já no lugar do atuador. Devolve duas
     listas de sólidos a tirar: da chapa em que o corpo do atuador é preso e
     da peça presa no flange.
     Chapa: um furo passante por parafuso da carcaça e, do lado de fora, o
     rebaixo da cabeça com a arruela.
     Peça do flange: o furo de cada parafuso, do flange até o assento da
-    cabeça, o rebaixo dali para fora, e os furos dos pinos."""
+    cabeça, o rebaixo dali para fora, e os furos dos pinos.
+    chapa é a espessura da chapa da carcaça e sob, o plástico que fica sob a
+    cabeça; rebaixo e rebaixo_carcaca, o diâmetro dos rebaixos do flange e da
+    carcaça, se não for o da arruela comum; quais, os parafusos da carcaça
+    que existem, se não forem todos."""
     if not FUROS:
         return [], []
     loc = plano(origem, eixo, ref).location
-    d, dr, sob = P.D_FURO_M3, P.D_REBAIXO_ARRUELA_M3, P.SOB_CABECA_CARCACA
-    carcaca = (furos_carcaca(a, d, ESP + 1.0, z=-0.5)
-               + furos_carcaca(a, dr, ESP - sob + 0.5, z=sob))
+    d, dr = P.D_FURO_M3, rebaixo_carcaca or P.D_REBAIXO_ARRUELA_M3
+    if sob is None:
+        sob = P.SOB_CABECA_CARCACA
+    passantes = furos_carcaca(a, d, chapa + 1.0, z=-0.5)
+    rebaixos = furos_carcaca(a, dr, chapa - sob + 0.5, z=sob)
+    if quais is not None:
+        passantes = [passantes[i] for i in quais]
+        rebaixos = [rebaixos[i] for i in quais]
+    carcaca = passantes + rebaixos
+    # flange: M3 no RobStride 00, M4 no 06
+    if a.rosca_flange > 3.5:
+        d, dr = P.D_FURO_M4, P.D_REBAIXO_ARRUELA_M4
+    if rebaixo is not None:
+        dr = rebaixo
     flange = (furos_flange(a, d, assento, z=0.5) + furos_flange(a, dr, 25.0, z=assento)
-              + furos_pinos(a, a.d_pino + 0.1, 4.0, z=0.5))
+              + furos_pinos(a, a.d_pino + 0.1, a.h_flange + a.prof_pino, z=0.5))
     return [loc * f for f in carcaca], [loc * f for f in flange]
 
 
@@ -247,6 +263,23 @@ def perna():
     # fica no lugar do osso do tornozelo, preso ao berço, e gira o pé; o
     # plugue dele aponta para baixo, para dentro do sapato.
     eixo_manivela = (4, (0, yq, za), (1, 0, 0), None)
+    # furos dos parafusos das seis juntas (ver parametros.py). Do atuador
+    # lateral do quadril só os do flange: os da carcaça ficam na pelve
+    sob, assento = P.SOB_CABECA_PERNA, P.ASSENTO_FLANGE_PERNA
+    _, fl_ql = furos_junta(RS06, (x_lado, yq, z_lado), (-1, 0, 0), REF_CONECTOR_LADO, assento[0])
+    ca_qf, fl_qf = furos_junta(RS06, (0, yh, zq), (0, 1, 0), None, assento[1],
+                               chapa=e_disco, sob=sob[1])
+    # no flange do giro a arruela é a larga, de 9 mm: é o parafuso mais puxado
+    ca_giro, fl_giro = furos_junta(RS00, (0, y_giro, z_giro), (0, 0, -1), (-1, 0, 0), assento[2],
+                                   chapa=e_giro, sob=sob[2], rebaixo=P.D_REBAIXO_ARRUELA_M4)
+    ca_joelho, fl_joelho = furos_junta(RS06, (0, yj, zj), (0, 1, 0), None, assento[3],
+                                       chapa=e_disco, sob=sob[3])
+    # dos 6 da carcaça do lateral do tornozelo, só os 4 que caem na antepara
+    ca_tl, fl_tl = furos_junta(RS00, (x_tl, yq, za), (-1, 0, 0), (0, 0, 1), assento[4],
+                               chapa=ESP, sob=sob[4], quais=(0, 3, 4, 5),
+                               rebaixo=P.D_CABECA_M3, rebaixo_carcaca=P.D_CABECA_M3)
+    ca_tf, fl_tf = furos_junta(RS00, (0, yf, zt), (0, 1, 0), (0, 0, -1), assento[5],
+                               chapa=P.ESP_BERCO, sob=sob[5])
     lateral = atuador("Tornozelo, lado", RS00, (x_tl, yq, za), (-1, 0, 0), g,
                       ref=(0, 0, 1), elo_corpo=4, elo_flange=4)
     lateral[1].movida = eixo_manivela
@@ -267,6 +300,7 @@ def perna():
     s += caixa((xh - e_tras, 0), (yh, yh + e_disco), (zq - 10, zq + 47))
     s += disco((0, yh, zq), (0, 1, 0), 94, e_disco)
     s -= furo((0, yh, zq), (0, 1, 0), RS06.d_ressalto + 0.4)
+    s -= fl_ql + ca_qf
     p.append(Peca("Elo do quadril", s, "estrutura", g, chave_massa="coxa",
                   impressa=True, elo=1))
 
@@ -290,6 +324,7 @@ def perna():
     s += caixa((-28, 28), (y_giro, y_cq + 4), (z_sh, z_giro))
     s += disco((0, y_giro, z_sh), (0, 0, 1), RS00.d_corpo + 4, e_giro)
     s -= furo((0, y_giro, z_giro), (0, 0, 1), RS00.d_flange + 4)
+    s -= fl_qf + ca_giro
     p.append(Peca("Suporte do giro da coxa", s, "estrutura", g, chave_massa="coxa",
                   impressa=True, elo=2))
 
@@ -299,6 +334,7 @@ def perna():
     s += caixa((-28, 28), (y_giro, y_cj + 4), (z_cx - e_giro, z_cx))
     s += de_fora(y_cj, zj, z_cx, zj)
     s += pino(RS06, (0, yj, zj), (0, 1, 0), y_cj - yj)
+    s -= fl_giro + fl_joelho
     p.append(Peca("Coxa", s, "estrutura", g, chave_massa="coxa", impressa=True, elo=3))
 
     # canela. Do joelho até logo acima do atuador lateral do tornozelo ela é
@@ -349,6 +385,8 @@ def perna():
     abertura = make_hull((Pos(yq, za) * Circle(19)).edges() + [e for c in cantos for e in c])
     ant -= extrude(Plane.YZ.offset(x_tl - ESP - 1) * abertura, amount=ESP + 2)
     ant -= s                  # onde encontra a chapa de fora, quem fica é a chapa
+    if ca_tl:
+        ant -= ca_tl
     p.append(Peca("Antepara da panturrilha", ant, "estrutura", g, chave_massa="canela",
                   impressa=True, elo=4))
     # piso, embaixo do atuador, da antepara para a frente
@@ -362,6 +400,7 @@ def perna():
     # olhal: entre ele e cada orelha ficam 2 mm, que é a aba da bucha de bronze
     s += colocar(Cylinder(11.0, 2 * (x_or - 2.0)), (0, yq, zp), (1, 0, 0))
     s -= furo((0, yq, zp), (1, 0, 0), d_pino + 0.6)
+    s -= ca_joelho
     p.append(Peca("Canela", s, "estrutura", g, chave_massa="canela", impressa=True, elo=4))
 
     # manivela: presa no flange do atuador lateral, com o furo da biela a rb
@@ -369,6 +408,7 @@ def perna():
     desenho = make_hull((Pos(yq, za) * Circle(18)).edges()
                         + (Pos(yq + rb, za) * Circle(11.0)).edges())
     s = extrude(Plane.YZ.offset(x_tl - ESP) * desenho, amount=ESP - RS00.h_flange)
+    s -= fl_tl
     p.append(Peca("Manivela do tornozelo", s, "estrutura", g, chave_massa="canela",
                   impressa=True, elo=4, movida=eixo_manivela))
 
@@ -400,6 +440,7 @@ def perna():
     s += extrude(Plane.YZ.offset(x_tras) * orelha, amount=esp_tras)
     s -= furo((0, yq, zp), (1, 0, 0), d_pino + 0.4, 90)
     s -= furo((x_tras + esp_tras / 2, yq + rb, zp), (1, 0, 0), 5.2, esp_tras + 2)
+    s -= ca_tf
     p.append(Peca("Berço do tornozelo", s, "estrutura", g, chave_massa="canela",
                   impressa=True, elo=5))
 
@@ -430,6 +471,7 @@ def perna():
     s = extrude(Plane.XZ.offset(-y_fora) * em_pe, amount=-esp_sup)
     s += caixa((-28, 28), (yq - 5, y_fora + esp_sup), (9, 15))
     s += pino(RS00, (0, yf, zt), (0, 1, 0), y_fora - yf)
+    s -= fl_tf
     p.append(Peca("Suporte do pé", s, "estrutura", g, chave_massa="pe", impressa=True, elo=6))
     return p
 
@@ -887,6 +929,12 @@ def estrutura_pelve():
     verga = _perfil_xz(-30, 30, Polygon((xp - 2 * b, cb["z_alto"]), (xp, cb["z_alto"]),
                                        (xp, cb["z_verga"]), (xp - b, cb["z_verga"]), align=None))
     s += (soleira + verga) & faixa
+    # parafusos da carcaça dos dois atuadores laterais do quadril, na chapa de trás
+    carcaca, _ = furos_junta(RS06, (P.X_QUADRIL_LADO, P.Y_QUADRIL, P.Z_QUADRIL_LADO), (-1, 0, 0),
+                             REF_CONECTOR_LADO, 0.0, chapa=10.0, sob=P.SOB_CABECA_PERNA[0])
+    for f in carcaca:
+        s -= f
+        s -= mirror(f, about=Plane.XZ)
     return s
 
 

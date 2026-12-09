@@ -84,6 +84,16 @@ E_ELO = P.ELO_TRAS
 E_PELVE = P.CHAPA_PELVE             # chapa de trás da pelve
 R_FURO_PELVE = RS06.d_orelhas / 2 + P.FOLGA_FURO_PELVE   # furo em que o atuador lateral entra
 M4_AREA = 8.78                      # área resistente da rosca M4 (mm²)
+ARRUELA_M3 = math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)         # apoio da arruela de 7 mm no plástico (mm²)
+ARRUELA_LARGA_M3 = math.pi / 4 * (9.0 ** 2 - 3.4 ** 2)   # arruela larga, de 9 mm
+ARRUELA_M4 = math.pi / 4 * (9.0 ** 2 - 4.4 ** 2)         # arruela de 9 mm do M4
+CABECA_M3 = math.pi / 4 * (5.5 ** 2 - 3.4 ** 2)          # cabeça do M3, de 5,5 mm, sem arruela
+
+
+def fura(forca, d, sob):
+    """Corte no plástico que fica sob a cabeça de um parafuso, no fundo do
+    rebaixo: a arruela (ou a cabeça), de diâmetro d, tentando atravessá-lo."""
+    return forca / (math.pi * d * sob)
 PAREDE = P.PAREDE_CANELA
 # caixa da bateria (as mesmas medidas de esqueleto.caixa_bateria())
 X_CAIXA = (P.BATERIA_X[0] - P.FOLGA_BATERIA, P.BATERIA_X[1] + P.FOLGA_BATERIA)
@@ -97,7 +107,7 @@ def w_ret(b, h):
     return b * h * h / 6
 
 
-def w_com_furos(b, h, n=2, d_furo=3.4, d_rebaixo=7.5, p_rebaixo=2.2):
+def w_com_furos(b, h, n=2, d_furo=3.4, d_rebaixo=7.6, p_rebaixo=3.5):
     """Módulo de flexão de uma chapa de largura b e espessura h na linha de n
     parafusos M3: a seção cheia menos os furos e menos os rebaixos da cabeça e
     da arruela, que ficam na face de fora."""
@@ -652,8 +662,15 @@ def conta(c):
     e_man = ESP - RS00.h_flange
     r_par = RS00.d_circ_m4 / 2
     por_parafuso = PICO_00 * 1000 / (RS00.n_m4 * r_par) * biela / (PICO_00 * 1000 / rb) + biela / RS00.n_m4
-    r.append(("Manivela", f"furos dos {RS00.n_m4} parafusos M3 do flange: pressão",
-              por_parafuso / (3.0 * e_man), ESMAGA, "MPa"))
+    sob_man = P.ASSENTO_FLANGE_PERNA[4] - RS00.h_flange     # plástico sob a cabeça
+    r.append(("Manivela", f"furos dos {RS00.n_m4} parafusos M3 do flange, nos {num(sob_man)} mm "
+              "que ficam sob a cabeça: pressão", por_parafuso / (3.0 * sob_man), ESMAGA, "MPa"))
+    # a biela fica 4 mm atrás da manivela e tenta descolar a manivela do flange
+    puxa_man = 2 * biela * (4.0 + e_man) / (RS00.n_m4 * r_par)
+    r.append(("Manivela", "parafuso M3 do flange mais puxado, sem arruela: plástico sob a cabeça "
+              "de 5,5 mm", puxa_man / CABECA_M3, ESMAGA, "MPa"))
+    r.append(("Manivela", f"o mesmo parafuso: a cabeça furando os {num(sob_man)} mm de plástico "
+              "sob ela: corte", fura(puxa_man, 5.5, sob_man), CORTE_CAMADAS, "MPa"))
     d = RS00.d_flange / 2                               # o braço começa na borda do flange
     largura = 2 * (18.0 - (18.0 - 11.0) * d / rb)
     no_plano = biela * (rb - d) / w_ret(e_man, largura)
@@ -692,7 +709,10 @@ def conta(c):
     bracos = [RS00.d_corpo / 2 + r_car * math.cos(math.radians(60 * k)) for k in range(6)]
     tracao = m_chapa * max(bracos) / sum(b * b for b in bracos)
     r.append(("Berço", "parafuso M3 da carcaça mais puxado: plástico sob arruela de 7 mm",
-              tracao / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+              tracao / ARRUELA_M3, ESMAGA, "MPa"))
+    r.append(("Berço", f"o mesmo parafuso: a arruela furando os {num(P.SOB_CABECA_PERNA[5])} mm de "
+              "plástico sob a cabeça: corte", fura(tracao, 7.0, P.SOB_CABECA_PERNA[5]),
+              CORTE_CAMADAS, "MPa"))
 
     # ---- pino e buchas
     a_pino = E_TRAS / 2 + 2.0 + BUCHA / 2              # do meio da orelha ao meio da bucha
@@ -713,8 +733,17 @@ def conta(c):
     r.append(("Canela", "haste: torção do giro da perna (corte entre camadas)",
               c["giro"] / (0.22 * 32.0 * 24.0 ** 2), CORTE_CAMADAS, "MPa"))
     por_m3 = PICO_00 * 1000 / (4 * r_car) * biela / (PICO_00 * 1000 / rb) + biela / 4
-    r.append(("Canela", "antepara: furos dos 4 parafusos M3 do atuador lateral: pressão",
-              por_m3 / (3.0 * ESP), ESMAGA, "MPa"))
+    sob_ant = P.SOB_CABECA_PERNA[4]
+    r.append(("Canela", f"antepara: furos dos 4 parafusos M3 do atuador lateral, nos {num(sob_ant)} "
+              "mm que ficam sob a cabeça: pressão", por_m3 / (3.0 * sob_ant), ESMAGA, "MPa"))
+    # a biela puxa 12 mm atrás da face do atuador e tenta arrancá-lo da
+    # antepara. Seguram os 4 parafusos: o de cima, o de baixo e os dois de dentro
+    alturas = [r_car * math.cos(math.radians(a)) for a in (0, 180, 240, 300)]
+    puxa_ant = biela * (ESP + 4.0) * r_car / sum(z * z for z in alturas)
+    r.append(("Canela", "antepara: parafuso M3 mais puxado da carcaça do atuador lateral, sem "
+              "arruela: plástico sob a cabeça de 5,5 mm", puxa_ant / CABECA_M3, ESMAGA, "MPa"))
+    r.append(("Canela", f"antepara: o mesmo parafuso: a cabeça furando os {num(sob_ant)} mm de "
+              "plástico sob ela: corte", fura(puxa_ant, 5.5, sob_ant), CORTE_CAMADAS, "MPa"))
     pior_s = pior_t = 0.0
     for z in ALTURAS:
         s = secao_casca(z)
@@ -741,12 +770,16 @@ def conta(c):
     corda = 2 * math.sqrt((D_DISCO / 2) ** 2 - z_baixo ** 2)
     r.append(("Canela", f"disco de {E_DISCO:.0f} mm preso ao atuador do joelho, na linha dos 2 parafusos "
               "de baixo, descontados os furos e os rebaixos das cabeças: flexão",
-              m_disco / w_com_furos(corda, E_DISCO), PLANO, "MPa"))
+              m_disco / w_com_furos(corda, E_DISCO, p_rebaixo=E_DISCO - P.SOB_CABECA_PERNA[3]),
+              PLANO, "MPa"))
     por_m3_disco = m_disco / (z_baixo - z_seguinte) / 2
     r.append(("Canela", "2 parafusos M3 de baixo do disco do joelho: plástico sob arruela de 7 mm",
               por_m3_disco / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
     r.append(("Canela", "os mesmos parafusos M3, classe 8.8: tração", por_m3_disco / M3_AREA,
               ACO_88, "MPa"))
+    r.append(("Canela", f"os mesmos parafusos: a arruela furando os {num(P.SOB_CABECA_PERNA[3])} "
+              "mm de plástico sob a cabeça: corte", fura(por_m3_disco, 7.0, P.SOB_CABECA_PERNA[3]),
+              CORTE_CAMADAS, "MPa"))
     r += conta_coxa(c)
     r += conta_pelve(c)
     r += conta_cintura(c)
@@ -802,15 +835,28 @@ def conta_coxa(c):
     por_flange = 2 * m_giro / (RS00.n_m4 * RS00.d_circ_m4 / 2)
     r.append(("Coxa", "6 parafusos M3 8.8 do flange do atuador de giro: tração no mais puxado",
               por_flange / M3_AREA, ACO_88, "MPa"))
+    r.append(("Coxa", "o mesmo parafuso: plástico sob arruela larga, de 9 mm",
+              por_flange / ARRUELA_LARGA_M3, ESMAGA, "MPa"))
+    # flange do joelho: o momento de lado e o giro da perna, somados, tentam
+    # descolar a coxa do flange
+    m_fl_joelho = math.hypot(momento_lado(c, yj + RS06.h_flange, zj), c["giro"])
+    por_fl_joelho = 2 * m_fl_joelho / (RS06.n_m4 * RS06.d_circ_m4 / 2)
+    r.append(("Coxa", "6 parafusos M4 8.8 do flange do atuador do joelho: tração no mais puxado",
+              por_fl_joelho / M4_AREA, ACO_88, "MPa"))
+    r.append(("Coxa", "o mesmo parafuso: plástico sob arruela de 9 mm",
+              por_fl_joelho / ARRUELA_M4, ESMAGA, "MPa"))
     # ---- suporte do giro (do atuador de giro ao da frente do quadril), impresso de lado
     y_perto = y_giro + RS00.d_circ_m3 / 2 * math.cos(math.radians(30))
     r.append(("Suporte do giro", f"prateleira de {E_GIRO:.0f} mm, na linha dos 2 parafusos M3 mais "
               "perto da chapa de fora, descontados furos e rebaixos: flexão",
-              momento_lado(c, y_perto, Z_SH) / w_com_furos(56.0, E_GIRO), PLANO, "MPa"))
+              momento_lado(c, y_perto, Z_SH)
+              / w_com_furos(56.0, E_GIRO, p_rebaixo=E_GIRO - P.SOB_CABECA_PERNA[2]), PLANO, "MPa"))
     por_carcaca = m_giro / (2 * (y_perto - y_giro)) / 2
     r.append(("Suporte do giro", "2 parafusos M3 mais puxados da carcaça do atuador de giro: "
-              "plástico sob arruela de 7 mm", por_carcaca / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)),
-              ESMAGA, "MPa"))
+              "plástico sob arruela de 7 mm", por_carcaca / ARRUELA_M3, ESMAGA, "MPa"))
+    r.append(("Suporte do giro", f"os mesmos parafusos: a arruela furando os "
+              f"{num(P.SOB_CABECA_PERNA[2])} mm de plástico sob a cabeça: corte",
+              fura(por_carcaca, 7.0, P.SOB_CABECA_PERNA[2]), CORTE_CAMADAS, "MPa"))
     sigma, z = pior_secao(c, Y_CQ, z_giro, zq - 18.0)
     r.append(("Suporte do giro", "chapa de fora, do atuador de giro ao quadril, no pior ponto: "
               "flexão", sigma, PLANO, "MPa"))
@@ -818,6 +864,8 @@ def conta_coxa(c):
     r.append(("Suporte do giro", "6 parafusos M4 8.8 do flange do atuador da frente do quadril: "
               "tração no mais puxado", 2 * m_quadril / (RS06.n_m4 * RS06.d_circ_m4 / 2) / M4_AREA,
               ACO_88, "MPa"))
+    r.append(("Suporte do giro", "o mesmo parafuso: plástico sob arruela de 9 mm",
+              2 * m_quadril / (RS06.n_m4 * RS06.d_circ_m4 / 2) / ARRUELA_M4, ESMAGA, "MPa"))
     # ---- elo do quadril (do atuador da frente ao lateral), impresso deitado
     # sobre a chapa de lado. O momento de lado da perna sai do atuador da
     # frente pelo disco e vai para trás, até a chapa de trás, torcendo a
@@ -830,7 +878,10 @@ def conta_coxa(c):
     braco = r_m3 * (math.sin(math.radians(67.5)) - math.sin(math.radians(22.5)))
     r.append(("Elo do quadril", "2 parafusos M3 mais puxados do disco, na carcaça do atuador da "
               "frente: plástico sob arruela de 7 mm",
-              m_elo / braco / 2 / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+              m_elo / braco / 2 / ARRUELA_M3, ESMAGA, "MPa"))
+    r.append(("Elo do quadril", f"os mesmos parafusos: a arruela furando os "
+              f"{num(P.SOB_CABECA_PERNA[1])} mm de plástico sob a cabeça: corte",
+              fura(m_elo / braco / 2, 7.0, P.SOB_CABECA_PERNA[1]), CORTE_CAMADAS, "MPa"))
     # a chapa de trás fica atrás da linha da perna: o peso, que desce mais à
     # frente, dobra essa chapa
     x_meio = X_ELO - E_ELO / 2
@@ -843,6 +894,8 @@ def conta_coxa(c):
     m_lado = c["V"] * (c["x_cop"] - (P.X_QUADRIL_LADO - RS06.h_flange))
     r.append(("Elo do quadril", "6 parafusos M4 8.8 do flange do atuador lateral do quadril: tração "
               "no mais puxado", 2 * m_lado / (RS06.n_m4 * RS06.d_circ_m4 / 2) / M4_AREA, ACO_88, "MPa"))
+    r.append(("Elo do quadril", "o mesmo parafuso: plástico sob arruela de 9 mm",
+              2 * m_lado / (RS06.n_m4 * RS06.d_circ_m4 / 2) / ARRUELA_M4, ESMAGA, "MPa"))
     return r
 
 
@@ -867,16 +920,20 @@ def conta_pelve(c):
               "contando só os 4 que têm o bloco logo à frente: tração", tracao / M3_AREA, ACO_88,
               "MPa"))
     r.append(("Pelve", "o mesmo parafuso: plástico sob arruela de 7 mm",
-              tracao / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+              tracao / ARRUELA_M3, ESMAGA, "MPa"))
+    sob = P.SOB_CABECA_PERNA[0]
+    r.append(("Pelve", f"o mesmo parafuso: a arruela furando os {num(sob)} mm de plástico sob a "
+              "cabeça: corte", fura(tracao, 7.0, sob), CORTE_CAMADAS, "MPa"))
     braco = R_FURO_PELVE - raio
     r.append(("Pelve", f"chapa de trás de {E_PELVE:.0f} mm, do parafuso mais puxado até o bloco "
-              f"({braco:.0f} mm), descontado o rebaixo da cabeça: flexão",
-              tracao * braco / w_ret(7.0 + 2 * braco, E_PELVE - 2.2), PLANO, "MPa"))
+              f"({braco:.0f} mm), descontados o furo e o rebaixo da cabeça: flexão",
+              tracao * braco / w_com_furos(7.0 + 2 * braco, E_PELVE, n=1, p_rebaixo=E_PELVE - sob),
+              PLANO, "MPa"))
     # no plano da chapa: o torque de abrir a perna e o peso, nos 8 parafusos
     torque = min(PICO_06 * 1000, momento_lado(c, yq, P.Z_QUADRIL_LADO))
     corte = torque / (8 * raio) + math.hypot(c["V"], c["H"]) / 8
     r.append(("Pelve", "furos dos 8 parafusos M3 na chapa de trás: pressão, com o torque de abrir "
-              "a perna e o peso", corte / (3.0 * (E_PELVE - 2.2)), ESMAGA, "MPa"))
+              "a perna e o peso", corte / (3.0 * sob), ESMAGA, "MPa"))
     return r
 
 
@@ -927,11 +984,12 @@ def conta_peito(c):
               tracao / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
     braco = P.D_DISCO_OMBRO / 2 - raio
     r.append(("Peito", f"disco do ombro de {ESP:.0f} mm, do parafuso mais puxado até a borda "
-              f"({braco:.0f} mm), descontado o rebaixo da cabeça: flexão (entre camadas)",
-              tracao * braco / w_ret(7.0 + 2 * braco, ESP - 2.2), CAMADAS, "MPa"))
+              f"({braco:.0f} mm), descontados o furo e o rebaixo da cabeça: flexão (entre camadas)",
+              tracao * braco / w_com_furos(7.0 + 2 * braco, ESP, n=1,
+                                           p_rebaixo=ESP - P.SOB_CABECA_CARCACA), CAMADAS, "MPa"))
     corte = frente / (RS00.n_m3 * raio) + PESO_BRACO / RS00.n_m3
     r.append(("Peito", "furos dos 6 parafusos M3 no disco do ombro: pressão, com o torque de "
-              "levantar o braço e o peso dele", corte / (3.0 * (ESP - 2.2)), ESMAGA, "MPa"))
+              "levantar o braço e o peso dele", corte / (3.0 * P.SOB_CABECA_CARCACA), ESMAGA, "MPa"))
     # as duas chapas que ligam um ombro ao outro, quando os dois braços abrem juntos
     alto = Z_ALTO_PEITO - 2.0 - Z_TETO_CAIXA
     r.append(("Peito", f"chapa das costas de {P.CHAPA_COSTAS:.0f} mm, no meio do peito, com os dois "
@@ -1378,8 +1436,24 @@ def relatorio():
              f"frente do quadril, {P.RECUO_QUADRIL:.0f} mm. A espessura a mais das chapas cresce para "
              "dentro, e a perna não alarga por fora.")
     r.append(f"- **Discos presos às carcaças** (o da canela, no joelho, e o do elo, no quadril): "
-             f"{E_DISCO:.0f} mm. A conta desconta os furos e os rebaixos de 7,5 mm das cabeças, com "
-             "arruela.")
+             f"{E_DISCO:.0f} mm. A conta desconta os furos e os rebaixos das cabeças, com arruela: "
+             f"{num(P.D_REBAIXO_ARRUELA_M3)} mm de diâmetro e 3,5 mm de fundo.")
+    s = P.SOB_CABECA_PERNA
+    r.append("- **Parafusos das seis juntas da perna**: os furos e os rebaixos estão no modelo. O "
+             "corpo de cada atuador é preso pela face com parafusos M3, com a cabeça e a arruela "
+             f"de 7 mm escondidas num rebaixo de {num(P.D_REBAIXO_ARRUELA_M3)} mm: M3 x 12 na chapa "
+             f"de trás da pelve ({num(s[0])} mm de plástico sob a cabeça), M3 x 16 nos discos do "
+             f"quadril e do joelho ({num(s[1])} mm), M3 x 12 na prateleira do giro ({num(s[2])} mm), "
+             f"M3 x 10 no berço ({num(s[5])} mm) e M3 x 8 na antepara ({num(s[4])} mm). A rosca no "
+             "atuador fica com 5 a 6 mm no RobStride 06, que tem 8,5 mm de furo, e 3,5 a 4 mm no "
+             "00, que tem 5. No flange a cabeça fica num rebaixo na face de fora da peça, sempre "
+             "dentro da área do cubo, e o parafuso atravessa o cubo: M4 x 20 no quadril de lado, "
+             "M4 x 25 no quadril da frente e no joelho, com arruela de 9 mm; M3 x 25 com arruela "
+             "larga, de 9 mm, no giro; M3 x 20 no tornozelo da frente; M3 x 8 na manivela. No "
+             "atuador lateral do tornozelo os parafusos vão sem arruela, os 4 da carcaça e os 6 do "
+             "flange: o rebaixo da arruela deixaria menos de 1 mm de parede na antepara e na "
+             "manivela. Na pelve, 5 dos 8 rebaixos de cada lado passam 0,3 mm da borda do anel e "
+             "ficam abertos de lado; a arruela ainda apoia inteira.")
     r.append("- **Chapas de fora da coxa**: enchem a casca, de dentro até "
              f"{P.PELE_COXA:.0f} mm da superfície. Ficam com {media_j:.0f} mm de espessura média "
              f"abaixo do atuador de giro e {media_q:.0f} mm acima dele, mais grossas no meio que "

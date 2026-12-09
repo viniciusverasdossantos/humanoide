@@ -68,7 +68,9 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Biela | haste roscada M5: tração | 7,5 MPa | mais de 20x | 49,3 MPa | 8,7x | 427 MPa |
 | Biela | flambagem da biela inteira (carga crítica dividida por 3) | 107 N | mais de 20x | 700 N | 3,2x | 2231 N |
 | Biela | parafuso M5 10.9 de cada rótula: flexão, com a força a 4 mm da peça | 67,0 MPa | 9,3x | 439 MPa | 1,4x | 627 MPa |
-| Manivela | furos dos 6 parafusos M3 do flange: pressão | 2,1 MPa | 16,6x | 13,79 MPa | 2,5x | 35,0 MPa |
+| Manivela | furos dos 6 parafusos M3 do flange, nos 4,0 mm que ficam sob a cabeça: pressão | 3,7 MPa | 9,5x | 24,1 MPa | 1,5x | 35,0 MPa |
+| Manivela | parafuso M3 do flange mais puxado, sem arruela: plástico sob a cabeça de 5,5 mm | 2,0 MPa | 17,7x | 12,95 MPa | 2,7x | 35,0 MPa |
+| Manivela | o mesmo parafuso: a cabeça furando os 4,0 mm de plástico sob ela: corte | 0,4 MPa | mais de 20x | 2,8 MPa | 3,6x | 10,0 MPa |
 | Manivela | braço, na borda do flange: flexão no plano mais flexão pela biela estar 4 mm atrás | 4,5 MPa | 7,7x | 29,7 MPa | 1,2x | 35,0 MPa |
 | Manivela | furo do pivô da biela (parafuso de cabeça chata): pressão | 2,8 MPa | 12,6x | 18,13 MPa | 1,9x | 35,0 MPa |
 | Manivela | plástico sob a arruela de 15 mm da rótula, com 2 kN de aperto | 14,39 MPa | 2,4x | 21,7 MPa | 1,6x | 35,0 MPa |
@@ -78,44 +80,56 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Berço | furo do pivô da biela na orelha de trás: pressão | 1,8 MPa | 19,2x | 11,94 MPa | 2,9x | 35,0 MPa |
 | Berço | chapa de 10 mm entre as orelhas e os parafusos do atuador: flexão | 7,3 MPa | 4,8x | 23,2 MPa | 1,5x | 35,0 MPa |
 | Berço | parafuso M3 da carcaça mais puxado: plástico sob arruela de 7 mm | 2,0 MPa | 17,5x | 6,3 MPa | 5,5x | 35,0 MPa |
+| Berço | o mesmo parafuso: a arruela furando os 6,0 mm de plástico sob a cabeça: corte | 0,4 MPa | mais de 20x | 1,4 MPa | 7,1x | 10,0 MPa |
 | Pino | parafuso M8 10.9: flexão entre a orelha de trás e a bucha | 46,6 MPa | 13,4x | 339 MPa | 1,9x | 627 MPa |
 | Pino | parafuso M8: corte | 3,5 MPa | mais de 20x | 25,1 MPa | 14,5x | 363 MPa |
 | Pino | bucha de bronze 8 x 12 x 12: pressão | 4,3 MPa | 11,5x | 22,7 MPa | 2,2x | 50,0 MPa |
 | Canela | olhal, em volta da bucha: pressão | 2,9 MPa | 12,1x | 15,13 MPa | 2,3x | 35,0 MPa |
 | Canela | haste de 32 x 24 mm acima do pino: flexão (a biela fica 36 mm atrás) mais compressão | 3,3 MPa | 10,7x | 10,91 MPa | 3,2x | 35,0 MPa |
 | Canela | haste: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 3,5 MPa | 2,9x | 10,0 MPa |
-| Canela | antepara: furos dos 4 parafusos M3 do atuador lateral: pressão | 2,0 MPa | 17,5x | 13,12 MPa | 2,7x | 35,0 MPa |
+| Canela | antepara: furos dos 4 parafusos M3 do atuador lateral, nos 4,0 mm que ficam sob a cabeça: pressão | 4,0 MPa | 8,7x | 26,2 MPa | 1,3x | 35,0 MPa |
+| Canela | antepara: parafuso M3 mais puxado da carcaça do atuador lateral, sem arruela: plástico sob a cabeça de 5,5 mm | 1,4 MPa | mais de 20x | 9,2 MPa | 3,8x | 35,0 MPa |
+| Canela | antepara: o mesmo parafuso: a cabeça furando os 4,0 mm de plástico sob ela: corte | 0,3 MPa | mais de 20x | 1,9 MPa | 5,1x | 10,0 MPa |
 | Canela | casca de 2,5 mm na panturrilha: flexão nos dois sentidos mais compressão, somadas | 2,3 MPa | 15,2x | 7,1 MPa | 4,9x | 35,0 MPa |
 | Canela | casca na panturrilha: torção, com a antepara fechando a seção | 0,0 MPa | mais de 20x | 0,9 MPa | 11,2x | 10,0 MPa |
 | Canela | pescoço da chapa de fora, abaixo do joelho, com o reforço (15 mm): flexão | 3,4 MPa | 10,2x | 16,31 MPa | 2,1x | 35,0 MPa |
-| Canela | disco de 13 mm preso ao atuador do joelho, na linha dos 2 parafusos de baixo, descontados os furos e os rebaixos das cabeças: flexão | 4,4 MPa | 8,0x | 24,0 MPa | 1,5x | 35,0 MPa |
+| Canela | disco de 13 mm preso ao atuador do joelho, na linha dos 2 parafusos de baixo, descontados os furos e os rebaixos das cabeças: flexão | 4,5 MPa | 7,8x | 24,7 MPa | 1,4x | 35,0 MPa |
 | Canela | 2 parafusos M3 de baixo do disco do joelho: plástico sob arruela de 7 mm | 4,5 MPa | 7,7x | 24,9 MPa | 1,4x | 35,0 MPa |
 | Canela | os mesmos parafusos M3, classe 8.8: tração | 26,5 MPa | 16,1x | 146 MPa | 2,9x | 427 MPa |
+| Canela | os mesmos parafusos: a arruela furando os 9,5 mm de plástico sob a cabeça: corte | 0,6 MPa | 15,7x | 3,5 MPa | 2,9x | 10,0 MPa |
 | Coxa | chapa de fora, do joelho à prateleira do giro, no pior ponto: flexão | 7,3 MPa | 4,8x | 27,9 MPa | 1,3x | 35,0 MPa |
 | Coxa | chapa de fora: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 5,0 MPa | 2,0x | 10,0 MPa |
 | Coxa | prateleira de 14 mm sob o atuador de giro, no canto com a chapa de fora: flexão | 4,6 MPa | 7,6x | 21,4 MPa | 1,6x | 35,0 MPa |
 | Coxa | 6 parafusos M3 8.8 do flange do atuador de giro: tração no mais puxado | 74,7 MPa | 5,7x | 228 MPa | 1,9x | 427 MPa |
-| Suporte do giro | prateleira de 14 mm, na linha dos 2 parafusos M3 mais perto da chapa de fora, descontados furos e rebaixos: flexão | 3,4 MPa | 10,4x | 24,2 MPa | 1,4x | 35,0 MPa |
+| Coxa | o mesmo parafuso: plástico sob arruela larga, de 9 mm | 6,9 MPa | 5,1x | 21,0 MPa | 1,7x | 35,0 MPa |
+| Coxa | 6 parafusos M4 8.8 do flange do atuador do joelho: tração no mais puxado | 13,53 MPa | mais de 20x | 107 MPa | 4,0x | 427 MPa |
+| Coxa | o mesmo parafuso: plástico sob arruela de 9 mm | 2,5 MPa | 14,3x | 19,43 MPa | 1,8x | 35,0 MPa |
+| Suporte do giro | prateleira de 14 mm, na linha dos 2 parafusos M3 mais perto da chapa de fora, descontados furos e rebaixos: flexão | 3,6 MPa | 9,8x | 25,6 MPa | 1,4x | 35,0 MPa |
 | Suporte do giro | 2 parafusos M3 mais puxados da carcaça do atuador de giro: plástico sob arruela de 7 mm | 6,0 MPa | 5,9x | 18,24 MPa | 1,9x | 35,0 MPa |
+| Suporte do giro | os mesmos parafusos: a arruela furando os 8,0 mm de plástico sob a cabeça: corte | 1,0 MPa | 10,0x | 3,0 MPa | 3,3x | 10,0 MPa |
 | Suporte do giro | chapa de fora, do atuador de giro ao quadril, no pior ponto: flexão | 5,8 MPa | 6,1x | 26,0 MPa | 1,3x | 35,0 MPa |
 | Suporte do giro | 6 parafusos M4 8.8 do flange do atuador da frente do quadril: tração no mais puxado | 11,45 MPa | mais de 20x | 127 MPa | 3,4x | 427 MPa |
+| Suporte do giro | o mesmo parafuso: plástico sob arruela de 9 mm | 2,1 MPa | 16,9x | 23,0 MPa | 1,5x | 35,0 MPa |
 | Elo do quadril | chapa de lado de 13 mm, entre o atuador e a chapa de trás: torção com o momento de lado | 1,9 MPa | 10,6x | 15,16 MPa | 1,3x | 20,3 MPa |
 | Elo do quadril | 2 parafusos M3 mais puxados do disco, na carcaça do atuador da frente: plástico sob arruela de 7 mm | 4,0 MPa | 8,7x | 32,0 MPa | 1,1x | 35,0 MPa |
+| Elo do quadril | os mesmos parafusos: a arruela furando os 9,5 mm de plástico sob a cabeça: corte | 0,6 MPa | 17,6x | 4,5 MPa | 2,2x | 10,0 MPa |
 | Elo do quadril | chapa de trás de 12 mm: flexão, com o peso descendo à frente dela | 18,03 MPa | 1,9x | 23,0 MPa | 1,5x | 35,0 MPa |
 | Elo do quadril | chapa de trás: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 5,9 MPa | 1,7x | 10,0 MPa |
 | Elo do quadril | 6 parafusos M4 8.8 do flange do atuador lateral do quadril: tração no mais puxado | 61,9 MPa | 6,9x | 83,3 MPa | 5,1x | 427 MPa |
+| Elo do quadril | o mesmo parafuso: plástico sob arruela de 9 mm | 11,23 MPa | 3,1x | 15,11 MPa | 2,3x | 35,0 MPa |
 | Pelve | parafuso M3 8.8 mais puxado da carcaça do atuador lateral do quadril, contando só os 4 que têm o bloco logo à frente: tração | 68,2 MPa | 6,3x | 127 MPa | 3,4x | 427 MPa |
 | Pelve | o mesmo parafuso: plástico sob arruela de 7 mm | 11,66 MPa | 3,0x | 21,8 MPa | 1,6x | 35,0 MPa |
-| Pelve | chapa de trás de 10 mm, do parafuso mais puxado até o bloco (4 mm), descontado o rebaixo da cabeça: flexão | 9,0 MPa | 3,9x | 16,83 MPa | 2,1x | 35,0 MPa |
-| Pelve | furos dos 8 parafusos M3 na chapa de trás: pressão, com o torque de abrir a perna e o peso | 2,0 MPa | 17,2x | 6,5 MPa | 5,4x | 35,0 MPa |
+| Pelve | o mesmo parafuso: a arruela furando os 6,5 mm de plástico sob a cabeça: corte | 2,4 MPa | 4,2x | 4,5 MPa | 2,2x | 10,0 MPa |
+| Pelve | chapa de trás de 10 mm, do parafuso mais puxado até o bloco (4 mm), descontados o furo e o rebaixo da cabeça: flexão | 9,7 MPa | 3,6x | 18,1 MPa | 1,9x | 35,0 MPa |
+| Pelve | furos dos 8 parafusos M3 na chapa de trás: pressão, com o torque de abrir a perna e o peso | 2,4 MPa | 14,3x | 7,8 MPa | 4,5x | 35,0 MPa |
 | Cintura | as duas paredes de lado da caixa da bateria, na base: flexão nos dois sentidos mais compressão, somadas | 0,4 MPa | mais de 20x | 1,7 MPa | mais de 20x | 35,0 MPa |
 | Cintura | uma parede de lado sozinha, dobrando para o lado com a força de lado, sem a ajuda do teto nem das tampas: flexão | 0,0 MPa | mais de 20x | 1,0 MPa | mais de 20x | 35,0 MPa |
 | Cintura | paredes de lado: corte com o giro do tronco (entre camadas) | 0,0 MPa | mais de 20x | 0,6 MPa | 15,9x | 10,0 MPa |
 | Cintura | piso de 4 mm sob a bateria, apoiado nas duas paredes: flexão com o peso dela | 0,8 MPa | mais de 20x | 0,8 MPa | mais de 20x | 35,0 MPa |
 | Peito | parafuso M3 8.8 mais puxado da carcaça do atuador da frente do ombro, com o braço abrindo para o lado: tração | 11,53 MPa | mais de 20x | 36,8 MPa | 11,6x | 427 MPa |
 | Peito | o mesmo parafuso: plástico sob arruela de 7 mm | 2,0 MPa | 17,7x | 6,3 MPa | 5,6x | 35,0 MPa |
-| Peito | disco do ombro de 8 mm, do parafuso mais puxado até a borda (6 mm), descontado o rebaixo da cabeça: flexão (entre camadas) | 3,3 MPa | 6,1x | 10,42 MPa | 1,9x | 20,0 MPa |
-| Peito | furos dos 6 parafusos M3 no disco do ombro: pressão, com o torque de levantar o braço e o peso dele | 1,6 MPa | mais de 20x | 5,8 MPa | 6,0x | 35,0 MPa |
+| Peito | disco do ombro de 8 mm, do parafuso mais puxado até a borda (6 mm), descontados o furo e o rebaixo da cabeça: flexão (entre camadas) | 2,7 MPa | 7,5x | 8,5 MPa | 2,4x | 20,0 MPa |
+| Peito | furos dos 6 parafusos M3 no disco do ombro: pressão, com o torque de levantar o braço e o peso dele | 2,3 MPa | 15,3x | 8,4 MPa | 4,2x | 35,0 MPa |
 | Peito | chapa das costas de 5 mm, no meio do peito, com os dois braços abrindo para o lado ao mesmo tempo: flexão | 1,4 MPa | mais de 20x | 4,6 MPa | 7,6x | 35,0 MPa |
 | Peito | parafuso M4 8.8 mais carregado entre o berço e a parede da caixa da bateria (4 de cada lado): corte | 7,7 MPa | mais de 20x | 37,9 MPa | 6,5x | 247 MPa |
 | Peito | o mesmo parafuso: pressão no furo da parede da caixa, na espessura média dela, descontada a cabeça escareada | 3,1 MPa | 11,1x | 15,56 MPa | 2,2x | 35,0 MPa |
@@ -195,7 +209,8 @@ O que essa conta supõe: a seção inteira trabalha junta (a chapa do joelho ent
 As chapas da perna ficam só do lado de fora, e o peso desce pelo meio. No caso extremo isso dá de 31 a 44 N·m de momento de lado, do joelho ao quadril. Com as chapas de 8 mm da versão 0.15, o disco do joelho ficava em 0,7x, a chapa da coxa em 0,6x e a do suporte do giro em 0,5x. O que mudou:
 
 - **Atuadores recuados**: o do joelho foi 6 mm para dentro e o da frente do quadril, 8 mm. A espessura a mais das chapas cresce para dentro, e a perna não alarga por fora.
-- **Discos presos às carcaças** (o da canela, no joelho, e o do elo, no quadril): 13 mm. A conta desconta os furos e os rebaixos de 7,5 mm das cabeças, com arruela.
+- **Discos presos às carcaças** (o da canela, no joelho, e o do elo, no quadril): 13 mm. A conta desconta os furos e os rebaixos das cabeças, com arruela: 7,6 mm de diâmetro e 3,5 mm de fundo.
+- **Parafusos das seis juntas da perna**: os furos e os rebaixos estão no modelo. O corpo de cada atuador é preso pela face com parafusos M3, com a cabeça e a arruela de 7 mm escondidas num rebaixo de 7,6 mm: M3 x 12 na chapa de trás da pelve (6,5 mm de plástico sob a cabeça), M3 x 16 nos discos do quadril e do joelho (9,5 mm), M3 x 12 na prateleira do giro (8,0 mm), M3 x 10 no berço (6,0 mm) e M3 x 8 na antepara (4,0 mm). A rosca no atuador fica com 5 a 6 mm no RobStride 06, que tem 8,5 mm de furo, e 3,5 a 4 mm no 00, que tem 5. No flange a cabeça fica num rebaixo na face de fora da peça, sempre dentro da área do cubo, e o parafuso atravessa o cubo: M4 x 20 no quadril de lado, M4 x 25 no quadril da frente e no joelho, com arruela de 9 mm; M3 x 25 com arruela larga, de 9 mm, no giro; M3 x 20 no tornozelo da frente; M3 x 8 na manivela. No atuador lateral do tornozelo os parafusos vão sem arruela, os 4 da carcaça e os 6 do flange: o rebaixo da arruela deixaria menos de 1 mm de parede na antepara e na manivela. Na pelve, 5 dos 8 rebaixos de cada lado passam 0,3 mm da borda do anel e ficam abertos de lado; a arruela ainda apoia inteira.
 - **Chapas de fora da coxa**: enchem a casca, de dentro até 1 mm da superfície. Ficam com 13 mm de espessura média abaixo do atuador de giro e 15 mm acima dele, mais grossas no meio que nas bordas. Por fora a peça tem a forma da casca e é pintada de branco, como a canela.
 - **Prateleiras do atuador de giro**: 14 mm cada, no lugar de 8. A emenda da coxa desceu 6 mm.
 - **Elo do quadril**: a chapa de lado tem 13 mm e a de trás, 12 mm, engrossada para trás, por baixo da almofada branca. Com 8 mm, a de trás já ficava no limite no passo normal, porque o peso desce 7 cm à frente dela.

@@ -71,9 +71,9 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 
 | Conjunto | Peças | Chapas maciças (g) | Estimativa da especificação (g) |
 |---|---|---|---|
-| Quadril e coxa | 3 | 561 | 650 |
-| Canela e tornozelo | 4 | 235 | 300 |
-| Pé | 3 | 190 | 200 |
+| Quadril e coxa | 3 | 533 | 650 |
+| Canela e tornozelo | 4 | 229 | 300 |
+| Pé | 3 | 188 | 200 |
 | Ombro e braço | 3 | 302 | 370 |
 | Antebraço | 2 | 152 | 155 |
 | Garra | 5 | 104 | 105 |

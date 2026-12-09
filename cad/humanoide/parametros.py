@@ -49,6 +49,18 @@ SOB_CABECA_CARCACA = 4.0     # plástico sob a cabeça do M3 x 8 da carcaça (3,
 # atuador, em cada junta (ombro da frente, ombro de lado, giro e cotovelo):
 # fica logo depois do cubo. Dá M3 x 12 nas três de 9 mm e M3 x 16 na de 13
 ASSENTO_FLANGE_BRACO = (9.0, 13.0, 9.0, 9.0)
+D_REBAIXO_ARRUELA_M4 = 9.6   # cabeça do M4 com a arruela de 9 mm; serve também à arruela larga de 9 mm do M3
+# Pernas, por junta: quadril de lado, quadril da frente, giro, joelho,
+# tornozelo de lado e tornozelo da frente.
+# Plástico sob a cabeça do parafuso da carcaça. O rebaixo é o que sobra da
+# chapa (10, 13, 14, 13, 8 e 10 mm) e esconde a cabeça com a arruela (3,5 mm).
+# Parafusos M3 x 12, 16, 12, 16, 8 e 10.
+SOB_CABECA_PERNA = (6.5, 9.5, 8.0, 9.5, 4.0, 6.0)
+# Altura, a partir da face do atuador, em que assenta a cabeça do parafuso do
+# flange. Parafusos M4 x 20, M4 x 25, M3 x 25, M4 x 25, M3 x 8 e M3 x 20.
+# No lateral do tornozelo os parafusos vão sem arruela, da carcaça e do
+# flange: o rebaixo da arruela não cabe na manivela nem na antepara.
+ASSENTO_FLANGE_PERNA = (16.0, 21.0, 21.2, 21.0, 5.0, 17.0)
 
 # tronco
 TRONCO_LARGURA = 174.0
