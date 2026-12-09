@@ -53,7 +53,7 @@ MASSA = {
     "eletronica": 0.60,       # computador, CAN, conversores, botão de emergência
     "cabeca": 0.45,           # casca, visor, câmera, microfone, alto-falante
     "braco": 0.37,            # suporte do ombro, braço e garfo do cotovelo maciços (0,32) mais as cascas
-    "antebraco": 0.15,
+    "antebraco": 0.155,
     "garra": 0.12,
     "cabos_parafusos": 0.50,
 }

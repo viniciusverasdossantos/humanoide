@@ -18,14 +18,15 @@ import math
 from dataclasses import dataclass, replace
 
 from build123d import (Axis, Box, CenterOf, Circle, Cone, Cylinder, Plane, Polygon, Pos,
-                       Rectangle, Rot, Sphere, Vector, extrude, fillet, make_hull, mirror, scale)
+                       Rectangle, Rot, Sphere, Vector, extrude, fillet, loft, make_hull, mirror,
+                       scale)
 
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
                         zona_plugue)
-from .perfil import (R_PEITO, Z_ALTO_PEITO, Z_PEITO, faixa_cintura, perfil_bacia, perfil_braco,
-                     perfil_canela, perfil_coxa, perfil_gola_braco, perfil_peito, secao,
-                     z_giro_braco)
+from .perfil import (R_PEITO, Z_ALTO_PEITO, Z_PEITO, faixa_cintura, perfil_antebraco,
+                     perfil_bacia, perfil_braco, perfil_canela, perfil_coxa, perfil_gola_braco,
+                     perfil_peito, secao, z_giro_braco)
 
 ESP = P.ESP
 FOLGA = P.FOLGA
@@ -439,6 +440,20 @@ def _setor(raio, ang0, ang1, passos=24):
     return Polygon(*pts, align=None)
 
 
+def _oco_antebraco(casca, parede, z0, z1, extra, passo=8.0):
+    """Oco da calha do antebraço entre duas alturas: a casca encolhida de
+    `parede` em toda a volta e, do lado de fora, mais um tanto que cresce de
+    zero, embaixo, até `extra`, em cima."""
+    partes = max(1, round((z1 - z0) / passo))
+    faces = []
+    for i in range(partes + 1):
+        f = i / partes
+        cx, cy, ax, ay, n = casca.em(z0 + (z1 - z0) * f)
+        faces.append(secao(z0 + (z1 - z0) * f, cx, cy - extra * f / 2, ax - parede,
+                           ay - parede - extra * f / 2, n))
+    return loft(faces)
+
+
 def braco():
     """Braço esquerdo (Y positivo), pendurado reto, que é o zero das juntas.
     O direito sai por espelhamento."""
@@ -544,9 +559,16 @@ def braco():
     p.append(Peca("Garfo do cotovelo", s, "estrutura", g, chave_massa="braco",
                   impressa=True, elo=3))
 
-    # antebraço
+    # antebraço: disco e chapa de fora no cotovelo, e o corpo, que é uma calha
+    # oca com o servo do punho dentro
     yab = y_cot + ESP + FOLGA
-    z_servo = zp + 14.0
+    # alturas do punho, de baixo para cima: palma, piso da calha, prato, disco
+    # do servo e servo
+    z_palma = zp + P.Z_PALMA
+    z_piso = z_palma + 0.3
+    z_prato = z_piso + P.PISO_PUNHO + P.FOLGA_PUNHO
+    z_servo = z_prato + P.PRATO_PUNHO[1] + STS3215.h_disco
+    z_teto = zc - P.ALTO_ANTEBRACO
     s = pino(a, (0, y_cot, zc), (0, 1, 0), yab - y_cot)
     s += disco((0, yab, zc), (0, 1, 0), P.D_DISCO_ANTEBRACO)
     # a chapa de fora só desce 40 mm do eixo; dali uma ombreira volta para o
@@ -554,26 +576,87 @@ def braco():
     meia = P.MEIA_CHAPA_ANTEBRACO
     # o canto de baixo da frente é chanfrado: com o cotovelo dobrado 120° ele
     # passaria do fundo do braço, que fica 36,5 mm acima do eixo
-    dobra = math.radians(LIMITES_BRACO[3][1])
+    dobra_graus = LIMITES_BRACO[3][1]
+    dobra = math.radians(dobra_graus)
     z_chanfro = (meia * math.sin(dobra) - P.FUNDO_DO_BRACO) / -math.cos(dobra)
     x_chanfro = (P.FUNDO_DO_BRACO + 40 * math.cos(dobra)) / math.sin(dobra)
     chapa = Polygon((-meia, zc - 40), (x_chanfro, zc - 40), (meia, zc + z_chanfro), (meia, zc),
                     (-meia, zc), align=None)
     s += _perfil_xz(yab, yab + ESP, chapa)
-    s += caixa((-20, 12), (ys + 17, yab + ESP), (zc - 66, zc - 36))   # recuada na frente, para o cotovelo dobrar 120°
-    # o corpo do antebraço para 60 mm abaixo do eixo: mais alto, o canto da
-    # frente dele bate no disco de baixo do braço com o cotovelo perto de 115°
-    s += caixa((-28, 28), (ys - 17, ys + 17), (z_servo, zc - 60), raio=6)
+    # ombreira: da chapa de fora para o teto da calha
+    s += caixa((-20, 12), (ys + 17, yab + ESP), (z_teto - P.TETO_ANTEBRACO, zc - 36))
+    # o corpo para 60 mm abaixo do eixo do cotovelo: mais alto, o canto da
+    # frente dele bate no fundo do braço com o cotovelo perto de 115°. Onde o
+    # fundo do braço passa com o cotovelo a 120°, ele é cortado
+    fundo_do_braco = _perfil_xz(ys - 100, ys + 100, Pos(0, zc) * Rot(0, 0, -dobra_graus) * (
+        Pos((38 - 300) / 2, (P.FUNDO_DO_BRACO + 400) / 2)
+        * Rectangle(338, 400 - P.FUNDO_DO_BRACO)))
+    casca = perfil_antebraco()
+    t = P.PAREDE_ANTEBRACO
+    sv = STS3215
+    z_oco = (z_piso + P.PISO_PUNHO, z_teto - P.TETO_ANTEBRACO)
+    z_travessa = z_servo + sv.altura + 0.3
+    z_colar = z_travessa - P.COLAR_PUNHO
+    fora = casca.miolo(pele, z_piso, z_teto, passo=8.0)
+    # do colar de cima do servo até o teto a parede de fora engrossa, da
+    # espessura da calha até a da chapa de fora: é a chapa continuando para
+    # dentro da calha. A força de lado na mão passa da chapa para a calha
+    # por ela, apoiada no teto e no colar
+    # (os dois ocos se encontram dentro do colar, longe das faces dele)
+    oco = (casca.miolo(pele + t, z_oco[0], z_colar + 3, passo=8.0)
+           + _oco_antebraco(casca, pele + t, z_colar + 2, z_oco[1], ESP - t))
+    tubo = fora - oco
+    # a calha abre para o lado do tronco do alto do prato do punho para cima;
+    # abaixo disso a parede dá a volta inteira, como uma aba em volta do piso
+    y_tampa = ys - P.CORTE_TAMPA_ANTEBRACO
+    z_abre = z_prato + P.PRATO_PUNHO[1] - 0.2
+    lado_tronco = caixa((-200, 200), (ys - 100, y_tampa), (z_abre, z_oco[1]))
+    calha = tubo - lado_tronco
+    # a chapa de fora desce até a calha, por dentro da casca
+    calha += (caixa((-meia, meia), (yab, yab + ESP), (z_teto - 2, zc - 39.5))
+              & casca.miolo(pele, z_teto - 3, zc - 39, passo=8.0))
+    # o servo fica entre uma prateleira, embaixo da metade de trás dele, e uma
+    # travessa, em cima; dois colares, um em cada ponta, seguram os lados dele
+    r_prato = P.PRATO_PUNHO[0] / 2
+    meio = caixa((-200, 200), (y_tampa, ys + 100), (z_piso, z_teto))
+    calha += fora & meio & caixa((-200, -(r_prato + 1.5)), (ys - 100, ys + 100),
+                                 (z_servo - P.PRATELEIRA_PUNHO, z_servo))
+    calha += fora & meio & caixa((-200, 200), (ys - 100, ys + 100),
+                                 (z_servo, z_servo + P.COLAR_PUNHO))
+    calha += fora & meio & caixa((-200, 200), (ys - 100, ys + 100),
+                                 (z_colar, z_travessa + P.TRAVESSA_PUNHO))
+    calha -= fundo_do_braco
+    # bolso do servo, aberto para o lado do tronco, por onde ele entra
+    calha -= caixa((-sv.eixo_do_centro - sv.comprimento / 2 - 0.3,
+                    -sv.eixo_do_centro + sv.comprimento / 2 + 0.3),
+                   (ys - 100, ys + sv.largura / 2 + 0.3), (z_servo, z_travessa))
+    # furo do pescoço da mão no piso, e passagens dos cabos: nos colares e na
+    # travessa, à frente do servo, e no teto
+    calha -= furo((0, ys, z_piso), (0, 0, 1), P.D_PESCOCO_MAO + 2 * P.FOLGA_PUNHO, 4 * P.PISO_PUNHO)
+    calha -= caixa((14, 26), (ys - 8, ys + 8), (z_servo - 1, z_travessa + P.TRAVESSA_PUNHO + 1))
+    calha -= furo((-12, ys, z_teto), (0, 0, 1), 12.0, 4 * P.TETO_ANTEBRACO)
+    s += calha
     p.append(Peca("Antebraço", s, "estrutura", g, chave_massa="antebraco",
                   impressa=True, elo=4))
+    # tampa do lado do tronco: fecha a abertura da calha
+    s = (tubo & caixa((-200, 200), (ys - 100, y_tampa - 0.2), (z_abre + 0.2, z_oco[1] - 0.2))
+         ) - fundo_do_braco
+    p.append(Peca("Tampa do antebraço", s, "estrutura", g, chave_massa="antebraco",
+                  impressa=True, elo=4))
     p += servo("Servo do punho", (0, ys, z_servo), (0, 0, -1), g, elo=4)
+    # prato do punho: preso no disco do servo, por dentro da calha
+    p.append(Peca("Prato do punho", disco((0, ys, z_prato), (0, 0, 1), *P.PRATO_PUNHO),
+                  "estrutura", g, chave_massa="garra", impressa=True, elo=4))
 
     # mão: palma virada para a coxa, quatro dedos que fecham juntos (um servo
     # só, com o eixo na linha dos nós dos dedos) e um polegar fixo na frente.
     # É uma garra com forma de mão: os dedos não se mexem um a um.
-    z_palma = z_servo - STS3215.h_disco
     z_dedos = z_palma - 46
     s = caixa((-26, 26), (ys - 15, ys + 15), (z_dedos, z_palma), raio=7, so_vertical=False)
+    # batente, quase do diâmetro do prato do punho: é o que apoia no piso do
+    # antebraço por baixo. Pescoço: passa pelo furo do piso e é preso no prato
+    s += disco((0, ys, z_palma - 8), (0, 0, 1), P.BATENTE_MAO, 8)
+    s += disco((0, ys, z_palma - 1), (0, 0, 1), P.D_PESCOCO_MAO, z_prato - z_palma + 1)
     p.append(Peca("Palma", s, "casca", g, chave_massa="garra", impressa=True, elo=4))
     largura, vao, dobra = 11.0, 1.4, 22.0
     dedos = None

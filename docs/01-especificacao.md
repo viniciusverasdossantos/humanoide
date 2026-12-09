@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.21, 9 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.22, 9 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -247,6 +247,26 @@ As quatro peças de cada braço eram chapas simplificadas de 8 mm. Foram redesen
 - **Conferência**: nenhuma interferência entre componentes. As 4 peças do braço foram testadas contra todas as outras em 25 poses (abrir, levantar, girar e dobrar): só se cruzam nas duas poses que a especificação já proibia, com o braço girado para dentro e o cotovelo dobrado. As 18 poses das pernas, as 58 das cascas, as 105 da cabeça e a varredura das juntas deram o mesmo resultado da versão 0.20.
 - **O que não foi feito**: os furos e rebaixos dos parafusos (os do flange do atuador de giro atravessam a cunha do garfo); o caminho dos cabos pelas quatro juntas; a fixação das cascas brancas nas peças; e o corpo do antebraço, que no modelo é um bloco maciço de 228 g contra 150 g da estimativa. A ordem de montagem (cada atuador entra pela frente, já com o cabo ligado) foi pensada, mas não ensaiada.
 
+### O que mudou da versão 0.21
+
+O corpo do antebraço era um bloco maciço, e a mão ficava pendurada só no disco do servo do punho. Os dois foram desenhados. A conta está em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+
+![Antebraço e punho, do lado do tronco](imagens/antebraco-punho.png)
+
+- **Corpo do antebraço**: virou uma calha oca, de 2,5 mm de parede, que segue a casca por dentro a 1 mm da superfície, como as outras peças do braço. Ela é aberta do lado do tronco e fechada por uma tampa. Em cima tem um teto de 4 mm, 60 mm abaixo do eixo do cotovelo; embaixo, um piso de 5 mm. A chapa de fora, que desce do cotovelo, não mudou.
+- **Servo do punho**: entra de lado pela abertura da calha e fica entre uma prateleira, embaixo da metade de trás dele, e uma travessa, por cima. Um colar em cada ponta segura os lados dele. Ele subiu 9,5 mm, para dar lugar ao piso e ao prato.
+- **Punho**: o piso da calha tem um furo de 22,4 mm. O pescoço da mão passa por ele e é preso num prato de 30 mm, que fica por cima do piso e é mais largo que o furo; o prato é preso no disco do servo. Por baixo do piso a mão tem um batente de 29 mm. Forçada de lado, a mão apoia no piso pelo batente e pelo prato, e o servo só leva o giro. O piso faz de mancal, plástico com plástico. A mão ficou no mesmo lugar.
+- **Corrigido no caminho**: a primeira calha tinha a parede toda de 2,5 mm, e a conta achou dois pontos fracos. A força de lado na mão não tinha por onde passar da chapa de fora para a calha: ia para o teto, que dobraria. Embaixo do teto a parede de fora passou a ter os 8 mm da chapa e afina até o colar de cima do servo; ela trabalha como viga em pé, apoiada no teto e nesse colar. E a calha, por ser aberta, não aguentava sozinha a torção com o servo do punho travado (10,9 MPa entre camadas, para 10 admissíveis); os dois colares do servo prendem a calha de 25 em 25 mm, e a torção passa de um para o outro pela parede da frente e pela de trás. Em volta do piso a parede dá a volta inteira, como uma aba, para reforçar a faixa estreita ao lado do furo.
+- **Resultado da conta**: tudo passa, sem contar com a tampa. Nas partes novas a menor folga no caso extremo (67 N na mão, em qualquer direção) é 2,3x, na parede de fora da calha; o piso do punho fica com 3,1x. A chapa de fora, que não mudou, continua com 1,2x, a menor do braço. No uso normal a menor folga das partes novas é 14x.
+- **Atrito no punho**: no caso extremo o atrito do prato e do batente no piso chega a 1,5 N·m, metade dos 2,9 N·m do servo. No uso normal é desprezível. O coeficiente usado (0,3) é estimativa.
+- **Giro do punho**: a mão foi girada de 90° para um lado a 90° para o outro em quatro poses do braço, e não encosta no antebraço em nenhuma. Com o braço colado no corpo (2° de abertura) e o polegar virado 60° ou mais para a coxa, o polegar entra na coxa; a 30° passa, e com o braço em repouso (6°) passa em todo o giro. Ficou como limite na tabela de juntas (seção 5). No modelo o punho ainda não é uma junta que se mexe: o teste girou a mão à parte.
+- **Massa**: o antebraço pesa 142 g e a tampa 13 g, se impressos maciços em PA-CF: 155 g por braço, contra 228 g do bloco. A estimativa passou de 150 para 155 g, e o robô, de 16,79 para 16,80 kg. O centro de massa não mudou. No ombro, segurando 300 g com o braço esticado, o torque exigido passou de 3,04 para 3,05 N·m, e a folga continua em 1,2x (seção 6.2).
+- **Largura**: a medida do esqueleto com os braços em repouso passou de 366 para 369 mm, porque a calha enche a casca do antebraço. A casca não mudou, e por fora o robô tem a mesma largura.
+- **Impressão**: o antebraço com a chapa de fora na mesa e a calha aberta para cima (69 × 60 × 168 mm). O bolso do servo, os colares, o piso e o teto sobem de pé, sem suporte por dentro; a parede de fora da calha, que é curva, precisa de suporte por baixo. A tampa (66 × 8 × 66 mm) com a face de fora para baixo, e o prato deitado.
+- **Aparência**: não mudou. Tudo fica dentro da casca do antebraço; na comparação com a prévia da versão 0.21 só muda a fenda da casca junto ao cotovelo, onde a chapa de fora, que agora desce até a calha, aparece alguns milímetros a mais.
+- **Conferência**: nenhuma interferência entre componentes. As 6 peças do braço foram testadas contra todas as outras nas 25 poses do braço, com o mesmo resultado da versão 0.21: só se cruzam nas duas poses que a especificação já proibia. As 58 poses das cascas e as 105 da cabeça deram o mesmo resultado. As 18 poses das pernas e a varredura das juntas não foram rodadas de novo: nada nas pernas mudou.
+- **O que não foi feito**: os furos dos parafusos do servo na calha, do prato no disco do servo, do pescoço da mão no prato e da tampa; a posição dos furos da carcaça do STS3215 precisa ser conferida com o servo na mão. O cabo do servo da mão, que tem de atravessar o punho com folga para os 180° de giro. O desgaste do piso, que só aparece em ensaio. Atrás do servo a parede da calha fica com 2,1 mm, porque o bolso come um pouco dela. A fixação da casca branca e o mecanismo da mão continuam em aberto.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -289,7 +309,7 @@ O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na o
 | Medida | Valor |
 |---|---|
 | Altura | 900 mm |
-| Largura, braços em repouso (6° abertos) | 366 mm |
+| Largura, braços em repouso (6° abertos) | 369 mm |
 | Largura da pelve | 192 mm |
 | Vão entre os pés | 28 mm |
 | Profundidade | 201 mm, de 91 mm atrás do eixo do tornozelo (mini PC) a 110 mm na frente |
@@ -335,7 +355,7 @@ O que o teste não cobre, ou mostrou como limite:
 
 - **Braços e pelve**: a pelve (192 mm) é mais estreita que a distância entre os ombros (248 mm). Pendurado reto, o cotovelo entra na casca da pelve. O braço fica livre a partir de 2° de abertura, com 2,8 mm de folga, e esse passou a ser o limite de baixo do ombro lateral. O modelo usa como repouso 6° de abertura e o cotovelo dobrado 12°, como na imagem de referência; ali a menor folga do braço para a pelve é de 13 mm, e as mãos ficam a 346 mm uma da outra, por fora.
 - **Pescoço**: o servo de giro fica dentro do peito, no vão de 56 mm entre os dois atuadores da frente dos ombros, e o de inclinação fica no alto do pescoço, dentro de uma bola de 54 mm centrada no eixo dele. A cabeça tem por baixo um furo redondo que gira em volta dessa bola. Parada, ela fica a 19 mm do peito; olhando 30° para baixo, a 7,7 mm. O movimento todo (±70° de giro, ±30° de inclinação) é livre, com os braços em repouso ou levantados ([`cad/saida/cabeca-poses.md`](../cad/saida/cabeca-poses.md)).
-- **Mão**: o servo fica dentro da palma, com o eixo na linha dos nós dos dedos. O mecanismo que leva o movimento aos quatro dedos ainda não foi desenhado.
+- **Mão**: o servo fica dentro da palma, com o eixo na linha dos nós dos dedos. O mecanismo que leva o movimento aos quatro dedos ainda não foi desenhado. No punho, a mão tem um pescoço que atravessa o piso do antebraço e é preso por cima num prato, e um batente por baixo; é o piso que segura a mão de lado, e o servo do punho só gira.
 - **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. Uma peça só segura os dois: chapa de trás de 10 mm, bloco com um furo para cada atuador e espinha de 10 mm entre eles (seção 9).
 - **Centro de massa**: cai 4 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 46 mm, e até a ponta do pé, de 114 mm.
 - **Tornozelo**: o pé inclina para o lado em volta de um pino a 103 mm do chão, um parafuso M8 que passa pelas duas orelhas do berço e pelo olhal da canela. O atuador da frente fica logo abaixo, com o eixo a 60 mm; entre ele e o olhal do pino sobram 3,5 mm. O atuador lateral fica deitado na panturrilha, com o eixo a 166 mm, e move o pé por uma manivela e uma biela. Como o pino fica acima do chão, a sola anda para o lado quando o pé inclina: com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem (20° com a perna aberta o mesmo ângulo). Sozinha, a junta lateral fica livre de -25° a +25°; a 30° a manivela encosta na antepara da canela.
@@ -356,7 +376,7 @@ O que o teste não cobre, ou mostrou como limite:
 | Ombro, lado | 2 | RobStride 00 | 2 a 110°; repouso a 6° |
 | Braço, giro | 2 | RobStride 00 | ±90°; girado, o braço precisa estar pelo menos 6° aberto |
 | Cotovelo | 2 | RobStride 00 | 0 a 120° |
-| Punho, giro | 2 | servo | ±90° |
+| Punho, giro | 2 | servo | ±90°; com o braço a menos de 6° de abertura, o polegar só vira 30° para a coxa |
 | Mão | 2 | servo | os quatro dedos fecham juntos contra o polegar fixo; abertura a definir no desenho do mecanismo |
 | Pescoço, giro | 1 | servo | ±70° |
 | Pescoço, inclinação | 1 | servo | ±30° |
@@ -488,7 +508,7 @@ Os atuadores somam 8,4 kg, 50% do robô. A massa de cada perna inclui 115 g de f
 | Tornozelo, frente | 00 | peso todo na ponta de um pé | pico | 18,1 | 14 | 0,8x |
 | Tornozelo, lado | 00 | peso todo na borda de fora de um pé | pico | 8,1 | 14 | 1,7x |
 | Tornozelo, lado | 00 | o mesmo, com força de lado de 15% do peso | pico | 10,6 | 14 | 1,3x |
-| Ombro | 00 | segurando 300 g com o braço na horizontal | contínuo | 3,0 | 3,6 | 1,2x |
+| Ombro | 00 | segurando 300 g com o braço na horizontal | contínuo | 3,1 | 3,6 | 1,2x |
 | Ombro | 00 | levantando 300 g com o braço esticado | pico | 6,1 | 14 | 2,3x |
 | Cotovelo | 00 | segurando 300 g com o antebraço na horizontal | contínuo | 1,1 | 3,6 | 3,2x |
 
@@ -576,7 +596,7 @@ Peças do lado .NET:
 
 | Parte | Material |
 |---|---|
-| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), peito, pescoço, estrutura da cabeça, garfos do tornozelo, suporte do ombro, braço, garfo do cotovelo e antebraço | PA-CF (seco) |
+| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), peito, pescoço, estrutura da cabeça, garfos do tornozelo, suporte do ombro, braço, garfo do cotovelo, antebraço (com a tampa) e prato do punho | PA-CF (seco) |
 | Elo do quadril, suporte do giro e coxa (chapa de fora, prateleira e disco numa peça só) | PA-CF (seco); a face de fora da coxa tem a forma da casca e é pintada de branco |
 | Canela (casca, chapa do joelho e haste numa peça só), antepara, manivela, berço do tornozelo e suporte do pé | PA-CF (seco); a canela é pintada de branco |
 | Mãos, tampas da frente e de trás da cintura | PETG-CF ou ASA preto |
@@ -601,7 +621,7 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 
 **Pescoço e cabeça.** Duas peças. O pescoço é uma coluna de 38 mm com uma bola de 54 mm em cima; gira com o servo de giro e leva o servo de inclinação dentro da bola. A estrutura da cabeça são duas chapas penduradas no eixo de inclinação, uma no disco do servo e a outra num pino, unidas por cima por um prato onde ficam a câmera, o alto-falante e a casca. As duas são impressas de cabeça para baixo. A casca da cabeça e o visor ainda são só a forma de fora.
 
-**Braços.** Quatro peças por braço, todas em L, cada uma segurando um atuador só de um lado, pela face. Para aguentar o torque de pico dos atuadores em qualquer direção, elas enchem a casca por dentro até 1 mm da superfície. O suporte do ombro tem um disco atrás, uma luva em volta do atuador lateral e uma sela do lado do tronco. O braço tem uma coluna atrás, um piso onde o atuador de giro é preso e um encosto atrás desse atuador. O garfo do cotovelo tem um teto, uma chapa de lado e uma cunha no canto. O antebraço tem a chapa de fora que desce do cotovelo; o corpo dele ainda é um volume. Cada atuador entra na peça pela frente, já com o cabo ligado. As cascas brancas do braço são capas finas presas nessas peças, e a fixação ainda não foi desenhada.
+**Braços.** Quatro peças por braço, todas em L, cada uma segurando um atuador só de um lado, pela face. Para aguentar o torque de pico dos atuadores em qualquer direção, elas enchem a casca por dentro até 1 mm da superfície. O suporte do ombro tem um disco atrás, uma luva em volta do atuador lateral e uma sela do lado do tronco. O braço tem uma coluna atrás, um piso onde o atuador de giro é preso e um encosto atrás desse atuador. O garfo do cotovelo tem um teto, uma chapa de lado e uma cunha no canto. O antebraço tem a chapa de fora que desce do cotovelo e, dela para baixo, uma calha oca aberta do lado do tronco, com uma tampa; o servo do punho entra de lado e fica dentro dela. O piso da calha é o mancal do punho: o pescoço da mão atravessa um furo nele e é preso num prato por cima, e a mão tem um batente por baixo. Cada atuador entra na peça pela frente, já com o cabo ligado. As cascas brancas do braço são capas finas presas nessas peças, e a fixação ainda não foi desenhada.
 
 ### 9.1 Prévia da carenagem
 
@@ -707,7 +727,7 @@ Como o projeto garante isso:
 - Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 21 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.
 - Mecanismo da mão: como um servo move os quatro dedos, quanto ela abre e se segura os 300 g da carga útil.
 - Cabeça e pescoço: conferir com o servo na mão os furos da carcaça e do disco do STS3215, que não achei cotados, e desenhar a fixação dele na bola e os parafusos dos dois discos. Desenhar a bucha do pino M4 do lado direito. Resolver o caminho dos cabos do canal atrás do pescoço para dentro do peito, com folga para os 70° de giro. Escolher a câmera, o alto-falante e o microfone: as caixas do modelo são estimativa. Dar espessura à casca e ao visor, dividir a casca para impressão e prender no prato. O disco do servo de giro leva a cabeça inteira (9 N ao longo do eixo e 0,3 N·m de lado no uso normal, 3 N·m no caso extremo), e a folha de dados não diz quanto ele aguenta de lado: medir a folga com a cabeça montada.
-- Braços: a conta de resistência é de mão e supõe peças maciças. Desenhar os furos e rebaixos dos parafusos das quatro juntas; os do flange do atuador de giro atravessam a cunha do garfo do cotovelo. Resolver o caminho dos cabos pelo ombro, pelo giro do braço e pelo cotovelo, com folga para os 110°, os 180° e os 120° de movimento. Desenhar a fixação das cascas brancas. Ensaiar a montagem com peças de PLA: cada atuador entra pela frente com o cabo ligado, e a luva do ombro precisa ficar justa no corpo do atuador (0,3 mm no modelo). Desenhar o corpo do antebraço, que ainda é um bloco. Se o robô ficar pesado demais nas pernas, o primeiro lugar para tirar massa são essas peças: maciças elas somam 319 g por braço, e a conta sobra no suporte do ombro (mais de 7x).
+- Braços: a conta de resistência é de mão e supõe peças maciças. Desenhar os furos e rebaixos dos parafusos das quatro juntas; os do flange do atuador de giro atravessam a cunha do garfo do cotovelo. Resolver o caminho dos cabos pelo ombro, pelo giro do braço e pelo cotovelo, com folga para os 110°, os 180° e os 120° de movimento. Desenhar a fixação das cascas brancas. Ensaiar a montagem com peças de PLA: cada atuador entra pela frente com o cabo ligado, e a luva do ombro precisa ficar justa no corpo do atuador (0,3 mm no modelo). No antebraço e no punho: desenhar os parafusos do servo, do prato, do pescoço da mão e da tampa, conferindo os furos do STS3215 com o servo na mão; resolver o cabo do servo da mão, que atravessa o punho e precisa de folga para os 180° de giro; e ensaiar o atrito e o desgaste do piso do punho, que trabalha plástico com plástico. Se o robô ficar pesado demais nas pernas, o primeiro lugar para tirar massa são essas peças: maciças elas somam 319 g por braço, e a conta sobra no suporte do ombro (mais de 7x).
 - Estrutura da pelve: desenhar os furos e rebaixos dos 16 parafusos M3 dos atuadores. Conferir a direção do plugue no conector do RobStride 06 com a peça na mão. O teto do bloco por cima de cada atuador tem cerca de 2 mm no ponto mais fino; a conta não depende dele, mas ele pode pedir reforço na impressão.
 - Peito: desenhar os furos e rebaixos dos 12 parafusos M3 dos discos dos ombros, que precisam ficar com a cabeça embutida (sobra 1 mm até o suporte do ombro, que gira); os 8 parafusos M4 que prendem o peito nas paredes da caixa da bateria, com os insertos no berço; a fixação do mini PC e do servo do pescoço; a passagem dos cabos pela chapa das costas; e a fixação da casca branca. Conferir no fatiador se a peça sai sem suporte.
 - Cintura: desenhar os parafusos das duas tampas e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca do peito, e a de trás é segura em cima pela casca das costas: resolver junto com a divisão das cascas. O duto dos cabos tem 16 × 8 mm: conferir com o cabo na mão se o plugue XT30(2+2) passa.

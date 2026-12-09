@@ -24,8 +24,9 @@ sys.path.insert(0, str(RAIZ))
 import dimensionamento as dim                      # noqa: E402
 from humanoide import parametros as P              # noqa: E402
 from humanoide.atuadores import RS00, RS06, STS3215    # noqa: E402
-from humanoide.perfil import (Z_ALTO_PEITO, chaves_cintura, perfil_braco,    # noqa: E402
-                              perfil_canela, perfil_coxa, perfil_gola_braco, z_giro_braco)
+from humanoide.perfil import (Z_ALTO_PEITO, chaves_cintura, perfil_antebraco,    # noqa: E402
+                              perfil_braco, perfil_canela, perfil_coxa, perfil_gola_braco,
+                              z_giro_braco)
 
 # ------------------------------------------------------------------- materiais
 # PA-CF seco. As folhas de dados dão de 63 a 88 MPa de tração no plano das
@@ -298,6 +299,58 @@ def secao_teto_garfo():
                 j=sum(t ** 3 for t in tiras) * passo / 3, grossa=max(tiras), fina=min(tiras))
 
 
+def secao_calha(z):
+    """Calha do antebraço numa altura entre os dois colares do servo: a casca
+    por dentro, menos a pele, com a parede da calha, do lado de fora até o
+    corte da tampa. Sem a tampa. `j_aberta` é a constante de torção da seção
+    aberta: o comprimento da linha do meio da parede vezes t³/3."""
+    cx, cy, ax, ay, n = perfil_antebraco().em(z)
+    t = P.PAREDE_ANTEBRACO
+    fx, fy = ax - P.PELE_COXA, ay - P.PELE_COXA
+    y_tampa = P.Y_OMBRO - P.CORTE_TAMPA_ANTEBRACO
+
+    def dentro(x, y):
+        u, v = abs(x - cx), abs(y - cy)
+        return ((u / fx) ** n + (v / fy) ** n <= 1.0
+                and (u / (fx - t)) ** n + (v / (fy - t)) ** n > 1.0)
+    s = secao_grade(dentro, (cx - ax, cx + ax), (y_tampa, cy + ay))
+    linha, antes = 0.0, None
+    for i in range(1441):
+        a = 2 * math.pi * i / 1440
+        co, si = math.cos(a), math.sin(a)
+        ponto = (cx + (fx - t / 2) * math.copysign(abs(co) ** (2 / n), co),
+                 cy + (fy - t / 2) * math.copysign(abs(si) ** (2 / n), si))
+        if antes is not None and (ponto[1] + antes[1]) / 2 >= y_tampa:
+            linha += math.hypot(ponto[0] - antes[0], ponto[1] - antes[1])
+        antes = ponto
+    s["j_aberta"] = linha * t ** 3 / 3
+    s["dentro_x"], s["fora_y"] = 2 * (fx - t), cy + fy
+    return s
+
+
+def parede_atras_do_servo():
+    """O que sobra da parede de trás da calha atrás do bolso do servo do punho,
+    no alto do servo, onde a casca é mais estreita."""
+    cx, _, ax, _, _ = perfil_antebraco().em(Z_TRAVESSA)
+    bolso = -STS3215.eixo_do_centro - STS3215.comprimento / 2 - 0.3
+    return min(P.PAREDE_ANTEBRACO, bolso - (cx - ax + P.PELE_COXA))
+
+
+def faixa_piso_punho():
+    """Piso do punho ao lado do furo do pescoço da mão, do lado do tronco, onde
+    ele é mais estreito, cortado no meio do furo: a faixa do piso mais a aba,
+    que é a parede da calha dando a volta. Devolve o menor módulo de flexão."""
+    cx, cy, ax, ay, n = perfil_antebraco().em(Z_PISO_PUNHO + P.PISO_PUNHO / 2)
+    largura = (P.Y_OMBRO - R_FURO_PUNHO) - (cy - ay + P.PELE_COXA)
+    h, t = P.PISO_PUNHO, P.PAREDE_ANTEBRACO
+    aba = P.PRATO_PUNHO[1] + P.FOLGA_PUNHO - 0.2
+    area = largura * h + t * aba
+    cg = (largura * h * h / 2 + t * aba * (h + aba / 2)) / area
+    inercia = (largura * h ** 3 / 12 + largura * h * (cg - h / 2) ** 2
+               + t * aba ** 3 / 12 + t * aba * (h + aba / 2 - cg) ** 2)
+    return dict(largura=largura, aba=aba, w=inercia / max(cg, h + aba - cg))
+
+
 def tau_torcao(momento, b, t):
     """Corte máximo na torção de uma seção retangular b x t (t é o lado menor)."""
     return momento / ((1 / 3 - 0.21 * t / b * (1 - t ** 4 / (12 * b ** 4))) * b * t * t)
@@ -337,6 +390,16 @@ Y_COT = P.Y_OMBRO + COMP_00 / 2 - P.DESVIO_COTOVELO     # face do atuador do cot
 Z_TETO_GARFO = Z_GB - ESP - P.FOLGA                 # alto do teto do garfo do cotovelo
 Z_ENCOSTO = Z_GB + COMP_00 + 1.0                    # alto do encosto atrás do atuador de giro
 MAO = (dim.L_ANTEBRACO + 0.06) * 1000               # do cotovelo ao meio da mão (mm)
+Z_MAO = P.Z_COTOVELO - MAO                          # altura do meio da mão, com o braço para baixo
+Z_PISO_PUNHO = P.Z_PUNHO + P.Z_PALMA + 0.3          # face de baixo do piso da calha do antebraço
+Z_PRATO = Z_PISO_PUNHO + P.PISO_PUNHO + P.FOLGA_PUNHO
+Z_SERVO_PUNHO = Z_PRATO + P.PRATO_PUNHO[1] + STS3215.h_disco
+Z_TRAVESSA = Z_SERVO_PUNHO + STS3215.altura + 0.3   # face de baixo da travessa, por cima do servo
+Z_TETO_CALHA = P.Z_COTOVELO - P.ALTO_ANTEBRACO
+R_FURO_PUNHO = P.D_PESCOCO_MAO / 2 + P.FOLGA_PUNHO
+R_APOIO_PUNHO = (R_FURO_PUNHO + P.PRATO_PUNHO[0] / 2) / 2   # meio do anel em que o prato apoia
+R_APOIO_MAO = (R_FURO_PUNHO + P.BATENTE_MAO / 2) / 2        # e o do anel em que o batente apoia
+ATRITO = 0.3                                        # plástico com plástico, a seco
 # garganta: a seção mais fina do pescoço, onde o cone da frente encontra a bola
 Z_GARGANTA = P.Z_INCLINA - P.BOLA_PESCOCO * math.cos(math.radians(P.GARGANTA[0]))
 
@@ -939,6 +1002,64 @@ def conta_braco(c):
               b["cotovelo"] / w_ret(ESP, chapa), PLANO, "MPa"))
     r.append(("Antebraço", "a mesma chapa: torção", tau_torcao(b["torce"], chapa, ESP),
               CORTE_PLANO, "MPa"))
+    # corpo do antebraço: a calha. A força é a do cotovelo, aplicada no meio
+    # da mão, para a frente ou para o lado
+    forca = b["cotovelo"] / MAO
+    t = P.PAREDE_ANTEBRACO
+    z_meio = Z_SERVO_PUNHO + STS3215.altura / 2
+    s = secao_calha(z_meio)
+    r.append(("Antebraço", f"calha de {num(t)} mm de parede, aberta do lado do tronco, no meio do "
+              "servo e sem contar a tampa: flexão com a mão forçada de lado",
+              forca * (z_meio - Z_MAO) / s["w_v"], PLANO, "MPa"))
+    r.append(("Antebraço", "a mesma seção: flexão com a mão forçada para a frente",
+              forca * (z_meio - Z_MAO) / s["w_u"], PLANO, "MPa"))
+    # torção: a calha é aberta, mas fica presa nos dois colares do servo. A
+    # torção passa de um colar para o outro pela parede da frente e pela de
+    # trás, cada uma com uma força de lado, como vigas curtas presas nas duas
+    # pontas. A de trás é a mais fina: o bolso do servo come um pouco dela
+    cortante = b["torce"] / s["dentro_x"]
+    vao = STS3215.altura - 2 * P.COLAR_PUNHO
+    fundo = s["fora_y"] - (P.Y_OMBRO - P.CORTE_TAMPA_ANTEBRACO)
+    r.append(("Antebraço", f"calha entre os dois colares do servo: torção, pela parede da frente "
+              f"e pela de trás, que atrás do servo tem {num(parede_atras_do_servo())} mm (flexão "
+              "no plano delas)", cortante * vao / 2 / w_ret(parede_atras_do_servo(), fundo),
+              PLANO, "MPa"))
+    # a força de lado passa da chapa de fora para a calha pela parede de fora,
+    # que embaixo do teto tem a espessura da chapa e afina até o colar de cima
+    # do servo. Ela trabalha como viga em pé, apoiada no teto e no colar
+    z_teto = Z_TETO_CALHA - P.TETO_ANTEBRACO / 2
+    z_colar = Z_TRAVESSA + (P.TRAVESSA_PUNHO - P.COLAR_PUNHO) / 2
+    no_teto = forca * (z_teto - Z_MAO)
+    alto = secao_calha(Z_TETO_CALHA - P.TETO_ANTEBRACO)
+    r.append(("Antebraço", f"parede de fora da calha, de {ESP:.0f} mm embaixo do teto: flexão com a "
+              "mão forçada de lado", no_teto / w_ret(alto["dentro_x"], ESP), PLANO, "MPa"))
+    colar = secao_calha(z_colar)
+    faixa = colar["fora_y"] - t - (P.Y_OMBRO + STS3215.largura / 2 + 0.3)
+    apoio = no_teto / (z_teto - z_colar)
+    r.append(("Antebraço", f"colar de cima do servo, na faixa de {faixa:.0f} mm entre o bolso e a "
+              "parede de fora: flexão no plano dele, com a força que a parede de fora descarrega",
+              apoio * colar["dentro_x"] / 8 / w_ret(P.COLAR_PUNHO + P.TRAVESSA_PUNHO, faixa),
+              PLANO, "MPa"))
+    # ---- punho: a mão forçada de lado apoia no piso por baixo, pelo batente,
+    # e por cima, pelo prato
+    par = forca * (Z_PISO_PUNHO + P.PISO_PUNHO / 2 - Z_MAO) / (R_APOIO_PUNHO + R_APOIO_MAO)
+    f = faixa_piso_punho()
+    r.append(("Antebraço", f"piso do punho, de {num(P.PISO_PUNHO)} mm, na faixa ao lado do furo do "
+              "lado do tronco, com a aba: flexão com a força do prato ou do batente",
+              par * 2 * R_FURO_PUNHO / 8 / f["w"], PLANO, "MPa"))
+    quarto = math.pi * ((P.PRATO_PUNHO[0] / 2) ** 2 - R_FURO_PUNHO ** 2) / 4
+    r.append(("Prato do punho", "apoio no piso, num quarto do anel: pressão", par / quarto,
+              ESMAGA, "MPa"))
+    r.append(("Prato do punho", "borda além do pescoço da mão: flexão",
+              par * (R_APOIO_PUNHO - P.D_PESCOCO_MAO / 2)
+              / w_ret(math.pi / 2 * P.D_PESCOCO_MAO / 2, P.PRATO_PUNHO[1]), PLANO, "MPa"))
+    r.append(("Mão", "pescoço, descontados quatro furos de parafuso: tração (entre camadas)",
+              par / (math.pi * P.D_PESCOCO_MAO ** 2 / 4 - 4 * math.pi * 3.4 ** 2 / 4), CAMADAS,
+              "MPa"))
+    r.append(("Servo do punho", f"atrito do prato e do batente no piso (coeficiente {num(ATRITO)}), "
+              "contra o torque do servo", ATRITO * par * (R_APOIO_PUNHO + R_APOIO_MAO) / 1000,
+              TORQUE_SERVO,
+              "N·m"))
     return r
 
 
@@ -1066,8 +1187,13 @@ def relatorio():
             ("Garfo do cotovelo", "com a chapa de lado na mesa e o teto de pé",
              "a flexão e a torção da chapa de lado ficam no plano das camadas. As do teto ficam "
              "entre camadas; por isso a cunha"),
-            ("Antebraço", "com a chapa de fora na mesa",
-             "a flexão e a torção da chapa ficam no plano das camadas"),
+            ("Antebraço", "com a chapa de fora na mesa e a calha aberta para cima, com suporte "
+             "sob a parede de fora da calha",
+             "a flexão e a torção da chapa e a flexão das paredes da calha ficam no plano das "
+             "camadas. O bolso do servo, os colares, o piso e o teto sobem de pé, sem suporte "
+             "por dentro. A torção da calha fica entre camadas, e a conta usa o valor mais baixo"),
+            ("Tampa do antebraço", "com a face de fora para baixo", "não leva carga na conta"),
+            ("Prato do punho", "deitado", "é um disco"),
             ("Estrutura do peito", "com a chapa das costas na mesa e a frente aberta para cima",
              "a flexão da chapa das costas fica no plano das camadas e os furos dos discos dos "
              "ombros saem de pé. Foi desenhada para sair sem suporte; falta conferir no fatiador "
@@ -1286,9 +1412,28 @@ def relatorio():
              f"e uma chapa de lado de {ESP:.0f} mm, que vai para trás até a casca, por dentro da "
              f"cotoveleira. No canto de dentro, por cima do atuador, uma cunha deixa o teto com "
              f"{teto['fina']:.0f} a {teto['grossa']:.0f} mm.")
-    r.append(f"- **Antebraço**: a chapa de fora, que desce do eixo do cotovelo, passou de 40 para "
-             f"{2 * P.MEIA_CHAPA_ANTEBRACO:.0f} mm de largura, com um canto chanfrado para o "
-             "cotovelo dobrar 120°. O corpo do antebraço ainda é um volume.\n")
+    calha = secao_calha(Z_SERVO_PUNHO + STS3215.altura / 2)
+    r.append(f"- **Antebraço**: uma chapa de fora de {2 * P.MEIA_CHAPA_ANTEBRACO:.0f} mm de largura, "
+             "que desce do eixo do cotovelo, com um canto chanfrado para o cotovelo dobrar 120°. "
+             f"Dela para baixo o corpo é uma calha oca, de {num(P.PAREDE_ANTEBRACO)} mm de parede, "
+             f"que segue a casca por dentro e é aberta do lado do tronco; no meio do servo ela "
+             f"tem {calha['du']:.0f} mm de frente a trás. O servo do punho entra por essa abertura "
+             "e fica entre uma prateleira e uma travessa, com um colar em cada ponta. Uma tampa "
+             "fecha a abertura, mas ela não entra na conta. Sem os colares, como seção aberta, "
+             "a calha não aguentava a torção com o servo do punho travado: daria "
+             f"{num(extremo['braco']['torce'] * P.PAREDE_ANTEBRACO / calha['j_aberta'])} MPa entre "
+             f"camadas, para {num(CORTE_CAMADAS)} admissíveis. Com eles a calha fica presa de "
+             f"{STS3215.altura - 2 * P.COLAR_PUNHO:.0f} em {STS3215.altura - 2 * P.COLAR_PUNHO:.0f} "
+             "mm, e a torção passa pela parede da frente e pela de trás. "
+             f"Embaixo do teto a parede de fora tem os {ESP:.0f} mm da chapa e "
+             "afina até o colar de cima do servo: é por ela que a força de lado na mão passa da "
+             "chapa para a calha.")
+    r.append(f"- **Punho**: o piso da calha, de {num(P.PISO_PUNHO)} mm, tem um furo de "
+             f"{num(2 * R_FURO_PUNHO)} mm. O pescoço da mão passa por ele e é preso num prato de "
+             f"{P.PRATO_PUNHO[0]:.0f} mm, que fica por cima do piso e é mais largo que o furo; o "
+             "prato é preso no disco do servo. Por baixo do piso a mão tem um batente de "
+             f"{P.BATENTE_MAO:.0f} mm. Forçada de lado, a mão apoia no piso pelo batente e pelo prato, e o "
+             "servo só leva o giro. O piso faz de mancal, plástico com plástico.\n")
     r.append("O que essa conta não cobre: a queda do robô sobre o braço, e o robô se apoiando ou "
              "se levantando com as mãos. A luva só trabalha como cinta se ficar justa no corpo "
              f"do atuador; o modelo deixa {num(P.FOLGA_SELA)} mm, a acertar na impressão. Os furos "

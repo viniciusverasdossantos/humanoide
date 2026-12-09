@@ -185,6 +185,25 @@ FRENTE_GARFO = 20.0      # a chapa do garfo do cotovelo vai até este tanto à f
 CUNHA_GARFO = (25.0, 12.0)
 D_DISCO_ANTEBRACO = 56.0     # disco do antebraço, por baixo da tampa do cotovelo
 MEIA_CHAPA_ANTEBRACO = 26.0  # meia largura da chapa que desce desse disco
+# corpo do antebraço: uma calha oca que segue a casca por dentro, aberta do
+# lado do tronco e fechada por uma tampa. O servo do punho entra por esse lado
+PAREDE_ANTEBRACO = 2.5
+CORTE_TAMPA_ANTEBRACO = 13.0  # a calha vai do lado de fora até este tanto do meio para o lado do tronco
+ALTO_ANTEBRACO = 60.0         # o teto da calha fica este tanto abaixo do eixo do cotovelo
+TETO_ANTEBRACO = 4.0
+TRAVESSA_PUNHO = 4.0          # parede por cima do servo do punho
+COLAR_PUNHO = 5.0             # altura dos dois colares que seguram os lados do servo, um em cada ponta
+PRATELEIRA_PUNHO = 3.0        # apoio embaixo da metade de trás do servo
+# punho: a mão não fica pendurada só no disco do servo. O piso da calha tem um
+# furo; por ele passa o pescoço da mão, preso por cima num prato que é mais
+# largo que o furo. Forçada de lado, a mão apoia no piso por baixo e o prato
+# apoia por cima, e o servo só leva o giro
+Z_PALMA = 10.0                # alto da palma, acima do punho
+PISO_PUNHO = 5.0
+FOLGA_PUNHO = 0.2             # entre o piso e o prato, e entre o furo e o pescoço da mão
+D_PESCOCO_MAO = 22.0
+PRATO_PUNHO = (30.0, 4.0)     # diâmetro e espessura
+BATENTE_MAO = 29.0            # diâmetro do batente da mão, que apoia no piso por baixo
 FUNDO_DO_BRACO = 35.5    # com o cotovelo todo dobrado, a chapa do antebraço sobe até aqui acima do eixo
 
 # impressora

@@ -7,10 +7,10 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 | Medida | Modelo | Especificação |
 |---|---|---|
 | Altura total (mm) | 900 | 900 |
-| Largura total, braços em repouso (mm) | 366 | — |
+| Largura total, braços em repouso (mm) | 369 | — |
 | Profundidade total (mm) | 201 | — |
 | Mais para trás / mais para a frente (mm) | -91 / 110 | — |
-| Massa total (kg) | 16.79 | 16.79 |
+| Massa total (kg) | 16.80 | 16.80 |
 
 ### Centro de massa, em pé
 
@@ -75,8 +75,8 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 | Canela e tornozelo | 4 | 235 | 300 |
 | Pé | 3 | 190 | 200 |
 | Ombro e braço | 3 | 319 | 370 |
-| Antebraço | 1 | 228 | 150 |
-| Garra | 3 | 121 | 120 |
+| Antebraço | 2 | 155 | 155 |
+| Garra | 4 | 127 | 120 |
 
 ## Bancada de teste
 
