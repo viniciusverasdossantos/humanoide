@@ -183,6 +183,30 @@ def faixa_cintura(z0, z1):
     return extrude(face, amount=z1 - z0, dir=(0, 0, 1))
 
 
+Z_PEITO = 722.0          # centro do arco da borda de baixo do peito
+R_PEITO = 86.0
+# alto do peito: 16 mm abaixo do queixo, para o pescoço aparecer. A cúpula é
+# mais reta (p = 4) para ainda cobrir os atuadores da frente dos ombros
+Z_ALTO_PEITO = 752.0
+
+
+def perfil_peito():
+    """Largo na altura dos ombros (os atuadores dos ombros ficam dentro),
+    afinando em V para a cintura. Em cima ele fecha em cúpula, descendo do
+    pescoço para os ombros."""
+    base = [(z, xt - 1.5, xf + 1.5, y0 - 1.5, y1 + 1.5, n)
+            for z, xt, xf, y0, y1, n in chaves_cintura()]
+    base[0] = (Z_PEITO - R_PEITO,) + base[0][1:]
+    return Perfil(base + [
+        (670, -62, 75, -64, 64, 3.6),
+        (684, -67, 77.5, -81, 81, 3.1),      # daqui para cima, os atuadores da frente dos ombros
+        (690, -68, 78, -81.5, 81.5, 3.0),
+        (706, -70, 79, -86, 86, 2.9),
+        (Z_PEITO, -67, 75, -87, 87, 2.8),
+        (Z_ALTO_PEITO, -65, 73, -87, 87, 2.8),
+    ], fecho=(0, Z_ALTO_PEITO - Z_PEITO), p=4.0)
+
+
 def perfil_bacia():
     """Bacia branca da pelve: larga na altura dos atuadores laterais do
     quadril, fechando para a cintura. Em cima ela fecha por dentro da cintura."""

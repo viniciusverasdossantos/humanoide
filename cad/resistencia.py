@@ -1,4 +1,4 @@
-"""Conta de resistência das pernas, da pelve e da cintura: tornozelo com biela, canela, joelho,
+"""Conta de resistência das pernas, da pelve, da cintura e do peito: tornozelo com biela, canela, joelho,
 coxa, quadril, estrutura da pelve e caixa da bateria.
 
 Uso:  python cad/resistencia.py      (grava cad/saida/resistencia-pernas.md)
@@ -24,7 +24,8 @@ sys.path.insert(0, str(RAIZ))
 import dimensionamento as dim                      # noqa: E402
 from humanoide import parametros as P              # noqa: E402
 from humanoide.atuadores import RS00, RS06         # noqa: E402
-from humanoide.perfil import chaves_cintura, perfil_canela, perfil_coxa   # noqa: E402
+from humanoide.perfil import (Z_ALTO_PEITO, chaves_cintura, perfil_canela,   # noqa: E402
+                              perfil_coxa)
 
 # ------------------------------------------------------------------- materiais
 # PA-CF seco. As folhas de dados dão de 63 a 88 MPa de tração no plano das
@@ -174,6 +175,11 @@ PICO_06 = dim.CAPACIDADE["G"][1]
 M_CIMA = dim.massa_tronco() - dim.m("pelve") + 2 * dim.massa_braco()
 # torque no ombro com o braço esticado na horizontal segurando a carga útil (N·m)
 OMBRO_CARGA = [x[3] for x in dim.torques() if x[0] == "Ombro" and "segurando" in x[2]][0]
+# peito: o peso de um braço com a carga útil, com o tranco (N)
+PESO_BRACO = dim.FATOR_DINAMICO * (dim.massa_braco() + dim.CARGA_UTIL) * dim.G
+Y_OMBRO = dim.DIST_OMBROS * 1000 / 2                # por onde o braço desce
+Y_DISCO_OMBRO = P.TRONCO_LARGURA / 2 - ESP          # face do atuador da frente do ombro
+Z_TETO_CAIXA = Z_CAIXA + H_CAIXA + P.TETO_BATERIA   # alto da caixa da bateria
 
 
 def casos():
@@ -433,6 +439,7 @@ def conta(c):
     r += conta_coxa(c)
     r += conta_pelve(c)
     r += conta_cintura(c)
+    r += conta_peito(c)
 
     # ---- pé
     m_pe = momento_lado(c, Y_SUPORTE, 0.0)
@@ -587,6 +594,53 @@ def conta_cintura(c):
     return r
 
 
+def conta_peito(c):
+    """Estrutura do peito. Cada atuador da frente do ombro é preso pela face
+    num disco, por 6 parafusos M3. O torque de levantar o braço para a frente
+    corta esses parafusos; o de abrir o braço para o lado, que vem do outro
+    atuador do ombro, tenta arrancar o atuador do disco. Dali os esforços
+    descem pelo berço até a parede da caixa da bateria, onde o peito é preso
+    por 4 parafusos M4 de cada lado."""
+    r = []
+    t = c["tronco"]
+    frente, lado = t["frente"] / 2, t["lado"] / 2           # de um ombro só
+    raio = RS00.d_circ_m3 / 2
+    m_lado = lado + PESO_BRACO * (Y_OMBRO - Y_DISCO_OMBRO)
+    # 6 parafusos num círculo: o mais puxado fica a 0,866 do raio da linha do meio
+    tracao = m_lado * 0.866 * raio / (3 * raio ** 2)
+    r.append(("Peito", "parafuso M3 8.8 mais puxado da carcaça do atuador da frente do ombro, "
+              "com o braço abrindo para o lado: tração", tracao / M3_AREA, ACO_88, "MPa"))
+    r.append(("Peito", "o mesmo parafuso: plástico sob arruela de 7 mm",
+              tracao / (math.pi / 4 * (7.0 ** 2 - 3.4 ** 2)), ESMAGA, "MPa"))
+    braco = P.D_DISCO_OMBRO / 2 - raio
+    r.append(("Peito", f"disco do ombro de {ESP:.0f} mm, do parafuso mais puxado até a borda "
+              f"({braco:.0f} mm), descontado o rebaixo da cabeça: flexão (entre camadas)",
+              tracao * braco / w_ret(7.0 + 2 * braco, ESP - 2.2), CAMADAS, "MPa"))
+    corte = frente / (RS00.n_m3 * raio) + PESO_BRACO / RS00.n_m3
+    r.append(("Peito", "furos dos 6 parafusos M3 no disco do ombro: pressão, com o torque de "
+              "levantar o braço e o peso dele", corte / (3.0 * (ESP - 2.2)), ESMAGA, "MPa"))
+    # as duas chapas que ligam um ombro ao outro, quando os dois braços abrem juntos
+    alto = Z_ALTO_PEITO - 2.0 - Z_TETO_CAIXA
+    r.append(("Peito", f"chapa das costas de {P.CHAPA_COSTAS:.0f} mm, no meio do peito, com os dois "
+              "braços abrindo para o lado ao mesmo tempo: flexão",
+              m_lado / w_ret(P.CHAPA_COSTAS, alto), PLANO, "MPa"))
+    # fixação na cintura: 4 parafusos de cada lado, todos trabalhando em corte.
+    # Soma o pior de cada esforço, como se caíssem no mesmo parafuso
+    x, z0, z1 = P.PARAFUSOS_PEITO
+    r_grupo = math.hypot(x, (z1 - z0) / 2)
+    entre_paredes = 2 * secao_cintura()["y_meio"]
+    por_m4 = (math.hypot(t["V"], t["H"]) / 8            # peso e força de lado, nos 8
+              + frente / (4 * r_grupo)                  # torque de um ombro, nos 4 do lado dele
+              + (t["lado"] + t["H"] * (dim.Z_OMBRO * 1000 - (z0 + z1) / 2)) / entre_paredes / 4
+              + t["giro"] / entre_paredes / 4)
+    r.append(("Peito", "parafuso M4 8.8 mais carregado entre o berço e a parede da caixa da "
+              "bateria (4 de cada lado): corte", por_m4 / M4_AREA, 0.58 * ACO_88, "MPa"))
+    r.append(("Peito", "o mesmo parafuso: pressão no furo da parede da caixa, na espessura média "
+              "dela, descontada a cabeça escareada",
+              por_m4 / (4.0 * (secao_cintura()["media"] - 2.3)), ESMAGA, "MPa"))
+    return r
+
+
 def atuadores(c):
     """Esforços que passam pelo rolamento de saída de cada atuador e que o
     manual não diz se ele aguenta: (atuador, força radial N, momento N·m)."""
@@ -600,6 +654,9 @@ def atuadores(c):
         ("Quadril, frente (RobStride 06)", c["V"], momento_lado(c, yh + RS06.h_flange, zq) / 1000),
         ("Quadril, lado (RobStride 06)", c["V"],
          c["V"] * (c["x_cop"] - (P.X_QUADRIL_LADO - RS06.h_flange)) / 1000),
+        ("Ombro, frente (RobStride 00)", PESO_BRACO,
+         (c["tronco"]["lado"] / 2 + PESO_BRACO * (Y_OMBRO - Y_DISCO_OMBRO)) / 1000),
+        ("Ombro, lado (RobStride 00)", PESO_BRACO, c["tronco"]["frente"] / 2 / 1000),
     ]
 
 
@@ -612,7 +669,7 @@ def num(v):
 
 def relatorio():
     normal, extremo = casos()
-    r = ["# Resistência das pernas, da pelve e da cintura\n",
+    r = ["# Resistência das pernas, da pelve, da cintura e do peito\n",
          "Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta "
          "aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. "
          "Não substitui o ensaio da perna impressa, na etapa 3.\n",
@@ -680,6 +737,11 @@ def relatorio():
              "furos saem redondos e nada precisa de suporte por baixo"),
             ("Tampa da bateria e tampa de trás da cintura", "de pé, como ficam no robô",
              "não levam carga na conta; a face de fora sai lisa"),
+            ("Estrutura do peito", "com a chapa das costas na mesa e a frente aberta para cima",
+             "a flexão da chapa das costas fica no plano das camadas e os furos dos discos dos "
+             "ombros saem de pé. Foi desenhada para sair sem suporte; falta conferir no fatiador "
+             "o alto do furo de cada disco e a borda de baixo dos discos. A flexão dos discos "
+             "fica entre camadas, e a conta usa o valor mais baixo para ela"),
             ("Elo do quadril", "deitado sobre a chapa de lado, com o disco na mesa",
              "a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas")):
         r.append("| " + " | ".join(linha) + " |")
@@ -800,11 +862,41 @@ def relatorio():
     r.append("A conta só usa as duas paredes de lado, e supõe que o peito é preso nas duas: assim "
              "o momento de lado vira compressão numa parede e tração na outra. Os esforços são "
              "baixos, porque as paredes são largas e ficam longe uma da outra. O que manda na "
-             "cintura não é a resistência das paredes, e sim o que ainda não foi desenhado: a "
-             "fixação do peito no alto delas, os parafusos das tampas e a fixação da bateria. A "
+             "cintura não é a resistência das paredes, e sim o que ainda não foi desenhado: os "
+             "parafusos das tampas e a fixação da bateria. A fixação do peito está na seção "
+             "seguinte. A "
              "medida da bateria no modelo é a das células; com fitas, isolamento e a placa de "
              "proteção o pacote real pode ser alguns milímetros maior, e cada milímetro a mais de "
              "largura sai da espessura das paredes.\n")
+
+    x_m4, z0_m4, z1_m4 = P.PARAFUSOS_PEITO
+    r.append("## Peito\n")
+    r.append("O peito é uma peça só, como uma banheira aberta na frente. Ela fica por dentro da "
+             f"casca branca, a {P.PELE_COXA:.0f} mm da superfície, e segura os dois atuadores da "
+             "frente dos ombros, o servo de giro do pescoço e o mini PC:\n")
+    r.append(f"- **Chapa das costas** de {P.CHAPA_COSTAS:.0f} mm, do teto da caixa da bateria até "
+             "o alto do peito. O mini PC encosta nela por trás.")
+    r.append(f"- **Disco do ombro**, de {ESP:.0f} mm, de cada lado: fecha a ponta da banheira. O "
+             f"atuador é aparafusado nele pela face, com {RS00.n_m3} parafusos M3, e a saída "
+             "passa pelo furo do meio, para o braço.")
+    r.append(f"- **Berço** por baixo de cada atuador: enche o espaço entre o arco de baixo do "
+             f"peito e o corpo do atuador, e desce por fora da parede da caixa da bateria. Atrás "
+             f"do eixo do ombro ele sobe {P.BERCO_OMBRO:.0f} mm acima dele; à frente fica abaixo "
+             "do atuador, que entra reto pela frente.")
+    r.append(f"- **Parede** de {P.PAREDE_PEITO:.0f} mm que acompanha a casca por dentro, dos "
+             "discos à chapa das costas e de um ombro ao outro por cima, com o furo do pescoço.")
+    r.append(f"- **Prateleira e duas nervuras** de {P.PRATELEIRA_PESCOCO:.0f} mm para o servo de "
+             "giro do pescoço, presas na chapa das costas. O servo entra por cima.")
+    r.append(f"- **Fixação na cintura**: 4 parafusos M4 de cada lado, de dentro da caixa da "
+             f"bateria para o berço, a {x_m4:.0f} mm à frente e atrás do eixo dos ombros, nas "
+             f"alturas de {z0_m4:.0f} e {z1_m4:.0f} mm. Só dá para apertar com a bateria fora.\n")
+    r.append("A conta supõe que o torque de cada ombro desce pelo berço do lado dele até a parede "
+             "da caixa, sem passar pelo meio do peito: a peça é aberta na frente e torce com "
+             "facilidade de um ombro para o outro. Quando os dois braços abrem para o lado ao "
+             "mesmo tempo, os dois momentos se anulam pela chapa das costas, e é essa a linha da "
+             "chapa na tabela. Nos parafusos da cintura a conta soma o pior de cada esforço no "
+             "mesmo parafuso. Os furos dos parafusos, os insertos de rosca e a fixação do mini PC "
+             "e do servo do pescoço não estão no modelo.\n")
 
     r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
     r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "

@@ -1,4 +1,4 @@
-# Resistência das pernas, da pelve e da cintura
+# Resistência das pernas, da pelve, da cintura e do peito
 
 Gerado por `cad/resistencia.py`. É conta de mão, com fórmulas de viga e de junta aparafusada, peça por peça. Serve para achar o que está fraco antes de imprimir. Não substitui o ensaio da perna impressa, na etapa 3.
 
@@ -44,6 +44,7 @@ Para a conta valer, cada peça tem de ser impressa com as camadas no sentido do 
 | Coxa e suporte do giro (chapa de fora, prateleira e disco numa peça só) | de lado, com o perfil em L na mesa | a dobra do L e a flexão da chapa de fora ficam no plano das camadas |
 | Estrutura da pelve, com a caixa da bateria | com a chapa de trás na mesa, os furos dos atuadores de pé e a caixa da bateria aberta para cima | a flexão da chapa de trás e a das paredes da caixa ficam no plano das camadas, os furos saem redondos e nada precisa de suporte por baixo |
 | Tampa da bateria e tampa de trás da cintura | de pé, como ficam no robô | não levam carga na conta; a face de fora sai lisa |
+| Estrutura do peito | com a chapa das costas na mesa e a frente aberta para cima | a flexão da chapa das costas fica no plano das camadas e os furos dos discos dos ombros saem de pé. Foi desenhada para sair sem suporte; falta conferir no fatiador o alto do furo de cada disco e a borda de baixo dos discos. A flexão dos discos fica entre camadas, e a conta usa o valor mais baixo para ela |
 | Elo do quadril | deitado sobre a chapa de lado, com o disco na mesa | a torção da chapa de lado e a flexão da chapa de trás ficam no plano das camadas |
 
 ## Verificações
@@ -100,6 +101,13 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Cintura | uma parede de lado sozinha, dobrando para o lado com a força de lado, sem a ajuda do teto nem das tampas: flexão | 0,0 MPa | mais de 20x | 0,9 MPa | mais de 20x | 35,0 MPa |
 | Cintura | paredes de lado: corte com o giro do tronco (entre camadas) | 0,0 MPa | mais de 20x | 0,6 MPa | 15,9x | 10,0 MPa |
 | Cintura | piso de 4 mm sob a bateria, apoiado nas duas paredes: flexão com o peso dela | 0,8 MPa | mais de 20x | 0,8 MPa | mais de 20x | 35,0 MPa |
+| Peito | parafuso M3 8.8 mais puxado da carcaça do atuador da frente do ombro, com o braço abrindo para o lado: tração | 10,82 MPa | mais de 20x | 36,4 MPa | 11,7x | 427 MPa |
+| Peito | o mesmo parafuso: plástico sob arruela de 7 mm | 1,9 MPa | 18,9x | 6,2 MPa | 5,6x | 35,0 MPa |
+| Peito | disco do ombro de 8 mm, do parafuso mais puxado até a borda (6 mm), descontado o rebaixo da cabeça: flexão (entre camadas) | 3,1 MPa | 6,5x | 10,3 MPa | 1,9x | 20,0 MPa |
+| Peito | furos dos 6 parafusos M3 no disco do ombro: pressão, com o torque de levantar o braço e o peso dele | 1,5 MPa | mais de 20x | 5,8 MPa | 6,1x | 35,0 MPa |
+| Peito | chapa das costas de 5 mm, no meio do peito, com os dois braços abrindo para o lado ao mesmo tempo: flexão | 1,4 MPa | mais de 20x | 4,6 MPa | 7,7x | 35,0 MPa |
+| Peito | parafuso M4 8.8 mais carregado entre o berço e a parede da caixa da bateria (4 de cada lado): corte | 7,3 MPa | mais de 20x | 37,7 MPa | 6,6x | 247 MPa |
+| Peito | o mesmo parafuso: pressão no furo da parede da caixa, na espessura média dela, descontada a cabeça escareada | 3,0 MPa | 11,6x | 15,5 MPa | 2,3x | 35,0 MPa |
 | Suporte do pé | chapa em pé de 10 x 56 mm: flexão | 11,51 MPa | 3,0x | 26,1 MPa | 1,3x | 35,0 MPa |
 | Suporte do pé | 4 parafusos M4 da aba, com porca: plástico sob arruela de 9 mm | 3,9 MPa | 9,0x | 8,9 MPa | 3,9x | 35,0 MPa |
 | Suporte do pé | parafuso M3 do flange mais puxado: plástico sob arruela de 7 mm | 9,0 MPa | 3,9x | 20,5 MPa | 1,7x | 35,0 MPa |
@@ -157,7 +165,20 @@ A cintura é a caixa da bateria, que sai na mesma peça da estrutura da pelve: o
 - **Tampa de trás**: as costas da faixa, da pelve até 2 mm abaixo do mini PC, com um canal de 16 x 6 mm por dentro.
 - **Caminho dos cabos**: um duto de 16 x 8 mm por cima da espinha da pelve e por baixo do piso, da frente do bloco (onde saem os cabos dos dois atuadores) até as costas; dali os cabos sobem pelo canal da tampa de trás e entram no peito por baixo do mini PC.
 
-A conta só usa as duas paredes de lado, e supõe que o peito é preso nas duas: assim o momento de lado vira compressão numa parede e tração na outra. Os esforços são baixos, porque as paredes são largas e ficam longe uma da outra. O que manda na cintura não é a resistência das paredes, e sim o que ainda não foi desenhado: a fixação do peito no alto delas, os parafusos das tampas e a fixação da bateria. A medida da bateria no modelo é a das células; com fitas, isolamento e a placa de proteção o pacote real pode ser alguns milímetros maior, e cada milímetro a mais de largura sai da espessura das paredes.
+A conta só usa as duas paredes de lado, e supõe que o peito é preso nas duas: assim o momento de lado vira compressão numa parede e tração na outra. Os esforços são baixos, porque as paredes são largas e ficam longe uma da outra. O que manda na cintura não é a resistência das paredes, e sim o que ainda não foi desenhado: os parafusos das tampas e a fixação da bateria. A fixação do peito está na seção seguinte. A medida da bateria no modelo é a das células; com fitas, isolamento e a placa de proteção o pacote real pode ser alguns milímetros maior, e cada milímetro a mais de largura sai da espessura das paredes.
+
+## Peito
+
+O peito é uma peça só, como uma banheira aberta na frente. Ela fica por dentro da casca branca, a 1 mm da superfície, e segura os dois atuadores da frente dos ombros, o servo de giro do pescoço e o mini PC:
+
+- **Chapa das costas** de 5 mm, do teto da caixa da bateria até o alto do peito. O mini PC encosta nela por trás.
+- **Disco do ombro**, de 8 mm, de cada lado: fecha a ponta da banheira. O atuador é aparafusado nele pela face, com 6 parafusos M3, e a saída passa pelo furo do meio, para o braço.
+- **Berço** por baixo de cada atuador: enche o espaço entre o arco de baixo do peito e o corpo do atuador, e desce por fora da parede da caixa da bateria. Atrás do eixo do ombro ele sobe 15 mm acima dele; à frente fica abaixo do atuador, que entra reto pela frente.
+- **Parede** de 4 mm que acompanha a casca por dentro, dos discos à chapa das costas e de um ombro ao outro por cima, com o furo do pescoço.
+- **Prateleira e duas nervuras** de 4 mm para o servo de giro do pescoço, presas na chapa das costas. O servo entra por cima.
+- **Fixação na cintura**: 4 parafusos M4 de cada lado, de dentro da caixa da bateria para o berço, a 24 mm à frente e atrás do eixo dos ombros, nas alturas de 660 e 678 mm. Só dá para apertar com a bateria fora.
+
+A conta supõe que o torque de cada ombro desce pelo berço do lado dele até a parede da caixa, sem passar pelo meio do peito: a peça é aberta na frente e torce com facilidade de um ombro para o outro. Quando os dois braços abrem para o lado ao mesmo tempo, os dois momentos se anulam pela chapa das costas, e é essa a linha da chapa na tabela. Nos parafusos da cintura a conta soma o pior de cada esforço no mesmo parafuso. Os furos dos parafusos, os insertos de rosca e a fixação do mini PC e do servo do pescoço não estão no modelo.
 
 ## O que a conta não fecha: os rolamentos dos atuadores
 
@@ -171,6 +192,8 @@ Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço pass
 | Giro do quadril (RobStride 00); a força é ao longo do eixo | 321 | 14,8 | 321 | 46,0 |
 | Quadril, frente (RobStride 06) | 321 | 3,5 | 321 | 39,0 |
 | Quadril, lado (RobStride 06) | 321 | 19,08 | 321 | 26,0 |
+| Ombro, frente (RobStride 00) | 41 | 4,7 | 41 | 15,84 |
+| Ombro, lado (RobStride 00) | 41 | 2,9 | 41 | 14,0 |
 
 É para medir na bancada (etapa 2) e perguntar ao fabricante. Regra para o tornozelo lateral: se o rolamento do RobStride 00 não aguentar a força da biela, entram duas bielas, uma de cada lado do eixo, que dão torque puro e metade da força em cada uma.
 

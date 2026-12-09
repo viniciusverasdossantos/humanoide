@@ -113,6 +113,21 @@ TETO_BATERIA = 3.5       # os atuadores da frente dos ombros ficam 1 mm acima de
 BATENTE_TAMPA = 8.0      # soleira e verga onde a tampa da frente é aparafusada
 DUTO_CABOS = (16.0, 8.0)     # largura e altura do duto dos cabos, por cima da espinha da pelve
 CANAL_CABOS = 6.0        # fundura do canal dos cabos na tampa de trás da cintura
+# estrutura do peito: uma peça só, aberta na frente. Atrás, a chapa das costas,
+# onde o mini PC encosta; dos lados, um disco para cada atuador da frente do
+# ombro e, por baixo dele, um berço que desce até a parede da caixa da bateria
+CHAPA_COSTAS = 5.0       # chapa das costas do peito; o mini PC é preso nela
+X_EMENDA_PEITO = 34.0    # daqui para a frente o peito é uma tampa
+PAREDE_PEITO = 4.0       # parede que acompanha a casca, do disco do ombro à chapa das costas
+D_DISCO_OMBRO = 62.0     # disco em que o atuador da frente do ombro é aparafusado pela face
+FOLGA_OMBRO = 1.0        # entre o corpo desse atuador e o berço
+BERCO_OMBRO = 15.0       # atrás do eixo do ombro, o berço sobe este tanto acima dele
+MEIO_BERCO = 34.0        # o berço vai deste tanto atrás do eixo do ombro ao mesmo tanto à frente
+PRATELEIRA_PESCOCO = 4.0     # prateleira e nervuras em volta do servo de giro do pescoço
+# o peito é preso em cada parede da caixa da bateria por 4 parafusos M4, de
+# dentro da caixa para o berço: a este tanto à frente e atrás do eixo dos
+# ombros, nestas duas alturas
+PARAFUSOS_PEITO = (24.0, 660.0, 678.0)
 
 # impressora
 VOLUME_IMPRESSORA = (350.0, 350.0, 350.0)

@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.18, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.19, 8 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -191,6 +191,24 @@ A cintura era só um volume em volta da bateria. Virou peça: a caixa da bateria
 - **Conferência**: nenhuma interferência entre componentes; as 18 poses das pernas, as 58 poses das cascas e a varredura das juntas deram o mesmo resultado da versão 0.17.
 - **O que não foi feito**: a fixação do peito no alto das paredes, porque o peito ainda é um volume; os furos e parafusos das tampas; e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca branca do peito, e a de trás é segura em cima pela casca das costas: isso se resolve quando as cascas ganharem espessura e divisão. A medida da bateria no modelo é a das células; o pacote pronto pode ser alguns milímetros maior (seção 13).
 
+### O que mudou da versão 0.18
+
+O peito do esqueleto era só um volume. Virou peça: uma banheira aberta na frente, por dentro da casca branca. Ela segura os dois atuadores da frente dos ombros, o servo de giro do pescoço e o mini PC, e é aparafusada nas paredes da caixa da bateria. Os outros dois atuadores dos ombros, os de lado, continuam pendurados na saída dos da frente. A conta está em [`cad/saida/resistencia-pernas.md`](../cad/saida/resistencia-pernas.md).
+
+- **Forma**: uma chapa das costas de 5 mm, do teto da caixa da bateria ao alto do peito; um disco de 8 mm de cada lado, que fecha a ponta da banheira e onde o atuador é aparafusado pela face, com 6 parafusos M3; uma parede de 4 mm que acompanha a casca por dentro, dos discos à chapa das costas e de um ombro ao outro por cima, com o furo do pescoço; e uma prateleira com duas nervuras para o servo de giro do pescoço. A peça fica a 1 mm da superfície da casca, como as chapas de fora da coxa.
+- **Berço**: por baixo de cada atuador, o espaço entre o arco de baixo do peito e o corpo do atuador é cheio. Esse bloco desce por fora da parede da caixa da bateria e encosta nela numa área de cerca de 68 × 35 mm. É por ele que os esforços do braço chegam à cintura.
+- **Fixação na cintura**: 4 parafusos M4 de cada lado, de dentro da caixa da bateria para o berço, com a cabeça escareada na parede. Só dá para apertar com a bateria fora.
+- **Montagem**: o atuador do ombro entra reto pela frente, com o cabo já ligado e 3 mm recuado para o meio; depois encosta no disco, com a saída passando pelo furo. Por isso, à frente do eixo do ombro, o berço não sobe além do fundo do atuador. O servo do pescoço entra por cima, por um rasgo no teto da peça.
+- **Resultado da conta**: o peito sobra. No caso extremo, com cada atuador do ombro no pico de 14 N·m, o parafuso M3 mais puxado do disco fica em 36 MPa (11,7x); o disco, na flexão entre camadas, em 10,3 MPa (1,9x, a menor folga do peito); a chapa das costas, com os dois braços abrindo ao mesmo tempo, em 4,6 MPa (7,7x); o parafuso M4 mais carregado da cintura, em 38 MPa de corte (6,6x); e o furo dele na parede da caixa, em 15,5 MPa (2,3x).
+- **O que a conta supõe**: o torque de cada ombro desce pelo berço do lado dele até a parede da caixa. O meio do peito não entra nessa parte da conta: a peça é aberta na frente e torce com facilidade de um ombro para o outro.
+- **Rolamentos dos ombros**: os dois atuadores de cada ombro entraram na lista dos rolamentos que o manual não cobre. O da frente leva de lado o torque de abrir o braço (4,7 N·m com o braço esticado segurando 300 g, 15,8 N·m no pico) e o de lado leva o de levantar o braço para a frente (2,9 e 14 N·m), os dois com 41 N de força.
+- **Massa**: a peça tem 270 g se impressa maciça em PA-CF. Ela sai da estimativa de 1,05 kg do tronco, então a massa do robô e o centro de massa não mudaram.
+- **Material**: o peito passou de PETG-CF ou ASA para PA-CF, porque agora é suporte de atuador.
+- **Impressão**: com a chapa das costas na mesa e a frente aberta para cima. A peça mede 81 × 174 × 101 mm e cabe na K2 Plus. Foi desenhada para sair sem suporte; falta conferir no fatiador o alto do furo de 38 mm de cada disco e a borda de baixo dos discos.
+- **Aparência**: na prévia a diferença é só nos ombros. O disco preto aparece na fresta entre o peito e o braço e na axila, por baixo do arco do peito. A silhueta é a mesma.
+- **Conferência**: nenhuma interferência entre componentes; as 18 poses das pernas, as 58 poses das cascas e a varredura das juntas deram o mesmo resultado da versão 0.18.
+- **O que não foi feito**: os furos dos parafusos e os insertos de rosca; a fixação do mini PC e do servo do pescoço; a passagem dos cabos pela chapa das costas; e a fixação da casca branca na peça. As cabeças dos 6 parafusos de cada disco precisam ficar embutidas, porque sobra 1 mm entre o disco e o suporte do ombro, que gira. O resto do tronco (cabos, parafusos e casca) continua sendo uma estimativa de massa.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -228,7 +246,7 @@ Definidos na conversa de planejamento:
 
 ![Esqueleto de layout, frente e lado](imagens/esqueleto-frente-lado.png)
 
-O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na orientação finais, ligados por chapas simplificadas. O peito e a cabeça são só volumes, e a carenagem ainda não existe. Ele não mostra a aparência final. O relatório completo fica em [`cad/saida/relatorio.md`](../cad/saida/relatorio.md).
+O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na orientação finais, ligados por chapas simplificadas. A cabeça ainda é só um volume, e a carenagem ainda não existe. Ele não mostra a aparência final. O relatório completo fica em [`cad/saida/relatorio.md`](../cad/saida/relatorio.md).
 
 | Medida | Valor |
 |---|---|
@@ -520,10 +538,10 @@ Peças do lado .NET:
 
 | Parte | Material |
 |---|---|
-| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), garfos do tornozelo, ombro | PA-CF (seco) |
+| Suportes dos atuadores: pelve (com a caixa da bateria, que é a cintura), peito, garfos do tornozelo, ombro | PA-CF (seco) |
 | Elo do quadril, suporte do giro e coxa (chapa de fora, prateleira e disco numa peça só) | PA-CF (seco); a face de fora da coxa tem a forma da casca e é pintada de branco |
 | Canela (casca, chapa do joelho e haste numa peça só), antepara, manivela, berço do tornozelo e suporte do pé | PA-CF (seco); a canela é pintada de branco |
-| Peito, braços, tampas da frente e de trás da cintura | PETG-CF ou ASA preto |
+| Braços, tampas da frente e de trás da cintura | PETG-CF ou ASA preto |
 | Carenagem | ASA ou PETG branco, lixado e pintado onde se quiser acabamento liso |
 | Solas dos pés e protetores de impacto | TPU (a comprar; não estava na sua lista) |
 | Testes de encaixe | PLA |
@@ -539,7 +557,9 @@ Insertos metálicos M3 a quente em todas as uniões desmontáveis.
 
 **Pelve.** Uma peça só segura os dois atuadores laterais do quadril: a chapa de trás de 10 mm, o bloco com um furo para cada atuador, a espinha de 10 mm entre eles e o piso da bateria. É impressa com a chapa de trás na mesa e os furos de pé, para a flexão da chapa ficar no plano das camadas e os furos saírem redondos. Do eixo dos atuadores para cima ela tem a forma da bacia branca e é pintada; por baixo, o anel preto em volta de cada atuador fica à mostra.
 
-**Cintura.** É a caixa da bateria, que sai na mesma peça da pelve: o piso, duas paredes de lado e o teto, formando um tubo aberto na frente e atrás. A bateria entra pela frente, como uma gaveta. Por fora as paredes são a faixa preta da cintura, e ficam à mostra, sem pintura. A frente e as costas da faixa são duas tampas aparafusadas; a de trás tem por dentro o canal por onde os cabos das pernas sobem para o peito. O peito vai ser preso no alto das duas paredes, o que ainda não foi desenhado.
+**Cintura.** É a caixa da bateria, que sai na mesma peça da pelve: o piso, duas paredes de lado e o teto, formando um tubo aberto na frente e atrás. A bateria entra pela frente, como uma gaveta. Por fora as paredes são a faixa preta da cintura, e ficam à mostra, sem pintura. A frente e as costas da faixa são duas tampas aparafusadas; a de trás tem por dentro o canal por onde os cabos das pernas sobem para o peito. O peito é preso nas duas paredes, por fora, com 4 parafusos M4 de cada lado.
+
+**Peito.** Uma peça só, por dentro da casca branca, como uma banheira aberta na frente: a chapa das costas de 5 mm, onde o mini PC encosta por trás; um disco de 8 mm de cada lado, onde o atuador da frente do ombro é aparafusado pela face; um berço cheio por baixo de cada atuador, que desce por fora da parede da caixa da bateria; e a prateleira do servo de giro do pescoço. É impressa com a chapa das costas na mesa e a frente para cima. Os atuadores dos ombros entram pela frente e o servo do pescoço, por cima. A casca branca do peito é a tampa da frente, e a fixação dela na peça ainda não foi desenhada.
 
 ### 9.1 Prévia da carenagem
 
@@ -585,7 +605,7 @@ O que a prévia não é:
 - As cascas são volumes fechados. Ainda não têm espessura, encaixes, divisão para impressão nem passagem de cabo.
 - Elas têm um teste próprio com as juntas dobradas (`cad/conferir_carenagem.py`, resultado em [`cad/saida/carenagem-poses.md`](../cad/saida/carenagem-poses.md)): 56 de 58 poses ficam livres. As que não ficam: o giro da perna 30° para dentro com os pés lado a lado, porque os sapatos se encostam (com sapato o limite é 24°; no esqueleto, 29°); e o braço pendurado reto, a 0°, porque o cotovelo entra na pelve (livre a partir de 2° de abertura, que é o limite da junta). Fora dessa lista, com o braço girado para dentro e o cotovelo dobrado, o antebraço entra no tronco e a mão na coxa, e com o braço girado 45° ele precisa estar 6° aberto para o cotovelo passar pela pelve; evitar essas poses fica para o software.
 - Esse teste só enxerga superfícies que se cruzam. Ele não mede folga, e a cabeça e as mãos não se movem nele.
-- A cintura já é peça (a caixa da bateria, seção 9). O peito do esqueleto continua sendo um volume simples, sem paredes nem fixações.
+- A cintura e o peito já são peças (seção 9). As cascas ainda não se prendem nelas.
 - A pose andando só gira as juntas; os pés não foram ajustados ao chão.
 - Os plugues do tornozelo, do cotovelo e de baixo do ombro ficam à mostra, como blocos pretos pequenos. Os outros ficam dentro das cascas. O berço do tornozelo e a biela também ficam à mostra: o berço é uma peça preta em volta do atuador da frente, e a biela é uma haste atrás da canela, do lado de fora. A referência não tem nada parecido ali.
 
@@ -637,7 +657,7 @@ Como o projeto garante isso:
 - Modelo do adaptador USB para CAN: a bancada compara o adaptador da RobStride, que usa porta serial, com um do tipo CANable, que aparece no Linux como interface CAN ([compras da etapa 2](04-compras-etapa-2.md)).
 - Número de conectores por atuador: os desenhos dos manuais mostram um só no RobStride 00 e no RobStride 06. Com um só, o cabo não segue por dentro do atuador para o seguinte, e cada atuador precisa de uma derivação no cabo (seção 7.2). Conferir com a peça na mão.
 - Bateria: 10S de prateleira ou 12S sob encomenda.
-- Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 46 N·m, com 321 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 39 N·m; quadril, lado, 20 e 27 N·m; joelho, 7 e 33 N·m; tornozelo da frente, 11 e 24 N·m; tornozelo lateral, 104 N e 1,1 N·m no passo normal e 700 N da biela com 7,7 N·m no pico. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
+- Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 46 N·m, com 321 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 39 N·m; quadril, lado, 20 e 27 N·m; joelho, 7 e 33 N·m; tornozelo da frente, 11 e 24 N·m; tornozelo lateral, 104 N e 1,1 N·m no passo normal e 700 N da biela com 7,7 N·m no pico; ombro, frente, 5 e 16 N·m; ombro, lado, 3 e 14 N·m. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
 - RobStride 00, furos M3 da carcaça e do flange: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô. No giro do quadril, os 6 parafusos M3 do flange levam o momento de lado da perna (226 MPa no mais puxado, no caso extremo), e a conta supõe 5 mm de rosca em metal.
 - Plugue XT30(2+2): os 12 mm reservados no modelo são estimativa. Medir com o cabo na mão.
 - Torque contínuo com o atuador preso em plástico, sem dissipador de alumínio: medir na bancada, parado e girando.
@@ -646,7 +666,8 @@ Como o projeto garante isso:
 - Mecanismo da mão: como um servo move os quatro dedos, quanto ela abre e se segura os 300 g da carga útil.
 - Movimento da cabeça (giro e inclinação): conferir no modelo se ela encosta no peito.
 - Estrutura da pelve: desenhar os furos e rebaixos dos 16 parafusos M3 dos atuadores. Conferir a direção do plugue no conector do RobStride 06 com a peça na mão. O teto do bloco por cima de cada atuador tem cerca de 2 mm no ponto mais fino; a conta não depende dele, mas ele pode pedir reforço na impressão.
-- Cintura: desenhar a fixação do peito no alto das paredes da caixa da bateria, que é por onde descem o peso e os esforços dos braços e da cabeça; os parafusos das duas tampas; e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca do peito, e a de trás é segura em cima pela casca das costas: resolver junto com a divisão das cascas. O duto dos cabos tem 16 × 8 mm: conferir com o cabo na mão se o plugue XT30(2+2) passa.
+- Peito: desenhar os furos e rebaixos dos 12 parafusos M3 dos discos dos ombros, que precisam ficar com a cabeça embutida (sobra 1 mm até o suporte do ombro, que gira); os 8 parafusos M4 que prendem o peito nas paredes da caixa da bateria, com os insertos no berço; a fixação do mini PC e do servo do pescoço; a passagem dos cabos pela chapa das costas; e a fixação da casca branca. Conferir no fatiador se a peça sai sem suporte.
+- Cintura: desenhar os parafusos das duas tampas e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca do peito, e a de trás é segura em cima pela casca das costas: resolver junto com a divisão das cascas. O duto dos cabos tem 16 × 8 mm: conferir com o cabo na mão se o plugue XT30(2+2) passa.
 - Medida da bateria: os 106 × 71 × 85 mm do modelo são a medida das células. Com fitas de níquel, isolamento e placa de proteção o pacote pronto pode ser alguns milímetros maior. Pedir a medida ao fornecedor antes de imprimir a pelve: cada milímetro a mais na largura sai das paredes da cintura, que têm 8,5 mm no meio e 2,7 mm nos cantos.
 - RobStride 05 no giro do braço e no cotovelo, se quiser o braço ainda mais fino, ao custo da folga do cotovelo (seção 5.4). Avaliado na versão 0.15 e deixado de fora.
 - Tornozelo com biela: medir a folga das rótulas e das buchas na montagem da perna (0,1 mm em cada rótula dá perto de 0,6° no pé); desenhar a parede de 2,5 mm da canela, os parafusos da antepara e da tampa e a passagem dos cabos, que no modelo ainda são um volume maciço; e ensaiar a perna impressa com carga antes de pôr o robô em pé, porque a conta de resistência é de mão.

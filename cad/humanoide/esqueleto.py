@@ -23,7 +23,8 @@ from build123d import (Axis, Box, CenterOf, Circle, Cylinder, Plane, Polygon, Po
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, modelo, modelo_servo,
                         zona_plugue)
-from .perfil import faixa_cintura, perfil_bacia, perfil_canela, perfil_coxa
+from .perfil import (R_PEITO, Z_ALTO_PEITO, Z_PEITO, faixa_cintura, perfil_bacia,
+                     perfil_canela, perfil_coxa, perfil_peito)
 
 ESP = P.ESP
 FOLGA = P.FOLGA
@@ -670,6 +671,88 @@ def tampa_tras_cintura():
     return s
 
 
+def _dentro_do_peito(pele, z1):
+    """O que fica por dentro da casca do peito, a `pele` mm da superfície:
+    acima do arco da borda de baixo e por fora da gola do pescoço."""
+    s = perfil_peito().miolo(pele, Z_PEITO - R_PEITO + 4, z1, passo=6.0)
+    embaixo = Pos(0, 0, Z_PEITO - 150) * Box(400, 400, 300)
+    embaixo -= Pos(0, 0, Z_PEITO) * Cylinder(R_PEITO - pele, 400).rotate(Axis.Y, 90)
+    return s - embaixo - Pos(*P.GOLA_CENTRO) * Sphere(P.GOLA_RAIO + pele)
+
+
+def estrutura_peito():
+    """Peça que segura os dois atuadores da frente dos ombros, o servo de giro
+    do pescoço e o mini PC, e leva tudo até as paredes da caixa da bateria. É
+    uma peça só, como uma banheira aberta na frente:
+    - chapa das costas, onde o mini PC encosta;
+    - de cada lado, uma tampa que fecha a banheira, com o disco onde o atuador
+      da frente do ombro é aparafusado pela face (a saída dele passa pelo
+      furo do disco, para o braço);
+    - um berço por baixo de cada atuador, entre o arco de baixo do peito e o
+      corpo do atuador. Ele desce por fora da parede da caixa da bateria, e
+      é ali que o peito é aparafusado na cintura;
+    - parede que acompanha a casca do peito por dentro, do disco à chapa das
+      costas e de um ombro ao outro, por cima;
+    - prateleira e duas nervuras para o servo de giro do pescoço.
+    Fica a 1 mm da superfície da casca, como as chapas de fora da coxa; só os
+    discos dos ombros passam dela, por baixo do arco e no alto do ombro. O
+    atuador do ombro entra pela frente, reto: por isso, à frente do eixo, o
+    berço não sobe além do fundo do atuador. É também o que deixa a peça ser
+    impressa sem suporte, com a chapa das costas na mesa."""
+    lt = P.TRONCO_LARGURA / 2
+    zs = P.Z_OMBRO
+    y_op = lt - ESP                                   # face do atuador da frente do ombro
+    cb = caixa_bateria()
+    x0, x1 = P.MINI_PC_X, P.X_EMENDA_PEITO
+    comp = RS00.l_corpo + RS00.l_tampa
+    r_livre = RS00.d_corpo / 2 + P.FOLGA_OMBRO
+    pele = P.PELE_COXA
+    z_alto = Z_ALTO_PEITO - 2.0                       # a cúpula da casca fecha logo acima
+    fora = _dentro_do_peito(pele, z_alto)
+    dentro = _dentro_do_peito(pele + P.PAREDE_PEITO, z_alto - P.PAREDE_PEITO)
+    banheira = caixa((x0, x1), (-200, 200), (600, 800))
+    s = (fora - dentro) & banheira
+    # chapa das costas, do teto da caixa da bateria para cima
+    s += fora & caixa((x0, x0 + P.CHAPA_COSTAS), (-200, 200), (cb["z_alto"], 800))
+    # berços: o miolo do peito em volta de cada atuador, até certa altura
+    m = P.MEIO_BERCO
+    bercos = fora & (caixa((-m, 0), (-y_op, y_op), (600, zs + P.BERCO_OMBRO))
+                     + caixa((0, m), (-y_op, y_op), (600, zs - r_livre)))
+    # prateleira e nervuras do servo de giro do pescoço, presas na chapa das costas
+    e = P.PRATELEIRA_PESCOCO
+    z_servo = P.Z_PESCOCO + 5 - STS3215.altura        # fundo do servo
+    meia = STS3215.largura / 2 + 0.5
+    x_servo = STS3215.comprimento / 2 - STS3215.eixo_do_centro + 2.0   # 2 mm além da frente do servo
+    s += caixa((x0, x_servo), (-meia - e, meia + e), (z_servo - e, z_servo))
+    for lado in (1, -1):
+        s += fora & caixa((x0, x_servo), tuple(sorted((lado * meia, lado * (meia + e)))),
+                          (z_servo - e, 800))
+    # a peça fica por fora da caixa da bateria e das duas tampas dela; os
+    # berços ficam só dos lados da caixa, em toda a altura
+    s -= faixa_cintura(600, cb["z_alto"])
+    # abaixo do teto da caixa só ficam os berços
+    s -= caixa((x0 - 1, x1 + 1), (-200, 200), (600, cb["z_alto"]))
+    s += bercos - faixa_cintura(600, 800)
+    # lugar dos atuadores, com folga, e o caminho por onde eles entram, pela
+    # frente. Do lado de dentro sobram 3 mm: o atuador entra recuado, para a
+    # saída dele passar por trás do disco, e depois encosta
+    for lado in (1, -1):
+        y_dentro = lado * (y_op - comp - 3)
+        s -= colocar(Cylinder(r_livre, comp + 3, align=BAIXO), (0, y_dentro, zs), (0, lado, 0))
+        s -= caixa((0, 200), tuple(sorted((y_dentro, lado * y_op))), (zs - r_livre, zs + r_livre))
+    # lugar do servo do pescoço e do pescoço, que gira
+    s -= caixa((x_servo - 2.0 - STS3215.comprimento - 1.0, x_servo - 1.0), (-meia, meia),
+               (z_servo, 800))
+    s -= Pos(0, 0, P.Z_PESCOCO - 6) * Cylinder(20.0, 60, align=BAIXO)
+    # de cada lado a banheira é fechada por uma tampa inteira, da face do
+    # atuador para fora; o disco do ombro fica nela
+    for lado in (1, -1):
+        s += fora & caixa((x0, x1), tuple(sorted((lado * y_op, lado * 200.0))), (600, 800))
+        s += disco((0, lado * y_op, zs), (0, lado, 0), P.D_DISCO_OMBRO, ESP)
+        s -= furo((0, lado * lt, zs), (0, 1, 0), RS00.d_flange + 3, 2 * ESP + 4)
+    return s
+
+
 def tronco():
     g = "tronco"
     p = []
@@ -695,8 +778,12 @@ def tronco():
     for lado in (1, -1):
         s -= furo((0, lado * lt, P.Z_OMBRO), (0, 1, 0), RS00.d_flange + 3, 20)
     s -= Pos(*P.GOLA_CENTRO) * Sphere(P.GOLA_RAIO)
+    # a estrutura do peito sai da estimativa do tronco, com a massa de maciça
+    peito = estrutura_peito()
+    m_peito = peito.volume / 1e6 * P.DENSIDADE["PA-CF"]
+    p.append(Peca("Estrutura do peito", peito, "estrutura", g, massa=m_peito, impressa=True))
     p.append(Peca("Tronco", s, "casca", g,
-                  massa=P.dim.MASSA["tronco"] + P.dim.MASSA["cabos_parafusos"]))
+                  massa=P.dim.MASSA["tronco"] + P.dim.MASSA["cabos_parafusos"] - m_peito))
 
     bx, by, bz = P.BATERIA
     z0 = P.TRONCO_Z[0] + P.PISO_BATERIA
