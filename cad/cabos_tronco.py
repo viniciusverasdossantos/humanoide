@@ -177,6 +177,8 @@ def relatorio(pecas, volumes):
     meia, alto = P.JANELA_TAMPA_TRAS
     ya, yb, za, zb = P.JANELA_COSTAS
     (bx0, bx1), (by0, by1), (bz0, bz1) = P.BARRAMENTO
+    (fx0, fx1), (fy0, fy1), (fz0, fz1) = P.RESERVA_FUSIVEL
+    (cx0, cx1), (cy0, cy1), (cz0, cz1) = P.RESERVA_CHAVE
     r = ["# Cabos do tronco", "",
          "Gerado por `cad/cabos_tronco.py`. Vale para o lado esquerdo; o direito é espelhado, e os cabos "
          "da bateria existem uma vez só. O que está aqui é o caminho desenhado e conferido no modelo. "
@@ -186,7 +188,8 @@ def relatorio(pecas, volumes):
          f"{num(bx1 - bx0, 0)} x {num(by1 - by0, 0)} x {num(bz1 - bz0, 0)} mm. É onde o canal da tampa "
          "de trás da cintura chega: a bateria e as duas pernas ficam a poucos centímetros dele. Com "
          f"{num(bz1 - bz0, 0)} mm de altura, cabem ali duas barras chatas com os fios soldados ou "
-         "aparafusados deitados; um porta-fusível e a chave com pré-carga não cabem.",
+         "aparafusados deitados. O fusível e a tomada da chave de laço ficam nas baias ao lado do "
+         "mini PC.",
          f"- **Janela da tampa de trás da cintura**: {num(2 * meia, 0)} x {num(alto, 0)} mm, no alto da "
          "tampa. Os cabos das pernas saem do canal para trás por ela, e os da bateria saem ao lado. Sem "
          f"ela o canal acabava fechado, 2 mm abaixo do mini PC, e entre o mini PC e a bateria só há "
@@ -227,21 +230,36 @@ def relatorio(pecas, volumes):
           "central inercial, a câmera, o microfone e o alto-falante). Um mini PC deste tamanho não tem "
           "nove portas: entra um concentrador USB, ou um adaptador CAN de mais de um canal. Não está na "
           "lista de materiais.",
-          "- **Fusível, chave com pré-carga e botão de emergência**: o fusível tem de ficar junto da "
-          "bateria, e a chave e o botão, ao alcance da mão, na casca das costas. Nenhum dos três tem lugar "
-          f"desenhado: não cabem nos {num(bz1 - bz0, 0)} mm embaixo do mini PC. Ao lado do mini PC a casca "
-          "das costas deixa cerca de 20 mm livres de cada lado, que é o lugar provável, a conferir com as "
-          "peças escolhidas e com o lado das portas do mini PC.",
+          "- **Fusível**: fica de pé na baia do lado esquerdo do mini PC, dentro da casca das costas, numa "
+          f"reserva de {num(fx1 - fx0, 0)} x {num(fy1 - fy0, 0)} x {num(fz1 - fz0, 0)} mm. O positivo da "
+          "bateria vai do barramento até ele e volta. O desenho pede 40 A; a bateria é de 42 V cheia, e o "
+          "fusível tem de ser para essa tensão. Dos que achei: o de lâmina comum é para 32 V; o de lâmina "
+          "de 80 V só vai até 30 A; servem o MAXI de 58 V e o MIDI de 70 V, de 40 A. O MIDI de 32 V mede "
+          "41 x 12 x 8 mm; a medida dos outros dois não achei.",
+          "- **Chave de laço**: é a parada de emergência e a ligação com pré-carga. Uma tomada de painel "
+          "XT90 fica presa por fora da casca das costas, do lado direito, num ressalto plano de "
+          f"{num(P.CHAVE_FLANGE[1] + 3, 0)} x {num(P.CHAVE_FLANGE[2] + 3, 0)} mm, e nela encaixa uma chave "
+          "XT90-S com um laço de fio. O positivo dos motores vai do barramento à tomada e volta: tirar a "
+          "chave abre o circuito dos motores, e o computador continua ligado. Ao pôr a chave de volta, o "
+          "resistor de dentro do XT90-S faz a pré-carga. O corpo da tomada, do flange para dentro, ocupa "
+          f"uma reserva de {num(cx1 - cx0, 0)} x {num(cy1 - cy0, 0)} x {num(cz1 - cz0, 0)} mm na baia do "
+          "lado direito do mini PC. A chave encaixada, com a alça, vai até "
+          f"{num(-P.CHAVE_LACO[0] + P.CHAVE_FLANGE[0] + P.CHAVE_FORA + P.CHAVE_ALCA[0] + P.CHAVE_ALCA[1] / 2 + P.MINI_PC_X - P.MINI_PC[0] - 7, 0)}"
+          " mm para trás do ponto mais saliente da casca das costas.",
+          "- **O que a chave de laço não garante**: as medidas da tomada são estimativa. Só achei "
+          "42 x 25,3 x 19 mm para a tomada de painel, numa loja, sem dizer qual medida é qual, e não achei "
+          "a folha de dados do fabricante. O conector não é feito para abrir com carga: puxar a chave com "
+          "os motores puxando corrente faz faísca nos contatos e os gasta. O barramento passa a ter três "
+          "barras, o negativo, o positivo que vem do fusível e alimenta o conversor, e o positivo dos "
+          "motores, depois da chave; a reserva dele não foi redesenhada.",
           "", "## O que não foi desenhado nem conferido", "",
           "- A fixação do barramento, do mini PC e das placas, e as presilhas dos cabos.",
           "- A saída dos cabos na bateria: o desenho supõe que eles saem pela face de trás, no alto. Pedir "
           "ao fornecedor junto com a medida do pacote.",
           "- O lado em que ficam as portas do mini PC. O feixe sobe rente à chapa das costas, ao lado dele; "
           "se as portas ficarem nesse canto, o feixe muda de lugar dentro da casca.",
-          "- Os cabos da cabeça: do canal atrás do pescoço até o mini PC, com a folga para o pescoço girar "
-          "70° para cada lado. O bolso do servo do pescoço é aberto em cima, atrás do pescoço, e por cima "
-          "da chapa das costas sobra uma fresta de cerca de 5 mm até a casca das costas: são os dois "
-          "caminhos possíveis, nenhum deles desenhado.",
+          "- Os cabos da cabeça estão em [`cabos-cabeca.md`](cabos-cabeca.md): chegam em cima do mini PC, "
+          "pelo meio. Dali até as portas dele o caminho não foi desenhado.",
           "- A central inercial, que o desenho põe na pelve e ainda não tem lugar.",
           "- As cascas brancas: a das costas e a do peito são volumes fechados, e a parede delas entrou "
           f"como {num(PAREDE_CASCA, 0)} mm supostos.", ""]

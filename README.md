@@ -2,7 +2,7 @@
 
 Robô humanoide bípede de 90 cm com estrutura e carenagem impressas em 3D, atuadores comprados prontos e visual de carenagem branca com visor preto. Qualquer peça impressa que quebrar pode ser reimpressa.
 
-Estado: especificação na versão 0.28; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
+Estado: especificação na versão 0.29; modelo 3D de layout do robô inteiro, conferido com as pernas dobradas, prévia de forma da carenagem, bancada de teste dos atuadores e primeira versão do driver dos atuadores em C#, que só rodou com atuadores simulados. Nada foi comprado nem impresso ainda.
 
 ![Prévia da carenagem](docs/imagens/previa-vistas.png)
 
@@ -81,6 +81,7 @@ Gerar a prévia da carenagem (cerca de dois minutos):
 | `cad/humanoide/cabos.py` | Fios do braço: bitolas, pontos de fixação e trechos |
 | `cad/humanoide/cabos_perna.py` | Fios da perna, da pelve e da cintura: bitolas, espirais, pontos de fixação e trechos |
 | `cad/humanoide/cabos_tronco.py` | Fios do tronco: do canal da cintura e da bateria ao barramento, e dele à emenda de cada braço |
+| `cad/humanoide/cabos_cabeca.py` | Fios da cabeça: do prato da cabeça, por trás do pescoço, até em cima do mini PC |
 | `cad/humanoide/carenagem.py` | Cascas da prévia de forma da carenagem |
 | `cad/humanoide/perfil.py` | Cascas desenhadas pela silhueta e a forma da canela, que também é estrutura |
 | `cad/humanoide/bancada.py` | Peças da bancada de teste |
@@ -91,4 +92,5 @@ Gerar a prévia da carenagem (cerca de dois minutos):
 | `cad/cabos.py` | Caminho dos cabos do braço, conferido contra as peças e as cascas no curso das juntas (cerca de dez minutos). O resultado fica em `cad/saida/cabos.md` e em `docs/imagens/cabos-braco.png` |
 | `cad/cabos_perna.py` | Caminho dos cabos da perna, da pelve e da cintura, conferido do mesmo jeito (cerca de dez minutos). O resultado fica em `cad/saida/cabos-perna.md` e em `docs/imagens/cabos-perna.png` |
 | `cad/cabos_tronco.py` | Caminho dos cabos dentro do tronco, conferido contra as peças, as cascas e as reservas de espaço da eletrônica (cerca de cinco minutos). O resultado fica em `cad/saida/cabos-tronco.md` e em `docs/imagens/cabos-tronco.png` |
+| `cad/cabos_cabeca.py` | Caminho dos cabos da cabeça, conferido contra as peças com o pescoço virado e a cabeça inclinada (cerca de cinco minutos). O resultado fica em `cad/saida/cabos-cabeca.md` e em `docs/imagens/cabos-cabeca.png` |
 | `cad/resistencia.py` | Conta de resistência das pernas, da pelve, da cintura, do peito, da cabeça e dos braços, peça por peça (segundos). O resultado fica em `cad/saida/resistencia-pernas.md` |

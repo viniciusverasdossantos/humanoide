@@ -46,6 +46,6 @@ Menor distância entre os sólidos, com os braços em repouso.
 |---|---|---|
 | giro 0°, inclinação 0° | 19.2 | 1.0 |
 | giro 0°, inclinação +30° | 7.7 | 1.0 |
-| giro 0°, inclinação -30° | 16.6 | 1.0 |
+| giro 0°, inclinação -30° | 17.2 | 1.0 |
 | giro +70°, inclinação +30° | 7.6 | 1.0 |
 | giro +70°, inclinação -30° | 16.6 | 1.0 |

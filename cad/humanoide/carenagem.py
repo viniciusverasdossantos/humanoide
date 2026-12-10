@@ -15,7 +15,7 @@ from dataclasses import replace
 
 from build123d import (Axis, Box, Circle, Cylinder, Edge, Ellipse, Line, Plane, Polygon, Pos,
                        Rectangle, Rot, Sphere, Spline, Vector, extrude, fillet, loft, make_face,
-                       revolve, scale, make_hull)
+                       revolve, scale, make_hull, Torus)
 
 from . import esqueleto, parametros as P
 from .atuadores import RS00, RS06
@@ -69,7 +69,10 @@ def peito():
     s = perfil_peito().solido()
     embaixo = Pos(0, 0, Z_PEITO - 150) * Box(400, 400, 300)
     embaixo -= Pos(0, 0, Z_PEITO) * Cylinder(R_PEITO, 400).rotate(Axis.Y, 90)
-    return s - embaixo - Pos(*P.GOLA_CENTRO) * Sphere(P.GOLA_RAIO)
+    s = s - embaixo - Pos(*P.GOLA_CENTRO) * Sphere(P.GOLA_RAIO)
+    # abertura atrás do pescoço, por onde os cabos da cabeça entram no peito
+    xa, xb, meia = P.ABERTURA_NUCA
+    return s - esqueleto.caixa((xa, xb), (-meia, meia), (P.Z_PESCOCO + 5, 800), raio=3.0)
 
 
 def cintura():
@@ -89,8 +92,31 @@ def costas():
     x0, x1 = P.MINI_PC_X - cx - 7, P.MINI_PC_X + 7
     y = cy / 2 + 27
     z0, z1 = P.MINI_PC_Z - 18, P.MINI_PC_Z + cz + 14
-    return Perfil([(z0, x0, x1, -y, y, 2.6), (z1, x0, x1, -y, y, 2.6)],
-                  fecho=(22, 26), p=2.2).solido()
+    s = Perfil([(z0, x0, x1, -y, y, 2.6), (z1, x0, x1, -y, y, 2.6)],
+               fecho=(22, 26), p=2.2).solido()
+    # ressalto plano em que apoia o flange da tomada da chave de laço: a
+    # casca é curva ali
+    xf, yc, zc = P.CHAVE_LACO
+    _, larg, alt = P.CHAVE_FLANGE
+    return s + esqueleto.caixa((xf, xf + 12.0), (yc - larg / 2 - 1.5, yc + larg / 2 + 1.5),
+                               (zc - alt / 2 - 1.5, zc + alt / 2 + 1.5), raio=2.0, so_vertical=False)
+
+
+def chave_laco():
+    """Tomada de painel, chave de laço e alça dela, do lado de fora da casca
+    das costas. O corpo da tomada, do flange para dentro, é uma reserva de
+    espaço dos cabos do tronco."""
+    xf, yc, zc = P.CHAVE_LACO
+    esp, larg, alt = P.CHAVE_FLANGE
+    cy, cz = P.CHAVE_CORPO
+    raio, fio = P.CHAVE_ALCA
+    tomada = esqueleto.caixa((xf - esp, xf), (yc - larg / 2, yc + larg / 2), (zc - alt / 2, zc + alt / 2))
+    x_ponta = xf - esp - P.CHAVE_FORA
+    chave = esqueleto.caixa((x_ponta, xf - esp), (yc - cy / 2, yc + cy / 2), (zc - cz / 2, zc + cz / 2),
+                            raio=1.5, so_vertical=False)
+    alca = (Pos(x_ponta, yc, zc) * Torus(raio, fio / 2).rotate(Axis.X, 90)
+            - esqueleto.caixa((x_ponta, x_ponta + 50), (yc - 20, yc + 20), (zc - 20, zc + 20)))
+    return tomada, chave, alca
 
 
 def pelve():
@@ -405,10 +431,14 @@ def montar_previa():
     g = "tronco"
     casco, visor, disco = cabeca()
     branca, preta = pelve()
+    tomada, chave, alca = chave_laco()
     pecas += [
         Peca("Casca do peito", peito(), "casca", g),
         Peca("Cintura", cintura(), "estrutura", g),
         Peca("Casca das costas", costas(), "casca", g),
+        Peca("Tomada da chave de laço", tomada, "estrutura", g),
+        Peca("Chave de laço", chave, "amarelo", g),
+        Peca("Alça da chave de laço", alca, "vermelho", g),
         Peca("Casca da pelve", branca, "casca", g),
         Peca("Juntas da pelve", preta, "estrutura", g),
         Peca("Casca da cabeça", casco, "casca", g, elo=2),

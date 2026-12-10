@@ -11,6 +11,8 @@ CORES = {
     "borracha": "#2a2b2e",
     "bateria": "#2f6fd0",
     "eletronica": "#2f9e62",
+    "amarelo": "#e3b505",
+    "vermelho": "#c8201f",
     "madeira": "#c9a26b",
     "impresso": "#e9eaec",
     "impresso2": "#e0762b",

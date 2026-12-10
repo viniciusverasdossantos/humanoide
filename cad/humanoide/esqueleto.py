@@ -1162,6 +1162,10 @@ def estrutura_peito():
         r_c, ang_c, e_c, l_c = P.RASGO_COLAR
         s -= (Pos(0, lado * (y_op + ESP / 2), zs) * Rot(0, -ang_c, 0) * Pos(r_c, 0, 0)
               * Box(e_c, ESP + 2.0, l_c))
+    # rasgo dos cabos da cabeça na parede de cima, atrás do bolso do servo do
+    # pescoço: por ele os cabos passam do bolso para as costas
+    xa, xb, meia_r = P.RASGO_NUCA
+    s -= caixa((xa, xb), (-meia_r, meia_r), (P.Z_PESCOCO + 3, 800))
     # janela dos cabos na chapa das costas, de cada lado, ao lado do mini PC
     ya, yb, za, zb = P.JANELA_COSTAS
     for lado in (1, -1):
@@ -1341,8 +1345,19 @@ def estrutura_cabeca():
     s += caixa((-6, 6), (y_pino - e, y_pino), (zc, z1))
     s += (centro * ovo(P.PAREDE_CABECA + 0.5)) & caixa((-200, 200), (-200, 200), (z0, z1))
     s &= centro * ovo(1.0)
-    # passagem dos cabos, entre o servo e o alto-falante
-    s -= caixa((-16, -6), (-8, 8), (z0 - 1, z1 + 1))
+    # guia dos cabos: lingueta curva que desce do prato por trás do servo, com
+    # o centro no eixo de inclinação. O servo passa por dentro dela quando a
+    # cabeça inclina; os cabos sobem pela face de dentro até a passagem
+    r, esp, meia, fim = P.GUIA_CABECA
+    a0 = math.degrees(math.acos(-math.sqrt(r * r - (z0 - zc) ** 2) / r)) - 3.0
+    pts = [(rr * math.cos(math.radians(a)), rr * math.sin(math.radians(a)))
+           for rr, angs in ((r, range(0, 101, 4)), (r + esp, range(100, -1, -4)))
+           for a in [a0 + (fim - a0) * k / 100 for k in angs]]
+    guia = extrude(Plane.XZ * Polygon(*pts, align=None), amount=meia, both=True)
+    s += Pos(0, 0, zc) * guia - caixa((-200, 200), (-200, 200), (z1, 900))
+    # passagem dos cabos, entre o servo e o alto-falante: vai até a face de
+    # dentro da guia
+    s -= caixa((-math.sqrt(r * r - (z0 - zc) ** 2), -6), (-8, 8), (z0 - 1, z1 + 1))
     return s
 
 

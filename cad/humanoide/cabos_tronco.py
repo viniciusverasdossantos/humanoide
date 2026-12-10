@@ -59,11 +59,15 @@ Y_EMENDA = 24.0                                     # onde a fita do braço acab
 PLUGUE = {"Rabicho do atuador da frente do ombro": "Ombro, frente (plugue)"}
 # trechos que ficam dentro da casca das costas, e não dentro do peito
 NAS_COSTAS = ("Perna: do canal ao barramento, pela janela", "Bateria: da face de trás ao barramento",
-              "Feixe do barramento ao peito")
+              "Feixe do barramento ao peito", "Fusível: do barramento à baia ao lado do mini PC",
+              "Chave de laço: do barramento à tomada, na baia do lado direito")
+X_FUSIVEL = (-72.0, -75.6)                          # ida e volta do fusível, lado a lado
 
 
 RESERVAS = {
     "Barramento de energia": (P.BARRAMENTO, ("Casca das costas", "Casca do peito", "Cintura"), 2.0),
+    "Fusível": (P.RESERVA_FUSIVEL, ("Casca das costas",), 2.0),
+    "Tomada da chave de laço, do flange para dentro": (P.RESERVA_CHAVE, ("Casca das costas",), 2.0),
     "Reserva da eletrônica, centro": (P.RESERVA_PEITO_CENTRO, ("Casca do peito",), 3.0),
     "Reserva da eletrônica, frente": (P.RESERVA_PEITO_FRENTE, ("Casca do peito",), 3.0),
 }
@@ -117,6 +121,28 @@ def trechos(folga=0.0):
         t = tubo(pts, FIO_BATERIA + 2 * folga)
         forma, comp = (t if forma is None else forma + t), comprimento(pts)
     lista.append((NAS_COSTAS[1], "meio", forma, comp))
+    # ---- o positivo passa pelo fusível, que fica de pé na baia do lado
+    # esquerdo do mini PC: ida e volta
+    (_, _), (yf, _), (zf, _) = P.RESERVA_FUSIVEL
+    forma, comp = None, 0.0
+    for x in X_FUSIVEL:
+        pts = [(x, Y_BARRA + 0.3, z_bat + 0.5), (x, Y_BARRA + 12.0, z_bat + 1.0),
+               (x, yf + 3.0, P.MINI_PC_Z), (x, yf + 4.0, zf - 0.2)]
+        t = tubo(pts, FIO_BATERIA + 2 * folga)
+        forma, comp = (t if forma is None else forma + t), comprimento(pts)
+    lista.append((NAS_COSTAS[3], "meio", forma, comp))
+    # ---- o positivo dos motores passa pela chave de laço: vai do barramento
+    # à tomada, na baia do lado direito do mini PC, e volta
+    (_, xt), (ya, yb), (za, zb) = P.RESERVA_CHAVE
+    yc, zc = (ya + yb) / 2, (za + zb) / 2
+    forma, comp = None, 0.0
+    for x, dy, dz in zip(X_FUSIVEL, (2.5, -2.5), (5.5, -5.5)):
+        pts = [(x, -Y_BARRA - 0.3, z_bat + 0.5), (x, -Y_BARRA - 12.0, z_bat + 1.0),
+               (x, yc + 4.0, P.MINI_PC_Z), (x, yc + 4.0, P.MINI_PC_Z + 6.0),
+               (xt + 5.0, yc + dy, za - 14.0), (xt + 5.0, yc + dy, zc + dz), (xt + 2.0, yc, zc + dz)]
+        t = tubo(pts, FIO_BATERIA + 2 * folga)
+        forma, comp = (t if forma is None else forma + t), max(comp, comprimento(pts))
+    lista.append((NAS_COSTAS[4], "meio", forma, comp))
     # ---- do barramento ao peito: ao lado do mini PC, pela janela da chapa das
     # costas, por trás do atuador do ombro e pelo vão até a frente
     yj, zj = janela_das_costas()
@@ -144,6 +170,8 @@ def fios():
     return [
         (NAS_COSTAS[0], f"os 4 fios da perna, juntos ({D_PERNA:.0f} mm)"),
         (NAS_COSTAS[1], f"2 fios 14 AWG, {FIO_BATERIA:.1f} mm cada, lado a lado"),
+        (NAS_COSTAS[3], f"o positivo da bateria, ida e volta: 2 fios 14 AWG, {FIO_BATERIA:.1f} mm cada"),
+        (NAS_COSTAS[4], f"o positivo dos motores, ida e volta: 2 fios 14 AWG, {FIO_BATERIA:.1f} mm cada"),
         (NAS_COSTAS[2], f"2 fios 20 AWG ({FIO_GROSSO:.1f} mm), da energia do braço, e 2 de 26 AWG "
                         f"({FIO_CAN:.1f} mm), do CAN da perna: juntos, {D_TRONCO:.1f} mm"),
         ("Rabicho do atuador da frente do ombro", f"4 fios 20 AWG, juntos ({D_RABICHO:.0f} mm)"),

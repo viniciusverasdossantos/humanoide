@@ -182,6 +182,28 @@ BARRAMENTO = ((-79.0, -58.0), (-32.0, 32.0), (640.0, 648.0))
 # frente dos atuadores
 RESERVA_PEITO_CENTRO = ((14.0, 31.0), (-19.0, 19.0), (688.0, 735.0))
 RESERVA_PEITO_FRENTE = ((31.0, 53.0), (-56.0, 56.0), (694.0, 739.0))
+# fusível, na baia do lado esquerdo do mini PC, dentro da casca das costas
+RESERVA_FUSIVEL = ((-78.0, -58.0), (47.0, 63.0), (656.0, 704.0))
+# cabos da cabeça. Atrás do pescoço a casca do peito tem uma abertura por
+# onde eles entram: (x de, x até, meia largura). Dali seguem por cima do
+# servo de giro e passam para as costas por um rasgo na parede de cima do
+# peito, atrás do bolso do servo: (x de, x até, meia largura)
+# Chave de laço nas costas, do lado direito: uma tomada de painel XT90 presa
+# na casca e uma chave XT90-S com um laço de fio. Tirar a chave corta o
+# barramento dos motores; pôr de volta faz a pré-carga. As medidas da tomada
+# são estimativa: só achei 42 x 25,3 x 19 mm para a de painel, sem dizer qual
+# medida é qual.
+CHAVE_LACO = (-90.5, -55.0, 700.0)      # face em que o flange apoia (x) e centro (y, z)
+CHAVE_FLANGE = (2.0, 19.0, 42.0)        # espessura, largura e altura do flange
+CHAVE_CORPO = (10.5, 21.0)              # seção do corpo do conector (y, z)
+CHAVE_DENTRO = (16.0, 6.0)              # corpo para dentro do flange e terminais de solda
+CHAVE_FORA = 27.0                       # do flange à ponta da chave encaixada
+CHAVE_ALCA = (8.0, 3.5)                 # raio do laço de fio e diâmetro do fio
+RESERVA_CHAVE = ((CHAVE_LACO[0] + 2.5, CHAVE_LACO[0] + sum(CHAVE_DENTRO)),
+                 (CHAVE_LACO[1] - CHAVE_CORPO[0] / 2, CHAVE_LACO[1] + CHAVE_CORPO[0] / 2),
+                 (CHAVE_LACO[2] - CHAVE_CORPO[1] / 2, CHAVE_LACO[2] + CHAVE_CORPO[1] / 2))
+ABERTURA_NUCA = (-33.0, -18.0, 12.0)
+RASGO_NUCA = (-44.5, -34.0, 6.0)
 X_EMENDA_PEITO = 34.0    # daqui para a frente o peito é uma tampa
 PAREDE_PEITO = 4.0       # parede que acompanha a casca, do disco do ombro à chapa das costas
 D_DISCO_OMBRO = 66.0     # disco em que o atuador da frente do ombro é aparafusado pela face
@@ -229,6 +251,10 @@ BOLA_PESCOCO = 27.0              # raio da bola do alto do pescoço
 FOLGA_BOLA = 1.0                 # entre a bola e o soquete da cabeça
 PAREDE_BOLA = 5.0                # parede da bola atrás do servo, onde entra o pino
 CANAL_PESCOCO = (10.0, 6.0)      # canal dos cabos atrás do pescoço: largura e fundura
+# guia dos cabos dentro da cabeça: uma lingueta curva pendurada no prato, com
+# o centro no eixo de inclinação. (raio de dentro, espessura, meia largura,
+# ângulo em que acaba, medido da frente para cima e para trás, em graus)
+GUIA_CABECA = (42.6, 3.0, 5.0, 152.0)
 CHAPA_CABECA = 3.0               # chapas que penduram a cabeça no servo
 PRATO_CABECA = 4.0               # prato da cabeça, por cima do servo
 PAREDE_CABECA = 2.0              # espessura da casca da cabeça
