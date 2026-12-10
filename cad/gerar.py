@@ -94,7 +94,7 @@ def relatorio_esqueleto(zero):
         n = sum(1 for q in pecas if q.envelope is not None)
         r.append(f"Nenhuma, entre {n} componentes testados par a par, em pé.")
 
-    r.append("\n### Espaço para os plugues dos RobStride 00\n")
+    r.append("\n### Espaço para os plugues dos atuadores\n")
     plugues = esqueleto.interferencias_plugues(pecas)
     achados = achados + plugues
     n = sum(1 for q in pecas if "(plugue)" in q.nome)
@@ -103,7 +103,8 @@ def relatorio_esqueleto(zero):
                         [[a, b, f"{v:.2f}"] for a, b, v in plugues]))
     else:
         r.append(f"Livre para os {n} plugues, em pé. O conector do RobStride 00 fica na "
-                 "lateral, perto do fundo, e o modelo reserva 12 mm para o plugue e a "
+                 "lateral, perto do fundo, e o do RobStride 06, na parede da tampa de trás: "
+                 "nos dois o plugue entra de lado. O modelo reserva 12 mm para o plugue e a "
                  "curva do cabo (estimativa, a medir com o cabo na mão).")
 
     r.append("\n### Interferência entre chapas de estrutura e atuadores\n")

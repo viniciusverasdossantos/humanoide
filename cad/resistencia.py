@@ -120,19 +120,34 @@ def w_com_furos(b, h, n=2, d_furo=3.4, d_rebaixo=7.6, p_rebaixo=3.5):
     return inercia / max(cg, h - cg)
 
 
-def secao_coxa(z, y0, x=(-28.0, 28.0)):
+def w_com_canaleta(b, h, largura, fundura):
+    """Módulo de flexão de uma chapa de largura b e espessura h com uma
+    canaleta ao longo dela, numa das faces."""
+    area = b * h - largura * fundura
+    cg = (b * h * h / 2 - largura * fundura * fundura / 2) / area       # a partir da face da canaleta
+    inercia = (b * h ** 3 / 12 + b * h * (h / 2 - cg) ** 2
+               - largura * (fundura ** 3 / 12 + fundura * (cg - fundura / 2) ** 2))
+    return inercia / max(cg, h - cg)
+
+
+def secao_coxa(z, y0, x=(-28.0, 28.0), canaleta=None):
     """Chapa de fora da coxa na altura z: de y0 até a casca, menos a pele.
     Devolve o módulo de flexão para o momento de lado, o meio (y), a área e a
-    espessura média."""
+    espessura média. `canaleta` = (x de, x até, fundura, z de, z até) é a
+    canaleta dos fios, na face de dentro."""
     cx, cy, ax, ay, n = perfil_coxa().em(z)
     partes = 400
     dx = (x[1] - x[0]) / partes
     tiras = []
     for i in range(partes):
-        u = min(1.0, abs(x[0] + dx * (i + 0.5) - cx) / ax)
+        xi = x[0] + dx * (i + 0.5)
+        u = min(1.0, abs(xi - cx) / ax)
         y1 = cy + ay * (1 - u ** n) ** (1 / n) - P.PELE_COXA
-        if y1 > y0:
-            tiras.append((y0, y1))
+        ya = y0
+        if canaleta and canaleta[0] <= xi <= canaleta[1] and canaleta[3] <= z <= canaleta[4]:
+            ya = y0 + canaleta[2]
+        if y1 > ya:
+            tiras.append((ya, y1))
     area = sum(dx * (b - a) for a, b in tiras)
     cg = sum(dx * (b - a) * (a + b) / 2 for a, b in tiras) / area
     inercia = sum(dx * ((b - a) ** 3 / 12 + (b - a) * ((a + b) / 2 - cg) ** 2) for a, b in tiras)
@@ -810,13 +825,18 @@ def conta(c):
 ALTURAS = (140.0, 150.0, za, 185.0, 200.0)
 
 
-def pior_secao(c, y0, z0, z1):
+# canaleta dos fios na face de dentro da chapa da coxa, do cubo do joelho para cima
+CANALETA_COXA = (-P.CANALETA_FIOS[0] / 2, P.CANALETA_FIOS[0] / 2, P.CANALETA_FIOS[1],
+                 zj + 17.5, zj + P.ALTO_CANALETA_COXA)
+
+
+def pior_secao(c, y0, z0, z1, canaleta=None):
     """Maior tensão de flexão na chapa de fora da coxa entre duas alturas:
     (tensão, altura)."""
     pior = (0.0, z0)
     z = z0
     while z <= z1:
-        w, cg, _, _ = secao_coxa(z, y0)
+        w, cg, _, _ = secao_coxa(z, y0, canaleta=canaleta)
         pior = max(pior, (momento_lado(c, cg, z) / w, z))
         z += 2.0
     return pior
@@ -828,10 +848,10 @@ def conta_coxa(c):
     frente para trás)."""
     r = []
     # ---- coxa (do joelho ao atuador de giro), impressa de lado
-    sigma, z = pior_secao(c, Y_CJ, zj + 20.0, Z_CX - E_GIRO)
-    r.append(("Coxa", "chapa de fora, do joelho à prateleira do giro, no pior ponto: flexão",
-              sigma, PLANO, "MPa"))
-    _, _, area, media = secao_coxa(zj + 40.0, Y_CJ)
+    sigma, z = pior_secao(c, Y_CJ, zj + 20.0, Z_CX - E_GIRO, canaleta=CANALETA_COXA)
+    r.append(("Coxa", "chapa de fora, do joelho à prateleira do giro, no pior ponto, com a "
+              "canaleta dos fios: flexão", sigma, PLANO, "MPa"))
+    _, _, area, media = secao_coxa(zj + 40.0, Y_CJ, canaleta=CANALETA_COXA)
     r.append(("Coxa", "chapa de fora: torção do giro da perna (corte entre camadas)",
               tau_torcao(c["giro"], 56.0, media), CORTE_CAMADAS, "MPa"))
     r.append(("Coxa", f"prateleira de {E_GIRO:.0f} mm sob o atuador de giro, no canto com a chapa de "
@@ -894,10 +914,14 @@ def conta_coxa(c):
     x_meio = X_ELO - E_ELO / 2
     m_tras = c["V"] * (c["x_cop"] - x_meio)
     largura = yh + E_DISCO - (yq - 28.0)
-    r.append(("Elo do quadril", f"chapa de trás de {E_ELO:.0f} mm: flexão, com o peso descendo à "
-              "frente dela", m_tras / w_ret(largura, E_ELO), PLANO, "MPa"))
-    r.append(("Elo do quadril", "chapa de trás: torção do giro da perna (corte entre camadas)",
-              tau_torcao(c["giro"], largura, E_ELO), CORTE_CAMADAS, "MPa"))
+    l_can, f_can = P.CANALETA_FIOS
+    r.append(("Elo do quadril", f"chapa de trás de {E_ELO:.0f} mm, com a canaleta dos fios: flexão, "
+              "com o peso descendo à frente dela", m_tras / w_com_canaleta(largura, E_ELO, l_can, f_can),
+              PLANO, "MPa"))
+    # torção: a canaleta tira rigidez na proporção de t³ no trecho dela
+    perda = 1 - l_can / largura * (1 - ((E_ELO - f_can) / E_ELO) ** 3)
+    r.append(("Elo do quadril", "chapa de trás, com a canaleta: torção do giro da perna (corte "
+              "entre camadas)", tau_torcao(c["giro"], largura, E_ELO) / perda, CORTE_CAMADAS, "MPa"))
     m_lado = c["V"] * (c["x_cop"] - (P.X_QUADRIL_LADO - RS06.h_flange))
     r.append(("Elo do quadril", "6 parafusos M4 8.8 do flange do atuador lateral do quadril: tração "
               "no mais puxado", 2 * m_lado / (RS06.n_m4 * RS06.d_circ_m4 / 2) / M4_AREA, ACO_88, "MPa"))
@@ -1478,7 +1502,16 @@ def relatorio():
              f"da coxa desceu {E_GIRO - ESP:.0f} mm.")
     r.append(f"- **Elo do quadril**: a chapa de lado tem {E_DISCO:.0f} mm e a de trás, {E_ELO:.0f} "
              "mm, engrossada para trás, por baixo da almofada branca. Com 8 mm, a de trás já "
-             "ficava no limite no passo normal, porque o peso desce 7 cm à frente dela.\n")
+             "ficava no limite no passo normal, porque o peso desce 7 cm à frente dela.")
+    r.append(f"- **Passagens dos fios** (versão 0.27): a canaleta de {num(P.CANALETA_FIOS[0])} x "
+             f"{num(P.CANALETA_FIOS[1])} mm na face de dentro da chapa da coxa e na face da frente da "
+             "chapa de trás do elo entra nas contas acima. O rasgo de saída da espiral, nos discos "
+             "do elo e da canela, fica entre dois parafusos e acaba antes da linha dos dois de "
+             "baixo, que é a seção conferida; a chapa de lado do elo, que trabalha na torção, não "
+             "foi cortada. Não entram na conta: a canaleta do suporte do giro, na altura do cubo, "
+             "acima do trecho conferido da chapa; o rasgo e a canaleta da chapa de trás da pelve; e "
+             f"o rebaixo de {num(P.RELEVO_CANELA[4])} mm na parede de dentro da canela, ao lado do atuador "
+             "lateral do tornozelo, que tira cerca de 2% da área da seção da casca.\n")
 
     r.append("## Pelve\n")
     r.append("Os dois atuadores laterais do quadril ficam lado a lado, a 16 mm um do outro, com a "

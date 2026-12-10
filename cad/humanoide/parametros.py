@@ -120,6 +120,32 @@ RECUO_QUADRIL = 8.0
 DISCO_ATUADOR = 13.0     # disco preso à carcaça desses dois atuadores (canela e elo do quadril)
 ESP_GIRO = 14.0          # prateleiras acima e abaixo do atuador de giro da coxa
 ELO_TRAS = 12.0          # chapa de trás do elo do quadril, por baixo da almofada branca
+# Cabos da perna (ver humanoide/cabos_perna.py). Nas três juntas grandes (lado
+# e frente do quadril, joelho) os fios cruzam a junta em espiral, como no colar
+# do ombro: em volta do cubo da peça movida, dentro do furo central da chapa em
+# que o atuador é preso. No elo do quadril e na canela esse furo é maior que o
+# ressalto de centragem do atuador, para caber a espiral
+R_ESPIRAL_PERNA = 31.0
+# a fita sai do furo de lado, por um rasgo estreito: largura e fundura, a
+# partir da face de fora da chapa
+RASGO_ESPIRAL = (3.2, 8.0)
+# direção desse rasgo nos discos do quadril e do joelho: para trás e para
+# baixo, entre dois parafusos da carcaça (graus a partir da frente, subindo)
+ANG_RASGO_ESPIRAL = -135.0
+# e, na chapa de trás da pelve, para cima e para o meio, até a boca do duto
+ANG_RASGO_PELVE = 135.0
+# canaletas em que a fita corre deitada, do cubo para fora: largura e fundura
+CANALETA_FIOS = (9.0, 3.5)
+# furo no piso da canela, ao lado da haste do tornozelo, por onde desce o
+# cabo do atuador da frente do tornozelo: meio (x, y), comprimento e largura
+FURO_PISO_CANELA = (-8.0, 33.5, 8.0, 7.0)
+# rebaixo raso na face de dentro da parede da canela, do lado de dentro da
+# perna, por onde os fios descem deitados entre a parede e o atuador lateral
+# do tornozelo: x de, x até, z de, z até, fundura. A parede de 2,5 mm fica
+# com 1,5 mm nesse trecho
+RELEVO_CANELA = (-10.0, 2.0, 152.0, 177.0, 1.0)
+ALTO_CANALETA_COXA = 57.0   # até onde sobe, a partir do eixo do joelho, a canaleta da chapa da coxa
+BAIXO_CANALETA_ELO = 52.0   # e até onde desce, a partir do eixo, a da chapa de trás do elo do quadril
 PELE_COXA = 1.0          # as chapas de fora da coxa enchem a casca até este tanto da superfície
 # estrutura da pelve: chapa de trás, bloco entre os dois atuadores laterais do
 # quadril e piso da bateria, numa peça só

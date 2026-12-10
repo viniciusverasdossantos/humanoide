@@ -97,8 +97,8 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Canela | 2 parafusos M3 de baixo do disco do joelho: plástico sob arruela de 7 mm | 4,5 MPa | 7,7x | 24,9 MPa | 1,4x | 35,0 MPa |
 | Canela | os mesmos parafusos M3, classe 8.8: tração | 26,5 MPa | 16,1x | 146 MPa | 2,9x | 427 MPa |
 | Canela | os mesmos parafusos: a arruela furando os 9,5 mm de plástico sob a cabeça: corte | 0,6 MPa | 15,7x | 3,5 MPa | 2,9x | 10,0 MPa |
-| Coxa | chapa de fora, do joelho à prateleira do giro, no pior ponto: flexão | 7,3 MPa | 4,8x | 27,9 MPa | 1,3x | 35,0 MPa |
-| Coxa | chapa de fora: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 5,0 MPa | 2,0x | 10,0 MPa |
+| Coxa | chapa de fora, do joelho à prateleira do giro, no pior ponto, com a canaleta dos fios: flexão | 7,5 MPa | 4,7x | 28,2 MPa | 1,2x | 35,0 MPa |
+| Coxa | chapa de fora: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 5,4 MPa | 1,8x | 10,0 MPa |
 | Coxa | prateleira de 14 mm sob o atuador de giro, no canto com a chapa de fora: flexão | 4,6 MPa | 7,6x | 21,4 MPa | 1,6x | 35,0 MPa |
 | Coxa | 6 parafusos M3 8.8 do flange do atuador de giro: tração no mais puxado | 74,7 MPa | 5,7x | 228 MPa | 1,9x | 427 MPa |
 | Coxa | o mesmo parafuso: plástico sob arruela larga, de 9 mm | 6,9 MPa | 5,1x | 21,0 MPa | 1,7x | 35,0 MPa |
@@ -113,8 +113,8 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Elo do quadril | chapa de lado de 13 mm, entre o atuador e a chapa de trás: torção com o momento de lado | 1,9 MPa | 10,6x | 15,16 MPa | 1,3x | 20,3 MPa |
 | Elo do quadril | 2 parafusos M3 mais puxados do disco, na carcaça do atuador da frente: plástico sob arruela de 7 mm | 4,0 MPa | 8,7x | 32,0 MPa | 1,1x | 35,0 MPa |
 | Elo do quadril | os mesmos parafusos: a arruela furando os 9,5 mm de plástico sob a cabeça: corte | 0,6 MPa | 17,6x | 4,5 MPa | 2,2x | 10,0 MPa |
-| Elo do quadril | chapa de trás de 12 mm: flexão, com o peso descendo à frente dela | 18,03 MPa | 1,9x | 23,0 MPa | 1,5x | 35,0 MPa |
-| Elo do quadril | chapa de trás: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 5,9 MPa | 1,7x | 10,0 MPa |
+| Elo do quadril | chapa de trás de 12 mm, com a canaleta dos fios: flexão, com o peso descendo à frente dela | 20,2 MPa | 1,7x | 25,7 MPa | 1,4x | 35,0 MPa |
+| Elo do quadril | chapa de trás, com a canaleta: torção do giro da perna (corte entre camadas) | 0,0 MPa | mais de 20x | 6,6 MPa | 1,5x | 10,0 MPa |
 | Elo do quadril | 6 parafusos M4 8.8 do flange do atuador lateral do quadril: tração no mais puxado | 61,9 MPa | 6,9x | 83,3 MPa | 5,1x | 427 MPa |
 | Elo do quadril | o mesmo parafuso: plástico sob arruela de 9 mm | 11,23 MPa | 3,1x | 15,11 MPa | 2,3x | 35,0 MPa |
 | Pelve | parafuso M3 8.8 mais puxado da carcaça do atuador lateral do quadril, contando só os 4 que têm o bloco logo à frente: tração | 68,2 MPa | 6,3x | 127 MPa | 3,4x | 427 MPa |
@@ -186,7 +186,7 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 ### O que ficou com menos de 1,3x no caso extremo
 
 - Manivela, braço, na borda do flange: flexão no plano mais flexão pela biela estar 4 mm atrás: 1,2x no caso extremo e 7,7x no passo normal.
-- Coxa, chapa de fora, do joelho à prateleira do giro, no pior ponto: flexão: 1,3x no caso extremo e 4,8x no passo normal.
+- Coxa, chapa de fora, do joelho à prateleira do giro, no pior ponto, com a canaleta dos fios: flexão: 1,2x no caso extremo e 4,7x no passo normal.
 - Elo do quadril, 2 parafusos M3 mais puxados do disco, na carcaça do atuador da frente: plástico sob arruela de 7 mm: 1,1x no caso extremo e 8,7x no passo normal.
 - Antebraço, chapa de fora de 8 mm, entre o disco e a ombreira: flexão para o lado: 1,2x no caso extremo e 7,8x no passo normal.
 
@@ -216,6 +216,7 @@ As chapas da perna ficam só do lado de fora, e o peso desce pelo meio. No caso 
 - **Chapas de fora da coxa**: enchem a casca, de dentro até 1 mm da superfície. Ficam com 13 mm de espessura média abaixo do atuador de giro e 15 mm acima dele, mais grossas no meio que nas bordas. Por fora a peça tem a forma da casca e é pintada de branco, como a canela.
 - **Prateleiras do atuador de giro**: 14 mm cada, no lugar de 8. A emenda da coxa desceu 6 mm.
 - **Elo do quadril**: a chapa de lado tem 13 mm e a de trás, 12 mm, engrossada para trás, por baixo da almofada branca. Com 8 mm, a de trás já ficava no limite no passo normal, porque o peso desce 7 cm à frente dela.
+- **Passagens dos fios** (versão 0.27): a canaleta de 9,0 x 3,5 mm na face de dentro da chapa da coxa e na face da frente da chapa de trás do elo entra nas contas acima. O rasgo de saída da espiral, nos discos do elo e da canela, fica entre dois parafusos e acaba antes da linha dos dois de baixo, que é a seção conferida; a chapa de lado do elo, que trabalha na torção, não foi cortada. Não entram na conta: a canaleta do suporte do giro, na altura do cubo, acima do trecho conferido da chapa; o rasgo e a canaleta da chapa de trás da pelve; e o rebaixo de 1,0 mm na parede de dentro da canela, ao lado do atuador lateral do tornozelo, que tira cerca de 2% da área da seção da casca.
 
 ## Pelve
 

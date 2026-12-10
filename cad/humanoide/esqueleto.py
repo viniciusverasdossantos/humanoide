@@ -136,7 +136,7 @@ def atuador(nome, a, origem, eixo, grupo, ref=None, elo_corpo=0, elo_flange=0):
         Peca(nome + " (flange)", colocar(flange, origem, eixo, ref), "flange", grupo,
              elo=elo_flange),
     ]
-    if a.conector_no_lado:
+    if a.conector_no_lado or a.conector_na_tampa:
         p.append(Peca(nome + " (plugue)", colocar(zona_plugue(a), origem, eixo, ref),
                       "atuador", grupo, elo=elo_corpo))
     return p
@@ -190,6 +190,21 @@ def furos_junta(a, origem, eixo, ref, assento, chapa=ESP, sob=None, rebaixo=None
     return [loc * f for f in carcaca], [loc * f for f in flange]
 
 
+def radial_y(centro, graus, r0, r1, largura, y0, y1):
+    """Rasgo reto que sai de um eixo de lado (paralelo a Y) numa direção: de
+    r0 a r1 do eixo, com a largura dada, de y0 a y1. graus a partir da frente
+    (+X), subindo."""
+    return (Pos(centro[0], (y0 + y1) / 2, centro[2]) * Rot(0, -graus, 0)
+            * Pos((r0 + r1) / 2, 0, 0) * Box(r1 - r0, y1 - y0, largura))
+
+
+def radial_x(centro, graus, r0, r1, largura, x0, x1):
+    """O mesmo para um eixo de frente para trás (paralelo a X). graus a
+    partir da esquerda (+Y), subindo."""
+    return (Pos((x0 + x1) / 2, centro[1], centro[2]) * Rot(graus, 0, 0)
+            * Pos(0, (r0 + r1) / 2, 0) * Box(x1 - x0, r1 - r0, largura))
+
+
 def pino(a, face, eixo, ate):
     """Cubo da peça movida: do flange do atuador até a chapa dela."""
     face = Vector(*face)
@@ -202,6 +217,9 @@ def pino(a, face, eixo, ate):
 # Para onde aponta o conector do atuador lateral do quadril esquerdo, visto de
 # trás: 45° para cima e para o meio do robô.
 REF_CONECTOR_LADO = (0, -1, 1)
+# e os dos atuadores da frente do quadril e do joelho
+REF_PLUGUE_QUADRIL = (-1, 0, 0)
+REF_PLUGUE_JOELHO = (0, 0, -1)
 
 # Juntas da perna esquerda, da pelve para o pé: (nome, ponto do eixo, direção).
 # O elo N de uma peça é o número de juntas entre ela e a pelve.
@@ -253,11 +271,15 @@ def perna():
     # a estrutura da pelve tem material para abrir o rasgo dele
     p += atuador("Quadril, lado", RS06, (x_lado, yq, z_lado), (-1, 0, 0), g,
                  ref=REF_CONECTOR_LADO, elo_corpo=0, elo_flange=1)
+    # o conector do RobStride 06 fica na tampa e o plugue entra de lado: no da
+    # frente do quadril ele aponta para trás, para o vão entre a tampa e a chapa
+    # de trás do elo; no do joelho, para baixo, para dentro da canela
     p += atuador("Quadril, frente", RS06, (0, yh, zq), (0, 1, 0), g,
-                 elo_corpo=1, elo_flange=2)
+                 ref=REF_PLUGUE_QUADRIL, elo_corpo=1, elo_flange=2)
     p += atuador("Giro do quadril", RS00, (0, y_giro, z_giro), (0, 0, -1), g,
                  ref=(-1, 0, 0), elo_corpo=2, elo_flange=3)
-    p += atuador("Joelho", RS06, (0, yj, zj), (0, 1, 0), g, elo_corpo=4, elo_flange=3)
+    p += atuador("Joelho", RS06, (0, yj, zj), (0, 1, 0), g, ref=REF_PLUGUE_JOELHO,
+                 elo_corpo=4, elo_flange=3)
     # tornozelo: o atuador lateral fica deitado na panturrilha, de frente para
     # trás, com o plugue para cima. O flange dele gira a manivela. O da frente
     # fica no lugar do osso do tornozelo, preso ao berço, e gira o pé; o
@@ -267,12 +289,12 @@ def perna():
     # lateral do quadril só os do flange: os da carcaça ficam na pelve
     sob, assento = P.SOB_CABECA_PERNA, P.ASSENTO_FLANGE_PERNA
     _, fl_ql = furos_junta(RS06, (x_lado, yq, z_lado), (-1, 0, 0), REF_CONECTOR_LADO, assento[0])
-    ca_qf, fl_qf = furos_junta(RS06, (0, yh, zq), (0, 1, 0), None, assento[1],
+    ca_qf, fl_qf = furos_junta(RS06, (0, yh, zq), (0, 1, 0), REF_PLUGUE_QUADRIL, assento[1],
                                chapa=e_disco, sob=sob[1])
     # no flange do giro a arruela é a larga, de 9 mm: é o parafuso mais puxado
     ca_giro, fl_giro = furos_junta(RS00, (0, y_giro, z_giro), (0, 0, -1), (-1, 0, 0), assento[2],
                                    chapa=e_giro, sob=sob[2], rebaixo=P.D_REBAIXO_ARRUELA_M4)
-    ca_joelho, fl_joelho = furos_junta(RS06, (0, yj, zj), (0, 1, 0), None, assento[3],
+    ca_joelho, fl_joelho = furos_junta(RS06, (0, yj, zj), (0, 1, 0), REF_PLUGUE_JOELHO, assento[3],
                                        chapa=e_disco, sob=sob[3])
     # dos 6 da carcaça do lateral do tornozelo, só os 4 que caem na antepara
     ca_tl, fl_tl = furos_junta(RS00, (x_tl, yq, za), (-1, 0, 0), (0, 0, 1), assento[4],
@@ -299,7 +321,20 @@ def perna():
     s += caixa((xh - e_tras, xh), (yq - 28, yh + e_disco), (zq - 10, z_lado))
     s += caixa((xh - e_tras, 0), (yh, yh + e_disco), (zq - 10, zq + 47))
     s += disco((0, yh, zq), (0, 1, 0), 94, e_disco)
-    s -= furo((0, yh, zq), (0, 1, 0), RS06.d_ressalto + 0.4)
+    # furo central: nele cabe a espiral dos fios que cruzam a junta da frente
+    # do quadril, em volta do cubo do suporte do giro. A fita sai por um
+    # rasgo estreito, para trás e para baixo, e na borda do disco vira para
+    # dentro, rente ao corpo do atuador
+    r_esp, (l_rasgo, f_rasgo), ang = P.R_ESPIRAL_PERNA, P.RASGO_ESPIRAL, P.ANG_RASGO_ESPIRAL
+    l_can, f_can = P.CANALETA_FIOS
+    s -= furo((0, yh, zq), (0, 1, 0), 2 * r_esp)
+    s -= radial_y((0, 0, zq), ang, r_esp - 1, 48, l_rasgo, yh + e_disco - f_rasgo, yh + e_disco + 1)
+    s -= radial_y((0, 0, zq), ang, RS06.d_corpo / 2, 48, l_can, yh - 1, yh + e_disco + 1)
+    # canaleta na face da frente da chapa de trás, do cubo para baixo: por ela
+    # descem os fios que cruzam a junta lateral, em espiral, dentro da chapa
+    # de trás da pelve
+    s -= caixa((xh - f_can, xh + 1), (yq - l_can / 2, yq + l_can / 2),
+               (z_lado - P.BAIXO_CANALETA_ELO, z_lado - 17.5))
     s -= fl_ql + ca_qf
     p.append(Peca("Elo do quadril", s, "estrutura", g, chave_massa="coxa",
                   impressa=True, elo=1))
@@ -324,6 +359,9 @@ def perna():
     s += caixa((-28, 28), (y_giro, y_cq + 4), (z_sh, z_giro))
     s += disco((0, y_giro, z_sh), (0, 0, 1), RS00.d_corpo + 4, e_giro)
     s -= furo((0, y_giro, z_giro), (0, 0, 1), RS00.d_flange + 4)
+    # canaleta na face de dentro, do cubo para trás: a ponta de dentro da
+    # espiral do quadril sai por ela e desce por trás da chapa
+    s -= caixa((-31, -17.5), (y_cq - 1, y_cq + f_can), (zq - l_can / 2, zq + l_can / 2))
     s -= fl_qf + ca_giro
     p.append(Peca("Suporte do giro da coxa", s, "estrutura", g, chave_massa="coxa",
                   impressa=True, elo=2))
@@ -334,6 +372,10 @@ def perna():
     s += caixa((-28, 28), (y_giro, y_cj + 4), (z_cx - e_giro, z_cx))
     s += de_fora(y_cj, zj, z_cx, zj)
     s += pino(RS06, (0, yj, zj), (0, 1, 0), y_cj - yj)
+    # canaleta na face de dentro, do cubo do joelho para cima: por ela chega
+    # a ponta de dentro da espiral do joelho. O disco da canela a cobre
+    s -= caixa((-l_can / 2, l_can / 2), (y_cj - 1, y_cj + f_can),
+               (zj + 17.5, zj + P.ALTO_CANALETA_COXA))
     s -= fl_giro + fl_joelho
     p.append(Peca("Coxa", s, "estrutura", g, chave_massa="coxa", impressa=True, elo=3))
 
@@ -359,7 +401,11 @@ def perna():
     # dentro, e o disco é mais grosso que a chapa nesse tanto: é nele, na
     # linha dos parafusos de baixo, que passa o momento de lado da perna
     s += disco((0, yj, zj), (0, 1, 0), 96, e_disco)
-    s -= furo((0, yf, zj), (0, 1, 0), RS06.d_ressalto + 0.4)
+    # furo central com a espiral dos fios do joelho, rasgo de saída da fita e
+    # entalhe na borda, como no elo do quadril
+    s -= furo((0, yf, zj), (0, 1, 0), 2 * r_esp)
+    s -= radial_y((0, 0, zj), ang, r_esp - 1, 49, l_rasgo, yj + e_disco - f_rasgo, yj + e_disco + 1)
+    s -= radial_y((0, 0, zj), ang, RS06.d_corpo / 2, 49, l_can, yj - 1, yj + e_disco + 1)
     # a chapa da coxa passa rente à face de fora desse disco. Onde ela varre
     # quando o joelho dobra, a chapa da canela não passa dessa face
     varrido = Circle(49.0)
@@ -391,6 +437,9 @@ def perna():
                   impressa=True, elo=4))
     # piso, embaixo do atuador, da antepara para a frente
     s += dentro & caixa((x_tl - ESP, 60), (yq - 60, yq + 60), (z_haste - 6, z_haste))
+    # furo do cabo do atuador da frente do tornozelo, do lado de dentro da haste
+    xf, yf_, cf, lf = P.FURO_PISO_CANELA
+    s -= caixa((xf - cf / 2, xf + cf / 2), (yf_ - lf / 2, yf_ + lf / 2), (z_haste - 7, z_haste + 1))
     # haste do tornozelo: maciça, de 32 x 24 mm, passa entre as orelhas do
     # berço; 18 mm acima do pino, onde as orelhas não chegam mais, ela abre
     # para trás até a antepara
@@ -957,6 +1006,15 @@ def estrutura_pelve():
         s -= furo(centro, (1, 0, 0), RS06.d_ressalto + 0.4, 2 * P.CHAPA_PELVE + 2)
         ref = (REF_CONECTOR_LADO[0], lado * REF_CONECTOR_LADO[1], REF_CONECTOR_LADO[2])
         s -= colocar(rasgo, centro, (-1, 0, 0), ref)
+        # cabos da perna: a espiral da junta lateral fica no furo da chapa de
+        # trás, em volta do cubo do elo. A fita sai por um rasgo estreito e
+        # segue deitada numa canaleta da face de trás, até a boca do duto
+        ang = P.ANG_RASGO_PELVE if lado > 0 else 180.0 - P.ANG_RASGO_PELVE
+        r_boca = (yq - largura / 2) / abs(math.cos(math.radians(ang)))
+        s -= radial_x(centro, ang, RS06.d_ressalto / 2 - 1, 36.0, P.RASGO_ESPIRAL[0],
+                      x0 - 1, x0 + P.RASGO_ESPIRAL[1])
+        s -= radial_x(centro, ang, 30.0, r_boca + 2.0, P.CANALETA_FIOS[0],
+                      x0 - 1, x0 + P.CANALETA_FIOS[1])
     # caixa da bateria: o trecho da faixa da cintura entre as duas tampas,
     # menos o oco, que atravessa da frente às costas. Entra depois dos furos
     # dos atuadores, para não ser cortada por eles: à frente do bloco o piso
@@ -1363,9 +1421,10 @@ def interferencias_chapas(pecas, minimo_mm3=1.0):
 
 
 def interferencias_plugues(pecas, minimo_mm3=1.0):
-    """Espaço do plugue de cada RobStride 00 contra todas as outras peças, na
-    pose dada. Ficam de fora o corpo do próprio atuador e, para os atuadores
-    da frente dos ombros, o volume do tronco, dentro do qual eles ficam."""
+    """Espaço do plugue de cada atuador contra todas as outras peças, na pose
+    dada. Ficam de fora o corpo do próprio atuador e, para os atuadores da
+    frente dos ombros e os laterais do quadril, o volume do tronco e o da
+    pelve, dentro dos quais eles ficam."""
     achados = []
     for q in pecas:
         if "(plugue)" not in q.nome:
@@ -1377,7 +1436,7 @@ def interferencias_plugues(pecas, minimo_mm3=1.0):
                 continue
             if o.grupo == q.grupo and o.nome.split(" (")[0] == dono:
                 continue
-            if q.elo == 0 and o.nome == "Tronco":
+            if q.elo == 0 and o.nome in ("Tronco", "Pelve"):
                 continue
             if _separadas(caixa_q, o.forma.bounding_box()):
                 continue

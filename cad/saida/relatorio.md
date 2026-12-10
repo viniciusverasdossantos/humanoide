@@ -18,15 +18,15 @@ Gerado por `cad/gerar.py`. Não edite à mão.
 |---|---|---|
 | X (frente) | -5 | apoio dos pés vai de -50 a +110; centro em +30 |
 | Y (lado) | -0 | 0 = simétrico |
-| Z (altura) | 492 | 55% da altura |
+| Z (altura) | 491 | 55% da altura |
 
 ### Interferência entre atuadores, bateria e computador
 
 Nenhuma, entre 24 componentes testados par a par, em pé.
 
-### Espaço para os plugues dos RobStride 00
+### Espaço para os plugues dos atuadores
 
-Livre para os 14 plugues, em pé. O conector do RobStride 00 fica na lateral, perto do fundo, e o modelo reserva 12 mm para o plugue e a curva do cabo (estimativa, a medir com o cabo na mão).
+Livre para os 20 plugues, em pé. O conector do RobStride 00 fica na lateral, perto do fundo, e o do RobStride 06, na parede da tampa de trás: nos dois o plugue entra de lado. O modelo reserva 12 mm para o plugue e a curva do cabo (estimativa, a medir com o cabo na mão).
 
 ### Interferência entre chapas de estrutura e atuadores
 
@@ -71,8 +71,8 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 
 | Conjunto | Peças | Chapas maciças (g) | Estimativa da especificação (g) |
 |---|---|---|---|
-| Quadril e coxa | 3 | 533 | 650 |
-| Canela e tornozelo | 4 | 229 | 300 |
+| Quadril e coxa | 3 | 515 | 650 |
+| Canela e tornozelo | 4 | 214 | 300 |
 | Pé | 3 | 188 | 200 |
 | Ombro e braço | 3 | 297 | 370 |
 | Antebraço | 2 | 152 | 155 |

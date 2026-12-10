@@ -5,7 +5,9 @@ Sistema de coordenadas de cada modelo: origem no centro da face de fixação
 fica em Z negativo. Ângulos medidos em torno de +Z, a partir de +X.
 
 Fontes das medidas:
-  RobStride 06: manual do usuário RS06 (versão 260713), seção 1.1.
+  RobStride 06: manual do usuário RS06 (versão 260713), seção 1.1; modelo 3D
+    oficial RS06.STEP e fotos do fabricante (posição do conector, na lateral
+    da tampa de trás, e a nervura ao longo do corpo, na mesma direção).
   RobStride 02: manual do usuário RS02 (versão 260713), seção 1.1. Saiu do robô
     na versão 0.7 da especificação; fica aqui para comparação.
   RobStride 00: manual do usuário RS00 (versão 260713), seção 1.1, e modelo 3D
@@ -65,6 +67,7 @@ class Atuador:
     d_circ_pinos: float = 0.0  # 0 = mesmo círculo dos parafusos do flange
     rosca_flange: float = 4.0  # M4 ou M3
     conector_no_lado: bool = False   # conector embutido na lateral, perto do fundo
+    conector_na_tampa: bool = False  # conector na lateral da tampa de trás, junto ao degrau
 
     @property
     def d_max(self):
@@ -86,7 +89,7 @@ RS06 = Atuador(
     d_ressalto=52.0, h_ressalto=1.5,
     n_m3=8, d_circ_m3=82.0, prof_m3=8.5, ang0_m3=22.5,
     d_flange=37.0, h_flange=1.5, prof_m4=6.0, prof_pino=4.0,
-    ang_conectores=(0.0,),
+    ang_conectores=(0.0,), conector_na_tampa=True,
 )
 
 RS02 = Atuador(
@@ -144,7 +147,13 @@ def furos_pinos(a, d, comprimento, z=0.0):
 
 def zona_plugue(a):
     """Espaço que o plugue e o cabo ocupam do lado de fora do atuador, para
-    atuadores com o conector na lateral. Mesmo sistema de coordenadas do modelo."""
+    atuadores com o conector na lateral. Mesmo sistema de coordenadas do modelo.
+    No RobStride 06 o conector fica na parede da tampa de trás, logo depois do
+    degrau: o plugue entra de lado e passa por cima do degrau do corpo."""
+    if a.conector_na_tampa:
+        caixa = (Pos(a.d_tampa / 2 + PLUGUE / 2 - 1.0, 0, -a.l_corpo - 5.0)
+                 * Box(PLUGUE + 2.0, 17, 7))
+        return Rot(0, 0, a.ang_conectores[0]) * caixa
     fundo = a.l_corpo + a.l_tampa
     caixa = Pos(a.d_corpo / 2 + PLUGUE / 2 - 1.0, 0, -fundo + 6.5) * Box(PLUGUE + 2.0, 17, 7)
     return Rot(0, 0, a.ang_conectores[0]) * caixa
@@ -162,8 +171,8 @@ def modelo(a):
         corpo += Cylinder(a.d_ressalto / 2, a.h_ressalto, align=BAIXO)
     # conectores: bloco no degrau entre o corpo e a tampa
     for ang in a.ang_conectores:
-        if a.d_orelhas:      # RobStride 06: ressalto lateral na carcaça
-            bloco = Pos(a.d_corpo / 2 + 1.0, 0, -a.l_corpo + 8) * Box(6, 22, 14)
+        if a.d_orelhas:      # RobStride 06: nervura ao longo do corpo, até 43,5 mm do eixo
+            bloco = Pos(a.d_corpo / 2, 0, -a.l_corpo / 2) * Box(3.0, 15.6, a.l_corpo)
         elif a.conector_no_lado:   # RobStride 00: embutido, não passa do corpo
             continue
         else:                # RobStride 02: sobre a tampa, dentro do diâmetro do corpo

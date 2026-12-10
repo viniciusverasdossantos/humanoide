@@ -1,6 +1,6 @@
 # Especificação técnica — humanoide de 90 cm
 
-Versão 0.26, 9 de dezembro de 2026. Documento da etapa 1 do projeto.
+Versão 0.27, 9 de dezembro de 2026. Documento da etapa 1 do projeto.
 
 Tudo o que aparece como **estimativa** ainda não foi medido. Os dados dos atuadores vêm dos manuais do fabricante e dos catálogos das lojas, e precisam ser confirmados na bancada (etapa 2). Os números de massa, torque e autonomia saem de [`spec/dimensionamento.py`](../spec/dimensionamento.py); as medidas do modelo 3D saem de [`cad/gerar.py`](../cad/gerar.py).
 
@@ -352,6 +352,27 @@ O caminho dos cabos do braço foi desenhado, do peito até o antebraço, e confe
 - **Simulação**: na seção 8.2, o treino na nuvem passou do MuJoCo Playground para o mjlab. O motivo está em [05-simulador-e-treino.md](05-simulador-e-treino.md).
 - **O que não foi feito**: nada disso foi montado. Fio de verdade tem rigidez, e só o braço impresso mostra se ele se acomoda como no desenho. Três pontos ficaram apertados. Na descida ao lado do atuador de giro a fresta tem de 2,2 a 2,8 mm para fios de 1,3 e 1,8 mm; se não der, a saída é descer pelo canto de trás, abrindo mão de um dos seis parafusos da carcaça. No giro do braço os fios torcem 90° para cada lado num trecho de 39 mm. E a reserva de 12 mm do plugue do cotovelo cabe na cotoveleira sem sobra nenhuma. As presilhas que seguram o cabo em cada peça não foram desenhadas, e o modelo não desenha a barriga que os trechos soltos fazem no meio do curso. A bitola de 20 AWG precisa ser conferida com a corrente dos três atuadores do braço. Continuam sem caminho o cabo do servo da mão, que atravessa o punho, e os cabos do tronco e das pernas.
 
+### O que mudou da versão 0.26
+
+O caminho dos cabos da perna foi desenhado, do alto da cintura até o último atuador do tornozelo, e conferido no modelo ao longo do curso das seis juntas. Por fora o robô não mudou: as passagens são furos, rasgos e canaletas em peças que já existiam. O relatório está em [`cad/saida/cabos-perna.md`](../cad/saida/cabos-perna.md) e sai de `cad/cabos_perna.py`.
+
+![Cabos da perna esquerda, em laranja: do lado de dentro, de trás, a pelve vista de trás sem o elo do quadril, o quadril sem a pelve, e o joelho e a canela sem os atuadores](imagens/cabos-perna.png)
+
+- **Conector do RobStride 06**: até aqui o modelo não reservava espaço para o plugue dos seis atuadores grandes. O modelo 3D oficial mostra a tomada na parede da tampa de trás, com o plugue entrando de lado, como no 00, na direção de uma nervura de 15,6 mm que corre ao longo do corpo. A direção pode ser escolhida de 45° em 45° ao prender o atuador. Ficou assim: no lateral do quadril, para cima e para dentro, no rasgo que a pelve já tinha; no da frente do quadril, para trás; no joelho, para baixo. O teste de espaço passou a cobrir os 20 plugues.
+- **Fios**: como no braço, fios soltos de silicone em vez de cabo com capa: 2 de 18 AWG para a energia e 2 de 26 AWG para o CAN. Lado a lado medem 7,2 × 2,3 mm; em duas camadas, 4,6 × 3,6 mm; juntos e redondos, cerca de 5 mm. Os diâmetros (2,3 e 1,3 mm) são estimativa. Cada atuador tem uma tomada só, e ao lado de cada plugue o cabo tem uma derivação. Do peito ao último atuador são 1,57 m por perna.
+- **Cintura e pelve**: o cabo desce pelo canal da tampa de trás da cintura e, na boca do duto da pelve, divide em dois. Um ramo segue pelo duto até a frente do bloco e volta pelo rasgo do conector até o plugue do atuador lateral. O outro desce deitado numa canaleta de 9 × 3,5 mm, aberta na face de trás da pelve, até a espiral da junta.
+- **Lado do quadril (50° de curso)**, **frente do quadril (130°)** e **joelho (120°)**: nas três a fita faz uma espiral em volta do cubo de 36 mm da peça movida, dentro do furo central da chapa em que o atuador é preso, como no colar do ombro. No lado do quadril ela tem 192 mm e 25° de sobra em cada ponta do curso; na frente do quadril, 301 mm e 47°; no joelho, 272 mm e 47°. Para caber a espiral, o furo central dos discos do elo do quadril e da canela foi de 52,4 para 62 mm. A fita sai de cada disco por um rasgo de 3,2 mm a 45° para trás e para baixo, entre dois parafusos, passa por um entalhe na borda e segue deitada no corpo do atuador até o plugue.
+- **Do cubo para a peça seguinte**: a fita sai de cada cubo por uma canaleta de 9 × 3,5 mm: na face da frente da chapa de trás do elo, para baixo; na face de dentro do suporte do giro, para trás; e na face de dentro da chapa da coxa, para cima.
+- **Giro da coxa (±30°)**: os fios descem soltos por trás do atuador de giro, dentro da casca da coxa, a 36 mm do eixo. Esticado, o trecho mede de 57 a 61 mm e é cortado com 64 mm.
+- **Canela**: o atuador lateral do tornozelo enche a canela. Pela frente dele sobram 2,2 mm até a parede e, do lado de dentro da perna, 2,5 mm: fio de 2,3 mm não passa com folga em nenhum dos dois. A saída foi um rebaixo de 1 mm na face de dentro da parede, com 12 mm de largura e 25 mm de altura, por onde os quatro fios descem lado a lado. Embaixo do atuador eles atravessam o piso por um furo de 8 × 7 mm, ao lado da haste do tornozelo. Tentei antes um sulco na borda da antepara, que ficava colado num dos parafusos do atuador, e descartei.
+- **Lado do tornozelo (±20°)**: os fios cruzam a junta deitados, quase paralelos ao pino e a 17 mm dele, e torcem em vez de dobrar: o trecho solto mede de 34 a 37 mm e é cortado com 39 mm. Do lado da canela ele passa mais alto, porque o atuador da frente do tornozelo sobe 4,4 mm daquele lado quando o pé inclina 20° para dentro.
+- **Frente do tornozelo**: é o último atuador, e a junta dele não é cruzada. O sapato deixa 3,5 mm livres em volta do atuador, e os fios descem lado a lado, deitados no corpo dele, até o plugue, que fica dentro do sapato.
+- **Conta**: tudo continua passando. No caso extremo, a chapa de fora da coxa, com a canaleta, foi de 1,3x para 1,2x, e a chapa de trás do elo do quadril, de 1,5x para 1,4x na flexão e de 1,7x para 1,5x na torção. A chapa de lado do elo, que trabalha na torção com 1,3x, não foi cortada: o rasgo do disco foi posto a 45° para não passar por ela. Não entraram na conta a canaleta do suporte do giro, o rasgo e a canaleta da chapa de trás da pelve e o rebaixo da canela.
+- **Massa**: quadril e coxa somam 515 g por perna (eram 533 g) e canela e tornozelo, 214 g (eram 229 g), maciços em PA-CF. As estimativas e a massa do robô não mudaram.
+- **Testes**: o modelo gera sem interferência e os 20 plugues têm espaço, em pé e nas 18 poses das pernas. Nenhum trecho de cabo da perna cruza peça, atuador, luva branca, sapato nem a reserva de um plugue: com as juntas em zero, com cada trecho preso girado junto com a peça dele em quatro pontos do curso de cada junta, e com os dois trechos soltos esticados em sete pontos do curso. Nenhum entra na parede das cascas da coxa e da canela. O teste de poses da carenagem deu o mesmo de antes, 57 de 58.
+- **O que fica à vista**: o plugue do joelho, embaixo da tampa do atuador, do lado de dentro do joelho, onde nenhuma casca cobre; os fios entre a gola da canela e o sapato, do lado de dentro do tornozelo; e a fita deitada no corpo dos atuadores do quadril e do joelho, atrás e embaixo, onde a luva branca é aberta.
+- **O que não foi feito**: nada disso foi montado. As espirais supõem 2,6 mm de uma volta para a seguinte, e só a fita de verdade mostra se ela enrola assim. Com o furo de 62 mm, os discos do elo e da canela deixaram de centrar no ressalto de 52 mm do atuador: quem posiciona são os 8 parafusos. Atrás do atuador da frente do quadril a fita passa num vão de 3 mm entre as orelhas dele e a chapa de trás. O rebaixo da canela é só um parâmetro, porque a casca da canela ainda é um volume fechado no modelo. As presilhas, as emendas das derivações e o caminho dentro do peito, do alto do canal até uma placa de distribuição que ainda não existe, não foram desenhados. A almofada do quadril e a casca da pelve são volumes fechados e ficaram fora da conferência. A bitola de 18 AWG tem de ser conferida com a corrente dos seis atuadores da perna.
+
 ## 2. Requisitos
 
 Definidos na conversa de planejamento:
@@ -402,7 +423,7 @@ O modelo é um esqueleto de layout: os 26 atuadores e servos na posição e na o
 | Colisão com as pernas dobradas | Nenhuma, em 18 poses nos limites de movimento; o giro para dentro com os pés lado a lado para em 29° |
 | Centro de massa, em pé | 491 mm de altura; 5 mm atrás do eixo do tornozelo |
 | Braços em repouso | Nenhuma colisão com o tronco, a pelve e as pernas |
-| Espaço para os plugues dos 14 RobStride 00 | Livre, em pé e nas 18 poses das pernas |
+| Espaço para os plugues dos 20 atuadores | Livre, em pé e nas 18 poses das pernas |
 
 #### Quadril
 
@@ -434,7 +455,7 @@ O que o teste não cobre, ou mostrou como limite:
 
 - **Uma perna contra a outra**: as pernas ficam a 100 mm uma da outra e os pés a 28 mm, então os encontros são mais fáceis que na versão 0.8. Com a outra perna parada em pé, uma perna só fecha 2° antes de encostar nela. Os 20° da tabela valem quando as duas vão para o mesmo lado, como ao pôr o peso todo numa perna. Com os dois pés no chão lado a lado, o pé gira 29° para dentro antes de a ponta encostar no outro pé (24° com os sapatos); os 30° da tabela valem com a perna aberta 10° ou com o pé no ar. Com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem; os 20° da tabela valem com a perna aberta. Com a coxa a 50°, o joelho a 120° e o giro de 30° para fora, o pé bate no joelho da outra perna. Na varredura, 3 de 108 combinações de quadril e joelho e 2 de 90 de joelho e tornozelo colidem, todas com um pé cruzando para o lado da outra perna. O software tem de evitar esses encontros.
 - **Braços**: ficam fora do teste das pernas. Em repouso, eles estão no caminho da perna aberta e do joelho levantado.
-- **Cabos e carenagem**: ficam fora desse teste. Os cabos do braço têm conferência própria (`cad/cabos.py`), e as cascas, a da seção 9.1; os cabos das pernas ainda não existem no modelo.
+- **Cabos e carenagem**: ficam fora desse teste. Os cabos do braço e os da perna têm conferência própria (`cad/cabos.py` e `cad/cabos_perna.py`), e as cascas, a da seção 9.1.
 
 #### O que mais o layout mostrou
 
@@ -444,7 +465,7 @@ O que o teste não cobre, ou mostrou como limite:
 - **Pelve**: os dois atuadores laterais do quadril ficam a 16 mm um do outro. Uma peça só segura os dois: chapa de trás de 10 mm, bloco com um furo para cada atuador e espinha de 10 mm entre eles (seção 9).
 - **Centro de massa**: cai 4 mm atrás do eixo do tornozelo, o que mantém o motor do tornozelo frio com o robô parado. A margem até a borda do calcanhar é de 46 mm, e até a ponta do pé, de 114 mm.
 - **Tornozelo**: o pé inclina para o lado em volta de um pino a 103 mm do chão, um parafuso M8 que passa pelas duas orelhas do berço e pelo olhal da canela. O atuador da frente fica logo abaixo, com o eixo a 60 mm; entre ele e o olhal do pino sobram 3,5 mm. O atuador lateral fica deitado na panturrilha, com o eixo a 166 mm, e move o pé por uma manivela e uma biela. Como o pino fica acima do chão, a sola anda para o lado quando o pé inclina: com a perna na vertical, a borda de dentro do pé sobe 12° antes de os sapatos se encostarem (20° com a perna aberta o mesmo ângulo). Sozinha, a junta lateral fica livre de -25° a +25°; a 30° a manivela encosta na antepara da canela.
-- **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no giro do quadril, para trás, dentro da coxa; no tornozelo lateral, para cima, dentro da canela; no tornozelo da frente, para baixo, dentro do sapato; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para cima e 36° para trás, dentro da gola do braço.
+- **Plugues**: o conector do RobStride 00 fica na lateral do atuador, perto do fundo, e o do RobStride 06, na parede da tampa de trás; nos dois o plugue sai de lado. O modelo reserva 12 mm para o plugue e a curva do cabo, que é uma estimativa minha. Onde cada um aponta: no lateral do quadril, para cima e para dentro, num rasgo da pelve; no da frente do quadril, para trás; no joelho, para baixo; no giro do quadril, para trás, dentro da coxa; no tornozelo lateral, para cima, dentro da canela; no tornozelo da frente, para baixo, dentro do sapato; no ombro lateral, para baixo; no giro do braço, para trás, por uma janela na chapa do braço; no cotovelo, para cima e 36° para trás, dentro da gola do braço.
 - **Bateria e mini PC**: a bateria fica de comprido na cintura (71 mm de largura, 106 mm da frente para trás). O mini PC fica nas costas do peito, de pé, 2 mm atrás da bateria e 6 mm atrás dos plugues dos atuadores dos ombros; o limite continua sendo 90 × 90 × 40 mm.
 
 ## 4. Juntas
@@ -489,10 +510,10 @@ As juntas do quadril estão na ordem em que são montadas, da pelve para a perna
 | Encoders | Dois, magnéticos, absolutos de 14 bits | Dois, magnéticos, absolutos de 14 bits |
 | Comunicação | CAN, 1 Mbps, quadros de 29 bits | O mesmo |
 | Protocolo de fábrica | Próprio do fabricante; CANopen e MIT por configuração | O mesmo |
-| Conector | XT30(2+2): energia e CAN no mesmo conector | XT30(2+2) embutido na lateral, de 4 a 9 mm do fundo; o plugue entra de lado |
+| Conector | XT30(2+2): energia e CAN no mesmo conector, na parede da tampa de trás; o plugue entra de lado | XT30(2+2) embutido na lateral, de 4 a 9 mm do fundo; o plugue entra de lado |
 | Preço | US$ 210 | US$ 125 |
 
-Os dados vêm dos manuais do fabricante (versão 260713 dos dois) e, para a posição do conector do 00, do modelo 3D oficial.
+Os dados vêm dos manuais do fabricante (versão 260713 dos dois) e, para a posição do conector dos dois, dos modelos 3D oficiais.
 
 Em 36 V a velocidade sem carga cai para cerca de três quartos: 360 rpm (38 rad/s) no 06 e 235 rpm (25 rad/s) no 00. Os dois ficam acima dos 10 rad/s que a caminhada pede.
 
@@ -633,7 +654,7 @@ Com 6 atuadores num barramento de 1 Mbps a 250 Hz, a ocupação fica perto de 40
 | Ligação | Chave com pré-carga, para não ligar os 20 drivers com faísca |
 | Botão de emergência | Corta só o barramento dos motores; o computador continua ligado |
 | Conversores | 36 V para 12 V (computador e servos) e para 5 V |
-| Cabos | Tronco de 14 AWG com conectores XT60; ramais com XT30(2+2), que levam energia e CAN no mesmo cabo, de um atuador para o seguinte. Nos braços, fios soltos de silicone, 4 de 20 AWG e 3 de 26 AWG para os servos, com uma derivação por atuador ([`cad/saida/cabos.md`](../cad/saida/cabos.md)) |
+| Cabos | Tronco de 14 AWG com conectores XT60; ramais com XT30(2+2), que levam energia e CAN no mesmo cabo, de um atuador para o seguinte. Nos braços, fios soltos de silicone, 4 de 20 AWG e 3 de 26 AWG para os servos, com uma derivação por atuador ([`cad/saida/cabos.md`](../cad/saida/cabos.md)). Nas pernas, 2 de 18 AWG e 2 de 26 AWG, também com uma derivação por atuador ([`cad/saida/cabos-perna.md`](../cad/saida/cabos-perna.md)) |
 
 Por que 36 V: é o formato comum de bateria de bicicleta elétrica no Brasil, a corrente cai a ponto de caber na proteção dessas baterias, e sobra margem até os 60 V máximos dos atuadores quando eles freiam e devolvem energia. Uma bateria 12S (44 V) dá mais velocidade nas juntas e fica como alternativa.
 
@@ -754,7 +775,7 @@ O que a prévia não é:
 - Esse teste só enxerga superfícies que se cruzam. Ele não mede folga, e a cabeça e as mãos não se movem nele. A cabeça tem um teste à parte (`cad/conferir_cabeca.py`, resultado em [`cad/saida/cabeca-poses.md`](../cad/saida/cabeca-poses.md)): 105 de 105 poses livres. As mãos foram testadas à parte, com os dedos abertos e fechados e o punho girando: 84 combinações livres (seção 1, versão 0.22).
 - A cintura e o peito já são peças (seção 9). As cascas ainda não se prendem nelas.
 - A pose andando só gira as juntas; os pés não foram ajustados ao chão.
-- Os plugues do tornozelo, do cotovelo e de baixo do ombro ficam à mostra, como blocos pretos pequenos. Os outros ficam dentro das cascas. O berço do tornozelo e a biela também ficam à mostra: o berço é uma peça preta em volta do atuador da frente, e a biela é uma haste atrás da canela, do lado de fora. A referência não tem nada parecido ali.
+- Os plugues do tornozelo, do joelho, do cotovelo e de baixo do ombro ficam à mostra, como blocos pretos pequenos. Os outros ficam dentro das cascas. O berço do tornozelo e a biela também ficam à mostra: o berço é uma peça preta em volta do atuador da frente, e a biela é uma haste atrás da canela, do lado de fora. A referência não tem nada parecido ali.
 
 ## 10. Conserto por impressão
 
@@ -802,11 +823,12 @@ Como o projeto garante isso:
 - Posição absoluta ao ligar: o manual diz que sim; confirmar na bancada.
 - Limite do quadril com a coxa na horizontal (seção 3.1): ver na simulação se atrapalha ao sentar e agachar.
 - Modelo do adaptador USB para CAN: a bancada compara o adaptador da RobStride, que usa porta serial, com um do tipo CANable, que aparece no Linux como interface CAN ([compras da etapa 2](04-compras-etapa-2.md)).
-- Número de conectores por atuador: os desenhos dos manuais mostram um só no RobStride 00 e no RobStride 06. Com um só, o cabo não segue por dentro do atuador para o seguinte, e cada atuador precisa de uma derivação no cabo (seção 7.2). Conferir com a peça na mão.
+- Número de conectores por atuador: os desenhos dos manuais e os modelos 3D oficiais mostram um só no RobStride 00 e no RobStride 06. Com um só, o cabo não segue por dentro do atuador para o seguinte, e cada atuador precisa de uma derivação no cabo (seção 7.2). Conferir com a peça na mão.
 - Bateria: 10S de prateleira ou 12S sob encomenda.
 - Rolamento de saída dos atuadores: os manuais não informam a carga admissível de lado. A conta de resistência dá, no passo normal e no caso extremo: giro do quadril, 15 e 47 N·m, com 329 N ao longo do eixo (seção 5.4); quadril, frente, 4 e 40 N·m; quadril, lado, 20 e 26 N·m; joelho, 7 e 34 N·m; tornozelo da frente, 11 e 25 N·m; tornozelo lateral, 107 N e 1,2 N·m no passo normal e 700 N da biela com 7,7 N·m no pico; ombro, frente, 6 e 17 N·m; ombro, lado, 3 e 14 N·m; giro do braço, 3 e 14 N·m; cotovelo, 2 e 14 N·m. Perguntar ao fabricante e medir a folga na bancada. Disso depende ficar com uma biela ou passar a duas, e a coxa ganhar ou não um rolamento de apoio.
 - RobStride 00, furos M3 da carcaça e do flange: o manual não dá a profundidade. Medir na peça com a haste do paquímetro antes de escolher os parafusos do robô. No giro do quadril, os 6 parafusos M3 do flange levam o momento de lado da perna (228 MPa no mais puxado, no caso extremo). O parafuso desenhado, M3 x 25 com arruela larga, fica com 4 mm de rosca se o furo tiver os 5 mm que o modelo supõe.
 - Plugue XT30(2+2): os 12 mm reservados no modelo são estimativa. Medir com o cabo na mão.
+- Cabos da perna: ensaiar as três espirais com a fita de verdade; desenhar as presilhas e as emendas das derivações; conferir a bitola de 18 AWG com a corrente da perna; e desenhar o caminho dentro do peito, do alto do canal da tampa de trás até a placa de distribuição.
 - Torque contínuo com o atuador preso em plástico, sem dissipador de alumínio: medir na bancada, parado e girando.
 - Torque contínuo do RobStride 06 com o eixo parado: procurar no manual ou medir.
 - Pernas a 100 mm: conferir na simulação se o robô se equilibra de lado com a base de 198 mm e se anda sem um pé encostar no outro (vão de 28 mm, 21 mm com os sapatos). Se não der, a distância volta a subir; 120 mm devolve os 30° de giro para dentro.
@@ -818,7 +840,7 @@ Como o projeto garante isso:
 - Cintura: desenhar os parafusos das duas tampas e a fixação da bateria dentro da caixa. A tampa da frente fica, da metade para cima, por baixo da ponta da casca do peito, e a de trás é segura em cima pela casca das costas: resolver junto com a divisão das cascas. O duto dos cabos tem 16 × 8 mm: conferir com o cabo na mão se o plugue XT30(2+2) passa.
 - Medida da bateria: os 106 × 71 × 85 mm do modelo são a medida das células. Com fitas de níquel, isolamento e placa de proteção o pacote pronto pode ser alguns milímetros maior. Pedir a medida ao fornecedor antes de imprimir a pelve: cada milímetro a mais na largura sai das paredes da cintura, que têm 8,5 mm no meio e 2,7 mm nos cantos.
 - RobStride 05 no giro do braço e no cotovelo, se quiser o braço ainda mais fino, ao custo da folga do cotovelo (seção 5.4). Avaliado na versão 0.15 e deixado de fora.
-- Tornozelo com biela: medir a folga das rótulas e das buchas na montagem da perna (0,1 mm em cada rótula dá perto de 0,6° no pé); desenhar a parede de 2,5 mm da canela, os parafusos da antepara e da tampa e a passagem dos cabos, que no modelo ainda são um volume maciço; e ensaiar a perna impressa com carga antes de pôr o robô em pé, porque a conta de resistência é de mão.
+- Tornozelo com biela: medir a folga das rótulas e das buchas na montagem da perna (0,1 mm em cada rótula dá perto de 0,6° no pé); desenhar a parede de 2,5 mm da canela, com o rebaixo de 1 mm dos fios ao lado do atuador lateral, e os parafusos da antepara e da tampa, que no modelo ainda são um volume maciço; e ensaiar a perna impressa com carga antes de pôr o robô em pé, porque a conta de resistência é de mão.
 - Coxa e quadril: a conta de resistência é de mão e supõe peças maciças. Os furos e rebaixos dos parafusos dos atuadores estão no modelo; as chapas de fora da coxa ainda não têm os encaixes da metade de dentro da casca nem a passagem dos cabos. A conta não cobre a flexão dos cubos, que agora têm os furos passantes dos parafusos do flange. A folga mais baixa é a do plástico sob os 2 parafusos M3 mais puxados do disco do elo do quadril (1,1x no caso extremo): avaliar arruela maior ou inserto. Ensaiar a perna impressa com carga de lado antes de pôr o robô em pé.
 - Cintura ainda mais fina de lado (hoje 90 × 124 mm): com bateria 10S1P sob encomenda, de 10 células e 5 Ah, em pé no centro do tronco, ela chegaria perto de 80 × 90 mm, com o robô uns 0,35 kg mais leve e a autonomia andando de 58 para cerca de 48 min. É conta de layout, ainda não modelada.
 - Mini PC nas costas: conferir a ventilação dentro da casca, e o caminho dos cabos até a bateria. A cabeça inclinada 30° para trás fica a 16,6 mm das cascas do tronco e não encosta na das costas, que cobre o mini PC.
@@ -835,6 +857,7 @@ Como o projeto garante isso:
 - RobStride 03: https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html
 - Dados elétricos e velocidade dos atuadores: https://openelab.io/products/robstride06-qdd-joint-motor-module e https://openelab.io/products/robstride02-qdd-17n-m-joint-motor-module-dual-encoders
 - Manuais e modelos 3D oficiais: https://github.com/RobStride/Product_Information (usados: manuais do RS06, do RS00 e do RS02, versão 260713, seções 1.1, 1.3, 1.4, 2 e 4; modelo 3D RS00-20261117.stp)
+- RobStride 06, modelo 3D e desenho: https://files.seeedstudio.com/products/RobStride/Product%20Literature/RS06/RS06.STEP e https://files.seeedstudio.com/Bazaar/product_pdf/100010715.pdf; fotos do conector em https://openelab.io/nl/products/robstride06-qdd-joint-motor-module
 - Lançamento do .NET 11: https://www.infoq.com/news/2026/11/dotnet-11-release
 - Biblioteca de controle RobStride: https://wiki.seeedstudio.com/robstride_control/
 - Controle por MotorBridge: https://wiki.seeedstudio.com/rebot_arm_b601_rs_mit_control/
