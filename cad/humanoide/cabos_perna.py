@@ -333,7 +333,7 @@ def trechos():
            (x_canal, 4.0, z_duto + 8.0)]
     mais("Cintura: boca do duto", 0, tubo(pts, D_FEIXE), pts)
     pts = [(x_canal, 4.0, z_duto + 7.0), (x_canal, 4.0, P.MINI_PC_Z - 4.0)]
-    mais("Cintura: canal da tampa de trás, até o peito", 0,
+    mais("Cintura: canal da tampa de trás, até a janela", 0,
          chato(pts, para_x, largura=CHATO[0], espessura=CHATO[1]), pts)
     # derivação do atuador lateral: pelo duto até a frente do bloco e de
     # volta pelo rasgo do conector

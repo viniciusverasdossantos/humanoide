@@ -131,6 +131,7 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Peito | disco do ombro de 8 mm, do parafuso mais puxado até a borda (8 mm), descontados o furo e o rebaixo da cabeça: flexão (entre camadas) | 3,0 MPa | 6,7x | 8,8 MPa | 2,3x | 20,0 MPa |
 | Peito | furos dos 6 parafusos M3 no disco do ombro: pressão, com o torque de levantar o braço e o peso dele | 2,3 MPa | 15,3x | 8,4 MPa | 4,2x | 35,0 MPa |
 | Peito | chapa das costas de 5 mm, no meio do peito, com os dois braços abrindo para o lado ao mesmo tempo: flexão | 1,6 MPa | mais de 20x | 4,8 MPa | 7,3x | 35,0 MPa |
+| Peito | a mesma chapa na seção da janela dos cabos, de 24 mm de altura, onde sobram uma tira embaixo e outra em cima: flexão | 2,0 MPa | 17,5x | 5,9 MPa | 5,9x | 35,0 MPa |
 | Peito | parafuso M4 8.8 mais carregado entre o berço e a parede da caixa da bateria (4 de cada lado): corte | 7,7 MPa | mais de 20x | 37,9 MPa | 6,5x | 247 MPa |
 | Peito | o mesmo parafuso: pressão no furo da parede da caixa, na espessura média dela, descontada a cabeça escareada | 3,1 MPa | 11,1x | 15,56 MPa | 2,2x | 35,0 MPa |
 | Pescoço | garganta, de 29 mm da frente para trás: flexão nos dois sentidos mais compressão, somadas (entre camadas) | 0,1 MPa | mais de 20x | 1,1 MPa | 18,0x | 20,0 MPa |
@@ -245,7 +246,7 @@ A conta só usa as duas paredes de lado, e supõe que o peito é preso nas duas:
 
 O peito é uma peça só, como uma banheira aberta na frente. Ela fica por dentro da casca branca, a 1 mm da superfície, e segura os dois atuadores da frente dos ombros, o servo de giro do pescoço e o mini PC:
 
-- **Chapa das costas** de 5 mm, do teto da caixa da bateria até o alto do peito. O mini PC encosta nela por trás.
+- **Chapa das costas** de 5 mm, do teto da caixa da bateria até o alto do peito. O mini PC encosta nela por trás. De cada lado dele ela tem uma janela de 12 x 24 mm para os cabos (versão 0.28), que entra na conta. A conta toma a chapa sozinha, sem a parede de cima e sem os berços, que ajudam.
 - **Disco do ombro**, de 8 mm, de cada lado: fecha a ponta da banheira. O atuador é aparafusado nele pela face, com 6 parafusos M3, e a saída passa pelo furo do meio, para o braço.
 - **Berço** por baixo de cada atuador: enche o espaço entre o arco de baixo do peito e o corpo do atuador, e desce por fora da parede da caixa da bateria. Atrás do eixo do ombro ele sobe 15 mm acima dele; à frente fica abaixo do atuador, que entra reto pela frente.
 - **Parede** de 4 mm que acompanha a casca por dentro, dos discos à chapa das costas e de um ombro ao outro por cima, com o furo do pescoço.

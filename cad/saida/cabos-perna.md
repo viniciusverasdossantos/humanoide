@@ -27,7 +27,7 @@ A fita tem 7,2 mm de largura e o passo de uma volta para a seguinte foi tomado c
 | Trecho | Vai com | Comprimento | Atravessa alguma peça? |
 |---|---|---|---|
 | Cintura: boca do duto | pelve | 13 mm | não |
-| Cintura: canal da tampa de trás, até o peito | pelve | 51 mm | não |
+| Cintura: canal da tampa de trás, até a janela | pelve | 51 mm | não |
 | Derivação do atuador lateral do quadril (pelo duto) | pelve | 91 mm | não |
 | Pelve: rasgo de saída da espiral | pelve | 7 mm | não |
 | Pelve: canaleta da chapa de trás, até o duto | pelve | 24 mm | não |
@@ -60,7 +60,7 @@ A fita tem 7,2 mm de largura e o passo de uma volta para a seguinte foi tomado c
 | Berço: deitado no atuador da frente do tornozelo, até o plugue (fita) | berço do tornozelo | 59 mm | não |
 | Derivação do atuador da frente do tornozelo | berço do tornozelo | 9 mm | não |
 
-Do peito ao último atuador, sem as derivações: 1,57 m por perna, mais a sobra dos dois trechos soltos.
+Do alto do canal da cintura ao último atuador, sem as derivações: 1,57 m por perna, mais a sobra dos dois trechos soltos. Do canal ao barramento de energia, embaixo do mini PC, o caminho está em [`cabos-tronco.md`](cabos-tronco.md).
 
 ## Trechos presos, com as juntas no curso
 
@@ -89,5 +89,5 @@ Nenhum trecho entra na parede de nenhuma casca.
 - **Atuador lateral do tornozelo**: ele enche a canela. Pela frente dele sobram 2,2 mm até a parede e, do lado de dentro da perna, 2,5 mm. Os fios descem lado a lado por esse lado, deitados na parede, que ali tem um rebaixo de 1,0 mm de fundura, 12 mm de largura e 25 mm de altura: o vão passa a 3,5 mm para 2,3 mm de fio, e a parede fica com 1,5 mm nesse trecho. O rebaixo é um parâmetro: a casca da canela ainda é um volume fechado no modelo, e ele só entra no sólido quando a casca de verdade for desenhada.
 - **Atuador da frente do tornozelo**: o sapato deixa 3,5 mm livres em volta dele. Os fios descem lado a lado, deitados no corpo, com 2,3 mm.
 - **À vista**: o plugue do joelho, embaixo da tampa do atuador, do lado de dentro do joelho; os fios entre a gola da canela e o sapato, do lado de dentro do tornozelo; e a fita no corpo dos atuadores do quadril e do joelho, atrás e embaixo, onde a luva branca é aberta.
-- **Não conferido**: a resistência da parede da canela no rebaixo; a dobra dos fios na entrada e na saída de cada rasgo; as presilhas que seguram os trechos presos; e o caminho dentro do peito, do alto do canal da tampa de trás até a placa de distribuição, que ainda não existe.
+- **Não conferido**: a resistência da parede da canela no rebaixo; a dobra dos fios na entrada e na saída de cada rasgo; e as presilhas que seguram os trechos presos.
 

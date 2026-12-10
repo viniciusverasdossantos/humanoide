@@ -127,8 +127,10 @@ def conferir(pecas):
         formas.append((nome, elo, forma))
         if "Derivação" not in nome:
             total += comp
-    linhas += ["", f"Do peito ao último atuador, sem as derivações: {num(total / 1000, 2)} m por perna, "
-               "mais a sobra dos dois trechos soltos."]
+    linhas += ["", f"Do alto do canal da cintura ao último atuador, sem as derivações: "
+               f"{num(total / 1000, 2)} m por perna, mais a sobra dos dois trechos soltos. Do canal ao "
+               "barramento de energia, embaixo do mini PC, o caminho está em "
+               "[`cabos-tronco.md`](cabos-tronco.md)."]
     # trechos presos, com cada junta no curso dela
     varridos = {}
     for nome, elo, forma in formas:
@@ -308,8 +310,7 @@ def relatorio(pecas, volumes):
           "fios entre a gola da canela e o sapato, do lado de dentro do tornozelo; e a fita no corpo dos "
           "atuadores do quadril e do joelho, atrás e embaixo, onde a luva branca é aberta.",
           "- **Não conferido**: a resistência da parede da canela no rebaixo; a dobra dos fios na entrada e na "
-          "saída de cada rasgo; as presilhas que seguram os trechos presos; e o caminho dentro do peito, "
-          "do alto do canal da tampa de trás até a placa de distribuição, que ainda não existe.", ""]
+          "saída de cada rasgo; e as presilhas que seguram os trechos presos.", ""]
     return r, problemas, formas
 
 

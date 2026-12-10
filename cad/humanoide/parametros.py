@@ -164,6 +164,24 @@ CANAL_CABOS = 6.0        # fundura do canal dos cabos na tampa de trás da cintu
 # onde o mini PC encosta; dos lados, um disco para cada atuador da frente do
 # ombro e, por baixo dele, um berço que desce até a parede da caixa da bateria
 CHAPA_COSTAS = 5.0       # chapa das costas do peito; o mini PC é preso nela
+# ---- cabos do tronco (versão 0.28)
+# janela no alto da tampa de trás da cintura, por onde os cabos das pernas e
+# os da bateria passam do canal para baixo do mini PC: meia largura e altura
+JANELA_TAMPA_TRAS = (16.0, 11.0)
+# janela de cada lado da chapa das costas, ao lado do mini PC, por onde os
+# cabos passam da casca das costas para dentro do peito: y de, y até, z de, z até
+JANELA_COSTAS = (47.0, 59.0, 700.0, 724.0)
+# Reservas de espaço da eletrônica (x, y, z). Não são peças do modelo: as
+# placas ainda não foram escolhidas. Entram na conferência dos cabos
+# (cad/cabos_tronco.py), que confere se estão livres e se cabem nas cascas.
+# Barramento de energia, embaixo do mini PC: é onde chegam a bateria e os
+# cabos das pernas e de onde saem os dos braços
+BARRAMENTO = ((-79.0, -58.0), (-32.0, 32.0), (640.0, 648.0))
+# adaptadores e conversor, atrás da tampa da frente do peito: um bloco no
+# centro, à frente do servo do pescoço, e uma faixa de um ombro ao outro, à
+# frente dos atuadores
+RESERVA_PEITO_CENTRO = ((14.0, 31.0), (-19.0, 19.0), (688.0, 735.0))
+RESERVA_PEITO_FRENTE = ((31.0, 53.0), (-56.0, 56.0), (694.0, 739.0))
 X_EMENDA_PEITO = 34.0    # daqui para a frente o peito é uma tampa
 PAREDE_PEITO = 4.0       # parede que acompanha a casca, do disco do ombro à chapa das costas
 D_DISCO_OMBRO = 66.0     # disco em que o atuador da frente do ombro é aparafusado pela face

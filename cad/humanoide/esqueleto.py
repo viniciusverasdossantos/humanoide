@@ -1064,6 +1064,10 @@ def tampa_tras_cintura():
     largura = P.DUTO_CABOS[0]
     s -= caixa((cb["x0"] - P.CANAL_CABOS, cb["x0"] + 1), (-largura / 2, largura / 2),
                (cb["z_saia"] - 1, z1 + 1))
+    # janela no alto: os cabos das pernas saem do canal para trás, por baixo
+    # do mini PC, e os da bateria saem ao lado deles
+    meia, alto = P.JANELA_TAMPA_TRAS
+    s -= caixa((-200, cb["x0"] + 1), (-meia, meia), (z1 - alto, z1 + 1))
     return s
 
 
@@ -1158,6 +1162,12 @@ def estrutura_peito():
         r_c, ang_c, e_c, l_c = P.RASGO_COLAR
         s -= (Pos(0, lado * (y_op + ESP / 2), zs) * Rot(0, -ang_c, 0) * Pos(r_c, 0, 0)
               * Box(e_c, ESP + 2.0, l_c))
+    # janela dos cabos na chapa das costas, de cada lado, ao lado do mini PC
+    ya, yb, za, zb = P.JANELA_COSTAS
+    for lado in (1, -1):
+        janela = caixa((x0 - 1, x0 + P.CHAPA_COSTAS + 1), tuple(sorted((lado * ya, lado * yb))),
+                       (za, zb))
+        s -= fillet(janela.edges().filter_by(Axis.X), 3.0)
     # parafusos da carcaça dos dois atuadores da frente dos ombros
     carcaca, _ = furos_junta(RS00, (0, y_op, zs), (0, 1, 0), (-1, 0, 0), 0.0)
     for f in carcaca:

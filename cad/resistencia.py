@@ -120,6 +120,18 @@ def w_com_furos(b, h, n=2, d_furo=3.4, d_rebaixo=7.6, p_rebaixo=3.5):
     return inercia / max(cg, h - cg)
 
 
+def w_com_janela(b, h, z0, z1):
+    """Módulo de flexão de uma chapa de espessura b e altura h, fletida no
+    plano dela, com uma janela que vai de z0 a z1 a partir da borda de baixo:
+    sobram duas tiras, uma embaixo e outra em cima."""
+    vao = z1 - z0
+    area = b * (h - vao)
+    cg = (b * h * h / 2 - b * vao * (z0 + z1) / 2) / area
+    inercia = (b * h ** 3 / 12 + b * h * (h / 2 - cg) ** 2
+               - b * (vao ** 3 / 12 + vao * ((z0 + z1) / 2 - cg) ** 2))
+    return inercia / max(cg, h - cg)
+
+
 def w_com_canaleta(b, h, largura, fundura):
     """Módulo de flexão de uma chapa de largura b e espessura h com uma
     canaleta ao longo dela, numa das faces."""
@@ -1026,6 +1038,12 @@ def conta_peito(c):
     r.append(("Peito", f"chapa das costas de {P.CHAPA_COSTAS:.0f} mm, no meio do peito, com os dois "
               "braços abrindo para o lado ao mesmo tempo: flexão",
               m_lado / w_ret(P.CHAPA_COSTAS, alto), PLANO, "MPa"))
+    # a mesma chapa na seção da janela dos cabos, ao lado do mini PC
+    _, _, za, zb = P.JANELA_COSTAS
+    r.append(("Peito", f"a mesma chapa na seção da janela dos cabos, de {zb - za:.0f} mm de altura, "
+              "onde sobram uma tira embaixo e outra em cima: flexão",
+              m_lado / w_com_janela(P.CHAPA_COSTAS, alto, za - Z_TETO_CAIXA, zb - Z_TETO_CAIXA),
+              PLANO, "MPa"))
     # fixação na cintura: 4 parafusos de cada lado, todos trabalhando em corte.
     # Soma o pior de cada esforço, como se caíssem no mesmo parafuso
     x, z0, z1 = P.PARAFUSOS_PEITO
@@ -1571,7 +1589,11 @@ def relatorio():
              f"casca branca, a {P.PELE_COXA:.0f} mm da superfície, e segura os dois atuadores da "
              "frente dos ombros, o servo de giro do pescoço e o mini PC:\n")
     r.append(f"- **Chapa das costas** de {P.CHAPA_COSTAS:.0f} mm, do teto da caixa da bateria até "
-             "o alto do peito. O mini PC encosta nela por trás.")
+             "o alto do peito. O mini PC encosta nela por trás. De cada lado dele ela tem uma "
+             f"janela de {P.JANELA_COSTAS[1] - P.JANELA_COSTAS[0]:.0f} x "
+             f"{P.JANELA_COSTAS[3] - P.JANELA_COSTAS[2]:.0f} mm para os cabos (versão 0.28), que entra "
+             "na conta. A conta toma a chapa sozinha, sem a parede de cima e sem os berços, que "
+             "ajudam.")
     r.append(f"- **Disco do ombro**, de {ESP:.0f} mm, de cada lado: fecha a ponta da banheira. O "
              f"atuador é aparafusado nele pela face, com {RS00.n_m3} parafusos M3, e a saída "
              "passa pelo furo do meio, para o braço.")
