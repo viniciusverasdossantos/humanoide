@@ -376,7 +376,7 @@ def parede_atras_do_servo():
     """O que sobra da parede de trás da calha atrás do bolso do servo do punho,
     no alto do servo, onde a casca é mais estreita."""
     cx, _, ax, _, _ = perfil_antebraco().em(Z_TRAVESSA)
-    bolso = -STS3215.eixo_do_centro - STS3215.comprimento / 2 - 0.3
+    bolso = -STS3215.tras - 0.3
     return min(P.PAREDE_ANTEBRACO, bolso - (cx - ax + P.PELE_COXA))
 
 
@@ -450,6 +450,13 @@ Z_GARGANTA = P.Z_INCLINA - P.BOLA_PESCOCO * math.cos(math.radians(P.GARGANTA[0])
 
 FUROS_CUNHA = 0.20              # parte da seção do teto do garfo que os rebaixos tiram
 TORQUE_SERVO_NOMINAL = 0.98     # 10 kg·cm a 12 V, do fabricante: o que o servo segura sem parar
+# parafusos dos servos: raio do círculo dos M3 do disco, e distância de cada
+# furo da carcaça ao meio dos quatro, na tampa de cima e na de baixo
+R_DISCO_SERVO = STS3215.d_circ_disco / 2
+R_CARCACA_CIMA = math.hypot((STS3215.furos_cima[1] - STS3215.furos_cima[0]) / 2, STS3215.meio_furos)
+R_CARCACA_BAIXO = math.hypot((STS3215.furos_baixo[1] - STS3215.furos_baixo[0]) / 2,
+                             STS3215.meio_furos)
+D_PA2 = 2.0                     # parafuso autoatarraxante da carcaça do servo
 
 
 def medidas_mao():
@@ -479,9 +486,8 @@ def medidas_mao():
         abertura=abertura,
         r_meio=r_meio, r_fora=r0 + P.BARRA_PENTE[0],
         larg_barra=r_meio * math.radians(frente + P.BARRA_PENTE[1]),
-        vao_barra=STS3215.altura / 2 + STS3215.h_disco + 0.3 - x_minimo,
+        vao_barra=STS3215.altura / 2 + STS3215.assento + 0.3 - x_minimo,
         larg_braco=2 * meio + 4.0,
-        parede_x=STS3215.h_disco - 0.3,
         parede_y=P.MEIA_PALMA[1] - bolso_y,
         polegar_fora=comp - m - (P.RAIZ_POLEGAR[1] + P.BASE_POLEGAR[1]) / math.cos(a),
         polegar_eixo=comp - m - P.RAIZ_POLEGAR[1] / math.cos(a),
@@ -1079,11 +1085,31 @@ def conta_cabeca(c):
     # chapa que pendura a cabeça no disco do servo: leva o torque de inclinar
     # no plano dela, mais a parte dela do peso e da força de lado
     e, largura = P.CHAPA_CABECA, 20.0
-    alto = math.hypot(STS3215.comprimento - STS3215.eixo_do_centro, STS3215.largura / 2) + 2.0
+    alto = math.hypot(STS3215.tras, STS3215.largura / 2) + 2.0
     r.append(("Cabeça", f"chapa de {e:.0f} x {largura:.0f} mm presa ao disco do servo de "
               "inclinação: flexão no plano, com o torque de inclinar, mais a força de lado e o peso",
               t["inclina"] / w_ret(e, largura) + t["H"] / 2 * alto / w_ret(largura, e)
               + t["V"] / 2 / (e * largura), PLANO, "MPa"))
+    r.append(("Cabeça", "chapa da esquerda no disco do servo de inclinação, três M3 no círculo de "
+              f"{2 * R_DISCO_SERVO:.0f} mm, com {num(P.SOB_CABECA_DISCO)} mm de plástico sob a "
+              "cabeça: pressão nos furos",
+              t["inclina"] / R_DISCO_SERVO / 3 / (3.0 * P.SOB_CABECA_DISCO), ESMAGA, "MPa"))
+    r.append(("Pescoço", "coluna no disco do servo de giro, três M3 no mesmo círculo: pressão "
+              "nos furos, com o torque de girar mais a força de lado",
+              (t["giro"] / R_DISCO_SERVO + t["H"]) / 3 / (3.0 * P.SOB_CABECA_DISCO), ESMAGA, "MPa"))
+    por_parafuso = t["inclina"] / R_CARCACA_CIMA / 4
+    r.append(("Pescoço", f"garfo do servo de inclinação, quatro parafusos de {num(D_PA2)} mm "
+              f"na carcaça, com {num(P.SOB_CABECA_PA2)} mm de plástico sob a cabeça: pressão nos "
+              "furos, se o torque de inclinar passasse só por eles e não pelo bolso",
+              por_parafuso / (D_PA2 * P.SOB_CABECA_PA2), ESMAGA, "MPa"))
+    alto, esp, rasgo, meia = P.GARFO_PESCOCO
+    r.append(("Pescoço", f"dente do garfo, de {num(meia - rasgo / 2)} x {num(esp)} mm, com a força do "
+              "parafuso de cima: flexão no plano dele, onde ele sai da bola (mesma hipótese)",
+              por_parafuso * (STS3215.furos_cima[1] - 6.0) / w_ret(esp, meia - rasgo / 2),
+              PLANO, "MPa"))
+    r.append(("Peito", f"prateleira do servo de giro, quatro parafusos de {num(D_PA2)} mm na "
+              "carcaça: pressão nos furos, se o torque de girar passasse só por eles",
+              t["giro"] / R_CARCACA_BAIXO / 4 / (D_PA2 * P.SOB_CABECA_PA2), ESMAGA, "MPa"))
     return r
 
 
@@ -1235,8 +1261,21 @@ def conta_braco(c):
               par * (R_APOIO_PUNHO - P.D_PESCOCO_MAO / 2)
               / w_ret(math.pi / 2 * P.D_PESCOCO_MAO / 2, P.PRATO_PUNHO[1]), PLANO, "MPa"))
     r.append(("Mão", "pescoço, descontados quatro furos de parafuso: tração (entre camadas)",
-              par / (math.pi * P.D_PESCOCO_MAO ** 2 / 4 - 4 * math.pi * 3.4 ** 2 / 4), CAMADAS,
-              "MPa"))
+              par / (math.pi * P.D_PESCOCO_MAO ** 2 / 4 - 4 * math.pi * P.D_FURO_M3 ** 2 / 4),
+              CAMADAS, "MPa"))
+    # os quatro M3 que prendem a mão e o prato no disco do servo: os dois do
+    # lado para onde a mão é forçada levam a força do batente
+    coroa = math.pi / 4 * (5.7 ** 2 - P.D_FURO_M3 ** 2)
+    r.append(("Mão", "cabeça abaulada de 5,7 mm de cada M3 do punho no fundo do rebaixo do teto, "
+              "dois parafusos levando a força: pressão", par / 2 / coroa, ESMAGA, "MPa"))
+    r.append(("Mão", "os mesmos parafusos, M3 8.8: tração", par / 2 / M3_AREA, ACO_88, "MPa"))
+    r.append(("Prato do punho", "quatro M3 no círculo de "
+              f"{2 * R_DISCO_SERVO:.0f} mm, com o torque do servo do punho: pressão nos furos",
+              TORQUE_SERVO * 1000 / R_DISCO_SERVO / 4 / (3.0 * P.PRATO_PUNHO[1]), ESMAGA, "MPa"))
+    r.append(("Antebraço", f"prateleira do servo do punho, dois parafusos de {num(D_PA2)} mm na "
+              "carcaça: pressão nos furos, se o torque do servo passasse só por eles e não pelos "
+              "colares", TORQUE_SERVO * 1000 / STS3215.meio_furos / 2 / (D_PA2 * P.SOB_CABECA_PA2),
+              ESMAGA, "MPa"))
     r.append(("Servo do punho", f"atrito do prato e do batente no piso (coeficiente {num(ATRITO)}), "
               "contra o torque do servo", ATRITO * par * (R_APOIO_PUNHO + R_APOIO_MAO) / 1000,
               TORQUE_SERVO,
@@ -1258,11 +1297,17 @@ def conta_braco(c):
     r.append(("Dedos", f"braço da frente, de {num(P.BRACO_PENTE)} mm, entre o disco e a barra: "
               "flexão", (t_mao - f_ponta * P.DISCO_PENTE / 2)
               / w_ret(P.BRACO_PENTE, m["larg_braco"]), PLANO, "MPa"))
-    r.append(("Dedos", "braço da frente no disco do servo, supondo quatro parafusos M3 num "
-              "círculo de 14 mm (a conferir com o servo na mão): pressão nos furos",
-              t_mao / 7.0 / 4 / (3.0 * P.BRACO_PENTE), ESMAGA, "MPa"))
-    r.append(("Palma", f"pino de 4 mm do braço de trás, na parede de {num(m['parede_x'])} mm: "
-              "pressão no furo", f_ponta / (4.0 * m["parede_x"]), ESMAGA, "MPa"))
+    r.append(("Dedos", "braço da frente no disco do servo, quatro M3 no círculo de "
+              f"{2 * R_DISCO_SERVO:.0f} mm, com {num(P.SOB_CABECA_DISCO)} mm de plástico sob a "
+              "cabeça: pressão nos furos",
+              t_mao / R_DISCO_SERVO / 4 / (3.0 * P.SOB_CABECA_DISCO), ESMAGA, "MPa"))
+    r.append(("Dedos", "braço de trás no disco de trás do servo, que gira solto no pino de 6 mm "
+              "do corpo: a força do dedo sobre esse pino, de plástico (pressão no furo do disco, "
+              f"de {num(STS3215.e_disco_tras)} mm)", f_ponta / (6.0 * STS3215.e_disco_tras),
+              ESMAGA, "MPa"))
+    r.append(("Palma", f"parede da frente, quatro parafusos de {num(D_PA2)} mm na carcaça do "
+              "servo dos dedos: pressão nos furos, se o torque do servo passasse só por eles",
+              t_mao / R_CARCACA_CIMA / 4 / (D_PA2 * P.SOB_CABECA_PA2), ESMAGA, "MPa"))
     f_pega = t_mao / m["pega"]
     r.append(("Polegar", "os dedos apertando a ponta dele: flexão onde ele sai do reforço da "
               "palma (entre camadas)",
@@ -1284,6 +1329,9 @@ def conta_braco(c):
               "pescoço da mão, com a mão forçada de lado: flexão",
               momento / (1.178 * P.D_PESCOCO_MAO / 2) * m["vao_teto"]
               / w_ret(P.D_PESCOCO_MAO, P.TETO_PALMA), PLANO, "MPa"))
+    # os rebaixos das cabeças dos M3 do punho ficam no teto, mas todos dentro
+    # do círculo do pescoço da mão, que é maciço por cima deles: a seção que
+    # manda continua sendo a da borda do pescoço, a da linha acima
     return r
 
 
@@ -1322,6 +1370,51 @@ def num(v):
         return f"{v:.0f}"
     duas = v > 10 and round(v, 1) != round(v, 2)       # 15,85 kg, mas 35,0 MPa
     return (f"{v:.2f}" if duas and v < 20 else f"{v:.1f}").replace(".", ",")
+
+
+TEXTO_PARAFUSOS_SERVO_CABECA = (
+    "Parafusos dos dois servos do pescoço, pelas medidas do modelo 3D do fabricante:\n\n"
+    f"- **Servo de giro**: fica de pé no peito, preso na prateleira por quatro parafusos "
+    f"autoatarraxantes de {num(D_PA2)} x 6 mm, que sobem por baixo dela e entram nos furos da tampa "
+    f"de baixo do servo. A cabeça fica num rebaixo de {num(P.D_CABECA_PA2)} mm, com "
+    f"{num(P.SOB_CABECA_PA2)} mm de plástico sob ela. Em volta de cada furo um pilar de "
+    f"{num(P.D_PILAR_SERVO)} mm sobe {num(STS3215.apoio_baixo)} mm até a carcaça, que ali é mais "
+    "baixa. Os conectores do servo ficam nessa mesma tampa: a prateleira tem uma janela de "
+    f"{num(P.JANELA_PLUGUE_SERVO[1] - P.JANELA_PLUGUE_SERVO[0])} x "
+    f"{num(2 * P.JANELA_PLUGUE_SERVO[2])} mm por onde os plugues entram.\n"
+    "- **Coluna do pescoço**: presa no disco desse servo por três M3 x 6, o de trás e os dois do "
+    f"lado, com {num(P.SOB_CABECA_DISCO)} mm de plástico sob a cabeça. Eles são apertados por cima, "
+    "pelo fundo do bolso do servo de inclinação, antes de ele entrar. Falta o da frente: o furo "
+    "dele abriria na garganta.\n"
+    "- **Servo de inclinação**: do lado do disco de saída a bola continua "
+    f"{num(P.GARFO_PESCOCO[1] + 0.3)} mm além do servo, e dela sobe um garfo de dois dentes, até "
+    f"{num(P.GARFO_PESCOCO[0])} mm acima do eixo. O servo é preso nele por quatro parafusos de "
+    f"{num(D_PA2)} x 6 mm, nos furos da tampa de cima, que entram pela esquerda. O rasgo entre "
+    f"os dentes, de {num(P.GARFO_PESCOCO[2])} mm, é por onde o eixo passa quando o servo entra "
+    "por cima, sem o disco. A fixação não vai na tampa de baixo porque é nela que ficam os "
+    "conectores.\n"
+    "- **Cabeça**: a chapa da esquerda é presa no disco de saída por três M3 x 6, e a da direita "
+    "no disco de trás por três M3 x 8, todos de cabeça abaulada. Em cada uma falta o parafuso de baixo, que ficaria com "
+    "a cabeça para fora da casca. O disco de trás substitui o pino M4 que havia ali.\n"
+    "- **Conectores**: os do servo de inclinação ficam virados para a direita, entre o servo e "
+    f"a chapa da direita da cabeça, que passa a {num(P.PAREDE_BOLA + P.FOLGA_BOLA)} mm da tampa. "
+    "Se o plugue com os fios dobrados não couber nesse vão, a chapa da direita sai e a cabeça "
+    "fica presa só pelo disco de saída.\n\n"
+    "O que não dá para tirar do modelo do fabricante: a profundidade dos furos da carcaça, o "
+    "material do disco (a rosca dele tem só 2,5 mm) e a folga do disco de trás no pino. É para "
+    "conferir com o servo na mão antes de imprimir.\n")
+
+TEXTO_PARAFUSOS_SERVO_BRACO = (
+    "- **Parafusos do punho e da mão**: o servo do punho é preso na prateleira por dois parafusos "
+    f"autoatarraxantes de {num(D_PA2)} x 6 mm, nos furos de trás da tampa de cima dele; a chave "
+    f"entra por dois furos de {num(P.ACESSO_PUNHO)} mm no piso do punho. Os colares continuam "
+    "segurando o corpo contra o torque. Os conectores desse servo ficam virados para cima: a "
+    "travessa tem uma janela por onde os plugues entram, vindos da calha. A mão é presa por quatro M3 x 16 de cabeça abaulada, que "
+    "sobem de dentro da palma, atravessam o teto, o pescoço da mão e o prato e pegam a rosca do "
+    "disco do servo: entram antes do servo dos dedos. O servo dos dedos é preso na parede da "
+    f"frente da palma por quatro parafusos de {num(D_PA2)} x 6 mm, de fora para dentro; os dois "
+    "de baixo ficam sob o braço dos dedos e entram antes dele. Cada braço dos dedos leva "
+    "quatro M3 de cabeça abaulada no disco dele: M3 x 6 no da frente e M3 x 8 no de trás.")
 
 
 def relatorio():
@@ -1630,16 +1723,16 @@ def relatorio():
              f"{P.CANAL_PESCOCO[0]:.0f} mm de largura leva os cabos da cabeça para baixo.")
     r.append(f"- **Estrutura da cabeça**: duas chapas de {P.CHAPA_CABECA:.0f} mm descem até o eixo "
              "de inclinação, uma de cada lado do pescoço. A da esquerda é aparafusada no disco de "
-             "saída do servo; a da direita gira num pino M4 preso na bola. Em cima elas são unidas "
+             "saída do servo; a da direita, no disco de trás dele, que gira solto no mesmo eixo. "
+             "Em cima elas são unidas "
              f"pelo prato de {P.PRATO_CABECA:.0f} mm, que passa por cima do servo e vai até a casca. "
              "A casca, a câmera e o alto-falante são presos nele.")
     r.append(f"- **Soquete**: por baixo, a casca da cabeça tem um furo redondo em volta da bola, "
              f"com {P.FOLGA_BOLA:.0f} mm de folga. Como a bola é centrada no eixo, o furo continua "
              "fechado por ela quando a cabeça inclina.\n")
     r.append("O pescoço e a cabeça sobram em todas as linhas da tabela. O que essa conta não "
-             "cobre é a queda do robô sobre a cabeça, que só se resolve com ensaio. Os furos dos "
-             "parafusos dos discos dos servos e os da carcaça do servo de inclinação não estão no "
-             "modelo: não achei a posição deles nas folhas de dados do servo.\n")
+             "cobre é a queda do robô sobre a cabeça, que só se resolve com ensaio.\n")
+    r.append(TEXTO_PARAFUSOS_SERVO_CABECA)
 
     r.append("## Braço\n")
     coluna, teto = secao_coluna(Z_ENCOSTO + 2.0), secao_teto_garfo()
@@ -1712,7 +1805,8 @@ def relatorio():
     r.append("- **Mão**: é uma pinça com forma de mão. O servo fica de pé dentro da palma, com o "
              "eixo atravessado, na linha dos nós dos dedos. Os quatro dedos são uma peça só: um "
              "braço de cada lado da palma e, por baixo dela, a barra de onde os dedos saem. O "
-             "braço da frente é preso no disco do servo e o de trás gira num pino de 4 mm. O "
+             "braço da frente é preso no disco de saída do servo e o de trás no disco de trás "
+             "dele, que gira solto no mesmo eixo. O "
              "polegar é fixo, nasce num reforço da palma do lado da coxa e desce quase paralelo "
              f"aos dedos. Os dedos giram {num(P.CURSO_MAO[1] - P.CURSO_MAO[0])}°: abertos, ficam a "
              f"{num(m['abertura'])} mm da ponta do polegar; fechados, encostam nele. O servo "
@@ -1721,6 +1815,7 @@ def relatorio():
              f"{num(ATRITO)}, vezes {dim.FATOR_DINAMICO:.0f} pelo tranco) ele precisa de "
              f"{num(aperto)} N·m, e segura {num(TORQUE_SERVO_NOMINAL)} N·m sem parar: "
              f"{num(TORQUE_SERVO_NOMINAL / aperto)}x.")
+    r.append(TEXTO_PARAFUSOS_SERVO_BRACO)
     r.append("- **Parafusos das quatro juntas**: em cada junta o corpo do atuador é preso pela "
              f"face com seis M3 x 8, que atravessam a chapa de {ESP:.0f} mm e têm a cabeça e a "
              f"arruela num rebaixo de {num(P.D_REBAIXO_ARRUELA_M3)} mm; sobram "
@@ -1735,8 +1830,8 @@ def relatorio():
     r.append("O que essa conta não cobre: a queda do robô sobre o braço, e o robô se apoiando ou "
              "se levantando com as mãos. A luva só trabalha como cinta se ficar justa no corpo "
              f"do atuador; o modelo deixa {num(P.FOLGA_SELA)} mm, a acertar na impressão. Os furos "
-             "e rebaixos dos parafusos das quatro juntas estão no modelo; os do servo do punho, do "
-             "prato, das tampas e da mão, não.\n")
+             "e rebaixos dos parafusos das quatro juntas, dos dois servos, do prato e da mão "
+             "estão no modelo; os das duas tampas, a do antebraço e a da palma, não.\n")
 
     r.append("## O que a conta não fecha: os rolamentos dos atuadores\n")
     r.append("Nos atuadores abaixo, a peça presa ao flange puxa de lado, e esse esforço passa "

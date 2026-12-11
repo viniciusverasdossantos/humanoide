@@ -51,6 +51,27 @@ SOB_CABECA_CARCACA = 4.0     # plástico sob a cabeça do M3 x 8 da carcaça (3,
 # M3 x 25 na da frente do ombro, em que o cubo atravessa o colar
 ASSENTO_FLANGE_BRACO = (22.0, 13.0, 9.0, 9.0)
 D_REBAIXO_ARRUELA_M4 = 9.6   # cabeça do M4 com a arruela de 9 mm; serve também à arruela larga de 9 mm do M3
+# servos STS3215. O corpo é preso por parafusos autoatarraxantes de 2 mm, de
+# 6 mm de comprimento, nos furos da carcaça. A peça que o servo move é presa
+# por M3 de cabeça abaulada nos furos do disco, sem arruela
+D_FURO_PA2 = 2.4             # furo passante
+D_CABECA_PA2 = 4.6           # rebaixo da cabeça
+SOB_CABECA_PA2 = 3.0         # plástico sob a cabeça: dos 6 mm do parafuso, 3 entram no servo
+D_PILAR_SERVO = 5.5          # pilar que encosta na carcaça em volta de cada furo
+SOB_CABECA_DISCO = 3.5       # plástico sob a cabeça do M3 x 6 do disco de saída (2,5 mm de rosca)
+SOB_CABECA_DISCO_TRAS = 5.8  # e do M3 x 8 do disco de trás (2,2 mm de rosca)
+# furo para a cabeça do parafuso que prende o disco no eixo; com 8 mm ele se
+# junta aos rebaixos das cabeças dos M3, em vez de deixar uma parede de 0,25 mm
+D_CENTRO_DISCO = 8.0
+D_PINO_TRAS_SERVO = 8.0      # rebaixo para a ponta do pino de trás, onde o disco de trás não é usado
+# punho: quatro M3 x 16 de cabeça abaulada sobem de dentro da palma, atravessam
+# o teto dela, o pescoço da mão e o prato, e pegam a rosca do disco do servo
+SOB_CABECA_PUNHO = 13.5
+ACESSO_PUNHO = 5.0           # furos no piso do punho para a chave dos dois parafusos do servo
+# janela por onde os plugues entram nos conectores, que ficam na tampa de
+# baixo do servo: na prateleira do servo de giro do pescoço e na travessa do
+# punho. (de, até, meia largura), do eixo para trás
+JANELA_PLUGUE_SERVO = (11.2, 17.6, 11.0)
 # Pernas, por junta: quadril de lado, quadril da frente, giro, joelho,
 # tornozelo de lado e tornozelo da frente.
 # Plástico sob a cabeça do parafuso da carcaça. O rebaixo é o que sobra da
@@ -249,12 +270,16 @@ RAIO_PESCOCO = 19.0
 GARGANTA = (22.0, 54.0)          # meio ângulo do cone da frente do pescoço: de frente e de lado
 BOLA_PESCOCO = 27.0              # raio da bola do alto do pescoço
 FOLGA_BOLA = 1.0                 # entre a bola e o soquete da cabeça
-PAREDE_BOLA = 5.0                # parede da bola atrás do servo, onde entra o pino
+PAREDE_BOLA = 5.0                # parede da bola atrás do servo, onde ele é aparafusado
+# garfo do pescoço: do lado do disco de saída, a bola continua para fora e
+# sobem dois dentes, onde o servo de inclinação é aparafusado pela tampa de
+# cima: (altura acima do eixo, espessura, largura do rasgo do eixo, meia largura)
+GARFO_PESCOCO = (32.5, 2.9, 7.0, 15.0)
 CANAL_PESCOCO = (10.0, 6.0)      # canal dos cabos atrás do pescoço: largura e fundura
 # guia dos cabos dentro da cabeça: uma lingueta curva pendurada no prato, com
 # o centro no eixo de inclinação. (raio de dentro, espessura, meia largura,
 # ângulo em que acaba, medido da frente para cima e para trás, em graus)
-GUIA_CABECA = (42.6, 3.0, 5.0, 152.0)
+GUIA_CABECA = (43.8, 3.0, 5.0, 152.0)
 CHAPA_CABECA = 3.0               # chapas que penduram a cabeça no servo
 PRATO_CABECA = 4.0               # prato da cabeça, por cima do servo
 PAREDE_CABECA = 2.0              # espessura da casca da cabeça

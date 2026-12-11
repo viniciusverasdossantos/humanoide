@@ -12,7 +12,10 @@ Fontes das medidas:
     na versão 0.7 da especificação; fica aqui para comparação.
   RobStride 00: manual do usuário RS00 (versão 260713), seção 1.1, e modelo 3D
     oficial RS00-20261117.stp (posição do conector).
-  Feetech STS3215: medidas aproximadas de catálogo; conferir na peça.
+  Feetech STS3215: modelo 3D (ST3215.step) e desenho que a Waveshare publica
+    do ST3215, que é o mesmo servo, conferidos com o desenho da folha de
+    dados da Feetech (45,23 x 24,73 mm, 29, 32, 35 e 36,5 mm de altura). A
+    profundidade dos furos da carcaça não está em nenhum dos três.
 
 O que os manuais NÃO cotam e foi medido no desenho (conferir com o gabarito
 impresso antes de imprimir peça grande):
@@ -199,23 +202,102 @@ def envelope(a):
 # ----------------------------------------------------------------- servo pequeno
 @dataclass(frozen=True)
 class Servo:
+    """Distâncias ao longo do corpo: do eixo de saída para a ponta de trás.
+    Alturas: da face mais alta da tampa de cima (o ressalto por cima do
+    motor), para baixo. `altura` é o que o servo ocupa entre esse ressalto e o
+    da tampa de baixo; o corpo em si tem 29 mm."""
     nome: str = "Feetech STS3215"
     massa_kg: float = 0.055
-    comprimento: float = 45.2
-    largura: float = 24.7
+    comprimento: float = 45.22
+    largura: float = 24.72
     altura: float = 35.0
-    eixo_do_centro: float = 11.3   # distância do eixo de saída ao centro do corpo
-    d_disco: float = 20.0
-    h_disco: float = 4.0
+    eixo_do_centro: float = 12.5   # o eixo de saída fica a 10,11 mm da ponta da frente
+    d_disco: float = 19.2
+    h_disco: float = 2.1           # a face de fora do disco fica este tanto acima do ressalto de cima
+    e_disco: float = 2.5           # espessura do disco, que é a rosca M3 que ele tem
+    d_circ_disco: float = 14.0     # quatro furos M3 neste círculo, mais o parafuso M3 do centro
+    # onde começa a peça que o servo move, no punho da mão e na cabeça: entre
+    # ela e o disco vai um ressalto da própria peça
+    assento: float = 4.0
+    # disco de trás: gira solto no pino de trás do corpo, no mesmo eixo, e tem
+    # a mesma furação. A face de fora dele passa 0,15 mm do ressalto de baixo
+    e_disco_tras: float = 2.2
+    passa_disco_tras: float = 0.15
+    passa_pino_tras: float = 0.7   # o pino de 6 mm em que ele gira passa este tanto
+    # furos da carcaça, para parafuso autoatarraxante de 2 mm: quatro na tampa
+    # de cima e quatro na de baixo, em duas fileiras a 10,25 mm do meio
+    furos_cima: tuple = (8.3, 29.0)
+    furos_baixo: tuple = (8.3, 32.75)
+    meio_furos: float = 10.25
+    apoio_cima: float = 1.1        # em volta dos furos de cima a tampa fica este tanto abaixo do ressalto
+    apoio_baixo: float = 1.9       # e em volta dos de baixo, este tanto acima do ressalto de baixo
+    # os dois conectores ficam na tampa de baixo, e o plugue entra ao longo
+    # do eixo: (de, até, meia largura)
+    conectores: tuple = (11.45, 16.45, 10.0)
+
+    @property
+    def frente(self):
+        """Do eixo de saída à ponta da frente do corpo."""
+        return self.comprimento / 2 - self.eixo_do_centro
+
+    @property
+    def tras(self):
+        """Do eixo de saída à ponta de trás do corpo."""
+        return self.comprimento / 2 + self.eixo_do_centro
 
 
 STS3215 = Servo()
 
 
+def _bloco_servo(u0, u1, meia, z0, z1):
+    return Pos(-(u0 + u1) / 2, 0, (z0 + z1) / 2) * Box(u1 - u0, 2 * meia, z1 - z0)
+
+
+def furo_servo(u, v, z0, z1, d):
+    """Cilindro ao longo do eixo do servo, a `u` do eixo para trás e `v` do meio."""
+    return Pos(-u, v, z0) * Cylinder(d / 2, z1 - z0, align=BAIXO)
+
+
+def furos_disco_servo(d, z0, z1, giro=0.0, quais=(0, 1, 2, 3), s=STS3215):
+    """Furos dos parafusos do disco, de z0 a z1. giro é o ângulo do primeiro."""
+    r = s.d_circ_disco / 2
+    return [Pos(r * cos(radians(giro + 90 * k)), r * sin(radians(giro + 90 * k)), z0)
+            * Cylinder(d / 2, z1 - z0, align=BAIXO) for k in quais]
+
+
+def furos_carcaca_servo(d, z0, z1, embaixo=False, s=STS3215):
+    """Furos dos quatro parafusos de uma tampa do servo, de z0 a z1."""
+    return [furo_servo(u, lado * s.meio_furos, z0, z1, d)
+            for u in (s.furos_baixo if embaixo else s.furos_cima) for lado in (1, -1)]
+
+
 def modelo_servo(s=STS3215):
-    """Devolve (corpo, disco). Origem na face de cima, sobre o eixo; +Z é a saída."""
-    corpo = Pos(-s.eixo_do_centro, 0, 0) * Box(
-        s.comprimento, s.largura, s.altura,
-        align=(Align.CENTER, Align.CENTER, Align.MAX))
-    disco = Cylinder(s.d_disco / 2, s.h_disco, align=BAIXO)
-    return corpo, disco
+    """Devolve (corpo, disco, disco de trás). Origem sobre o eixo, na altura
+    do ressalto de cima; +Z é a saída, e o corpo vai para -X."""
+    em_volta = s.d_disco / 2 + 0.6
+    corpo = _bloco_servo(-s.frente, s.tras, s.largura / 2, -31.6, -2.6)
+    # tampa de cima: o degrau dos dois lados e o ressalto por cima do motor
+    cima = _bloco_servo(6.23, 34.16, 11.75, -2.7, -s.apoio_cima)
+    cima += _bloco_servo(9.57, 33.67, 6.72, -2.7, 0.0)
+    corpo += cima - Pos(0, 0, -2.7) * Cylinder(em_volta, 3.0, align=BAIXO)
+    # tampa de baixo: a moldura, a cavidade dos conectores, o ressalto e o
+    # pino em que o disco de trás gira
+    z_baixo = -s.altura + s.apoio_baixo
+    baixo = _bloco_servo(6.23, 34.3, 11.8, z_baixo, -31.5)
+    baixo += _bloco_servo(19.77, 29.2, 8.74, -s.altura, -31.5)
+    baixo -= Pos(0, 0, -31.5) * Cylinder(em_volta, 4.0, align=CIMA)
+    u0, u1, meia = s.conectores
+    corpo += baixo - _bloco_servo(u0, u1, meia, -s.altura - 1.0, -28.0)
+    corpo += Pos(0, 0, -31.5) * Cylinder(3.0, s.altura + s.passa_pino_tras - 31.5, align=CIMA)
+    # disco de saída: o cubo, o disco e os furos
+    disco = Pos(0, 0, -2.6) * Cylinder(5.3, 2.6 + s.h_disco - s.e_disco, align=BAIXO)
+    disco += Pos(0, 0, s.h_disco - s.e_disco) * Cylinder(s.d_disco / 2, s.e_disco, align=BAIXO)
+    disco -= furos_disco_servo(2.5, -1.0, s.h_disco + 1.0, s=s)
+    disco -= Pos(0, 0, 0.6) * Cylinder(1.6, 3.0, align=BAIXO)
+    # disco de trás
+    z_fora = -s.altura - s.passa_disco_tras
+    tras = Pos(0, 0, z_fora) * Cylinder(s.d_disco / 2, s.e_disco_tras, align=BAIXO)
+    tras += Pos(0, 0, -31.6) * Cylinder(4.46, -31.6 - z_fora - s.e_disco_tras + 0.1, align=CIMA)
+    tras -= furos_disco_servo(2.5, z_fora - 1.0, z_fora + s.e_disco_tras + 1.0, s=s)
+    tras -= Pos(0, 0, -31.0) * Cylinder(3.05, 6.0, align=CIMA)
+    return corpo, disco, tras

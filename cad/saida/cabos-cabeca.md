@@ -9,11 +9,11 @@ Gerado por `cad/cabos_cabeca.py`. É o caminho desenhado e conferido no modelo, 
 - Alto-falante: 2 fios iguais, do amplificador, que fica no peito.
 - Servo de inclinação: 3 fios iguais. Entram no túnel pelo bolso do servo, e por isso só descem do pescoço para baixo.
 - Os 10 da cabeça, juntos e redondos, com malha: cerca de 5,0 mm. Os 13 do pescoço: cerca de 5,5 mm. Deitados em duas camadas, como passam dentro do peito: 9,1 x 2,6 mm. São estimativas.
-- Fios soltos, e não cabos USB prontos: um cabo USB comum é duro demais para torcer junto com o pescoço neste comprimento. O par de dados de cada USB vai trançado. O caminho desenhado tem cerca de 17 cm, fora as duas pontas que faltam. A câmera a 480 Mbps em fio solto, sem blindagem, é para testar na bancada antes de montar; se não funcionar, a saída é um cabo USB fino e blindado, de 3 mm, e dois deles cabem lado a lado no canal do pescoço.
+- Fios soltos, e não cabos USB prontos: um cabo USB comum é duro demais para torcer junto com o pescoço neste comprimento. O par de dados de cada USB vai trançado. O caminho desenhado tem cerca de 18 cm, fora as duas pontas que faltam. A câmera a 480 Mbps em fio solto, sem blindagem, é para testar na bancada antes de montar; se não funcionar, a saída é um cabo USB fino e blindado, de 3 mm, e dois deles cabem lado a lado no canal do pescoço.
 
 ## Por onde passa
 
-- **Dentro da cabeça**: os cabos descem do prato por uma guia nova, uma lingueta curva de 10 mm de largura e 3 mm de espessura, pendurada no prato, com o centro no eixo de inclinação e 42,6 mm de raio por dentro. O servo de inclinação passa por dentro dela quando a cabeça inclina. Da ponta da guia os cabos vão soltos até a boca do túnel da bola do pescoço.
+- **Dentro da cabeça**: os cabos descem do prato por uma guia nova, uma lingueta curva de 10 mm de largura e 3 mm de espessura, pendurada no prato, com o centro no eixo de inclinação e 43,8 mm de raio por dentro. O servo de inclinação passa por dentro dela quando a cabeça inclina. Da ponta da guia os cabos vão soltos até a boca do túnel da bola do pescoço.
 - **Pescoço**: descem pelo túnel da bola e saem atrás do pescoço, no canal que já existia.
 - **Atrás do pescoço**: vão soltos até uma presilha em cima do servo de giro, dentro do peito. A casca do peito ganha ali uma abertura de 15 x 24 mm, encostada no furo do pescoço. Com o pescoço virado o trecho enrola na coluna; com o pescoço reto ele sobra e faz um laço atrás do pescoço, que fica à vista de quem olha por trás.
 - **Dentro do peito**: seguem deitados por cima do servo de giro, por baixo da casca, e passam para as costas por um rasgo novo de 10 x 12 mm na parede de cima do peito, atrás do bolso do servo. Passam por cima da chapa das costas e acabam em cima do mini PC, no meio.
@@ -23,7 +23,7 @@ Gerado por `cad/cabos_cabeca.py`. É o caminho desenhado e conferido no modelo, 
 
 | Trecho | Preso em | Comprimento | Atravessa alguma peça? |
 |---|---|---|---|
-| Cabeça: na guia, da presilha à passagem do prato | cabeça | 37 mm | não |
+| Cabeça: na guia, da presilha à passagem do prato | cabeça | 39 mm | não |
 | Pescoço: túnel da bola | pescoço | 26 mm | não |
 | Peito: da presilha, por cima do servo e do mini PC | tronco | 36 mm | não |
 
@@ -33,9 +33,9 @@ Cada trecho preso foi conferido contra as peças do corpo em que está preso e, 
 
 | Trecho | Junta | Ângulo | Caminho | Atravessa alguma peça? |
 |---|---|---|---|---|
-| Cabeça: solto, da boca do túnel à guia | inclinação | 0° | 22,4 mm | não |
-| Cabeça: solto, da boca do túnel à guia | inclinação | +30° | 27,5 mm | não |
-| Cabeça: solto, da boca do túnel à guia | inclinação | -30° | 27,4 mm | não |
+| Cabeça: solto, da boca do túnel à guia | inclinação | 0° | 23,6 mm | não |
+| Cabeça: solto, da boca do túnel à guia | inclinação | +30° | 28,6 mm | não |
+| Cabeça: solto, da boca do túnel à guia | inclinação | -30° | 28,4 mm | não |
 | Pescoço: solto, do túnel à presilha do peito | giro | 0° | 23,1 mm | não |
 | Pescoço: solto, do túnel à presilha do peito | giro | +70° | 39,8 mm | não |
 | Pescoço: solto, do túnel à presilha do peito | giro | -70° | 39,8 mm | não |
@@ -44,7 +44,7 @@ O caminho é uma linha quebrada, de ponto a ponto: com o pescoço virado, o cabo
 
 | Trecho | Menor caminho | Maior caminho | Cortar com | Sobra com tudo reto |
 |---|---|---|---|---|
-| Cabeça: solto, da boca do túnel à guia | 22,4 mm | 27,5 mm | 31 mm | 8,1 mm |
+| Cabeça: solto, da boca do túnel à guia | 23,6 mm | 28,6 mm | 32 mm | 8,0 mm |
 | Pescoço: solto, do túnel à presilha do peito | 23,1 mm | 39,8 mm | 43 mm | 19,7 mm |
 
 ## Por dentro das cascas
@@ -56,8 +56,8 @@ As cascas brancas ainda são volumes fechados no modelo. O trecho de dentro do p
 | Onde | Vão | O que passa |
 |---|---|---|
 | Canal e túnel atrás do pescoço: largura | 10,0 mm | cabo de 5,5 mm |
-| Canal e túnel atrás do pescoço: fundura | 7,7 mm | cabo de 5,5 mm |
-| Do canto do servo de inclinação, quando a cabeça inclina, ao cabo deitado na guia | 1,5 mm | folga |
+| Canal e túnel atrás do pescoço: fundura | 7,6 mm | cabo de 5,5 mm |
+| Do canto do servo de inclinação, quando a cabeça inclina, ao cabo deitado na guia | 1,6 mm | folga |
 | Abertura da casca do peito atrás do pescoço: largura | 24,0 mm | cabo de 5,5 mm |
 | Entre o servo de giro e a face de fora da casca do peito, onde a fita passa | 6,0 mm | cabo de 2,6 mm |
 | Rasgo da parede de cima do peito: largura | 12,0 mm | cabo de 9,1 mm |

@@ -142,14 +142,20 @@ def atuador(nome, a, origem, eixo, grupo, ref=None, elo_corpo=0, elo_flange=0):
     return p
 
 
-def servo(nome, origem, eixo, grupo, ref=None, elo=0):
-    corpo, disco_saida = modelo_servo()
-    return [
+def servo(nome, origem, eixo, grupo, ref=None, elo=0, tras=False):
+    """tras: com o disco de trás. Ele só fica nos servos em que a peça movida
+    é presa dos dois lados (dedos e cabeça); nos outros é tirado."""
+    corpo, disco_saida, disco_tras = modelo_servo()
+    p = [
         Peca(nome, colocar(corpo, origem, eixo, ref), "atuador", grupo,
              massa=P.dim.MASSA["servo"], elo=elo),
         Peca(nome + " (disco)", colocar(disco_saida, origem, eixo, ref), "flange", grupo,
              elo=elo),
     ]
+    if tras:
+        p.append(Peca(nome + " (disco de trás)", colocar(disco_tras, origem, eixo, ref),
+                      "flange", grupo, elo=elo))
+    return p
 
 
 FUROS = True      # desligado, as peças saem sem os furos dos parafusos (para conferência)
@@ -188,6 +194,87 @@ def furos_junta(a, origem, eixo, ref, assento, chapa=ESP, sob=None, rebaixo=None
     flange = (furos_flange(a, d, assento, z=0.5) + furos_flange(a, dr, 25.0, z=assento)
               + furos_pinos(a, a.d_pino + 0.1, a.h_flange + a.prof_pino, z=0.5))
     return [loc * f for f in carcaca], [loc * f for f in flange]
+
+
+# Parafusos dos servos, em coordenadas do servo: origem sobre o eixo, na face
+# mais alta da tampa de cima; +Z é a saída e o corpo vai para -X. Quem chama
+# leva os sólidos para o lugar com no_servo().
+def no_servo(origem, eixo, ref, formas):
+    loc = plano(origem, eixo, ref).location
+    return [loc * f for f in formas]
+
+
+def _cil(x, y, za, zb, d):
+    z0, z1 = min(za, zb), max(za, zb)
+    return Pos(x, y, z0) * Cylinder(d / 2, z1 - z0, align=BAIXO)
+
+
+def furos_do_disco(z_disco, z_cabeca, z_fora, giro=45.0, quais=(0, 1, 2, 3), z_centro=None):
+    """O que tirar da peça presa num disco do servo: o furo de cada M3, da
+    face do disco (z_disco) até o assento da cabeça (z_cabeca), o rebaixo dali
+    até z_fora, e o furo do centro, onde fica a cabeça do parafuso que prende
+    o disco no eixo (até z_centro; sem ele, até z_fora). Serve para o disco de
+    saída e para o de trás: o sentido é o de z_disco para z_fora. O furo do
+    centro fica mesmo com FUROS desligado: a ponta do pino de trás do servo
+    entra nele."""
+    r = STS3215.d_circ_disco / 2
+    meio = 0.5 if z_fora > z_disco else -0.5
+    f = []
+    for k in (quais if FUROS else ()):
+        a = math.radians(giro + 90 * k)
+        x, y = r * math.cos(a), r * math.sin(a)
+        f.append(_cil(x, y, z_disco - meio, z_cabeca + meio, P.D_FURO_M3))
+        f.append(_cil(x, y, z_cabeca, z_fora, P.D_CABECA_M3))
+    f.append(_cil(0, 0, z_disco - meio, z_fora if z_centro is None else z_centro,
+                  P.D_CENTRO_DISCO))
+    return f
+
+
+def _furos_carcaca_servo(embaixo, quais):
+    us = STS3215.furos_baixo if embaixo else STS3215.furos_cima
+    pontos = [(-u, lado * STS3215.meio_furos) for u in us for lado in (1, -1)]
+    return pontos if quais is None else [pontos[i] for i in quais]
+
+
+def furos_da_carcaca(z_apoio, z_fora, embaixo=False, quais=None):
+    """O que tirar da peça em que o corpo do servo é preso: o furo de cada
+    parafuso de 2 mm, do apoio na carcaça (z_apoio) para fora, e o rebaixo da
+    cabeça, que deixa SOB_CABECA_PA2 de plástico sob ela. quais: os furos que
+    existem, se não forem os quatro (contados do eixo para trás, dois a dois)."""
+    if not FUROS:
+        return []
+    s = 1.0 if z_fora > z_apoio else -1.0
+    f = []
+    for x, y in _furos_carcaca_servo(embaixo, quais):
+        f.append(_cil(x, y, z_apoio - 0.5 * s, z_fora, P.D_FURO_PA2))
+        f.append(_cil(x, y, z_apoio + s * P.SOB_CABECA_PA2, z_fora, P.D_CABECA_PA2))
+    return f
+
+
+def pilares_do_servo(z_apoio, z_parede, embaixo=False, quais=None):
+    """Pilares que vão da parede (z_parede) até a carcaça do servo, em volta
+    de cada furo: a carcaça é mais baixa ali do que nos ressaltos."""
+    return [_cil(x, y, z_apoio, z_parede, P.D_PILAR_SERVO)
+            for x, y in _furos_carcaca_servo(embaixo, quais)]
+
+
+def furos_punho(ys, z_palma, z_prato):
+    """Furos dos quatro parafusos que prendem a mão e o prato do punho no
+    disco do servo, de baixo para cima. Devolve (o que tirar da palma, o que
+    tirar do prato)."""
+    if not FUROS:
+        return [], []
+    z_disco = z_prato + P.PRATO_PUNHO[1]               # face do disco, em cima do prato
+    z_teto = z_palma - P.TETO_PALMA                    # fundo do teto, dentro da palma
+    r = STS3215.d_circ_disco / 2
+    palma, prato = [], []
+    for dx, dy in ((r, 0), (0, r), (-r, 0), (0, -r)):
+        palma.append(Pos(dx, ys + dy, 0) * _cil(0, 0, z_teto - 0.5, z_prato + 0.5, P.D_FURO_M3))
+        palma.append(Pos(dx, ys + dy, 0) * _cil(0, 0, z_teto - 0.5,
+                                                 z_disco - P.SOB_CABECA_PUNHO, P.D_CABECA_M3))
+        prato.append(Pos(dx, ys + dy, 0) * _cil(0, 0, z_prato - 0.5, z_disco + 0.5, P.D_FURO_M3))
+    prato.append(Pos(0, ys, 0) * _cil(0, 0, z_prato - 0.5, z_disco + 0.5, P.D_CENTRO_DISCO))
+    return palma, prato
 
 
 def radial_y(centro, graus, r0, r1, largura, y0, y1):
@@ -581,7 +668,7 @@ def mao(ys, z_palma, z_prato, g):
     sv = STS3215
     z_eixo = eixo_dos_dedos(z_palma)
     x_face = sv.altura / 2                         # face de saída do servo, na frente
-    x_palma = x_face + sv.h_disco                  # meia largura da palma na altura dos nós
+    x_palma = x_face + sv.assento                  # meia largura da palma na altura dos nós
     x_braco = x_palma + 0.3                        # face de dentro de cada braço do pente
     x_fora = x_braco + P.BRACO_PENTE
     r_braco, r_palma = P.DISCO_PENTE / 2, P.RAIO_PALMA
@@ -606,19 +693,33 @@ def mao(ys, z_palma, z_prato, g):
     costas = caixa((-x_face - 0.3, x_face + 0.3), (ys + sv.largura / 2 + 0.3, ys + 30), z_bolso)
     tampa = s & costas
     s = s - bolso - costas
-    s -= furo((x_face, ys, z_eixo), (1, 0, 0), sv.d_disco + 1.0, 2 * sv.h_disco + 2)
-    s -= furo((-x_face, ys, z_eixo), (1, 0, 0), 4.0, 12.0)       # pino do braço de trás
-    # rasgo por onde o eixo de saída do servo passa quando ele entra pelas costas
+    # janelas dos dois discos do servo, o de saída e o de trás: é por elas
+    # que os braços do pente chegam aos discos
+    for lado in (1, -1):
+        s -= furo((lado * x_face, ys, z_eixo), (1, 0, 0), sv.d_disco + 1.0, 2 * sv.assento + 2)
+    # rasgos por onde o eixo de saída e o pino de trás passam quando o servo
+    # entra pelas costas
     s -= caixa((x_face - 0.3, x_palma + 1), (ys, ys + my + 1), (z_eixo - 5, z_eixo + 5))
+    s -= caixa((-x_face - 1.3, -x_face + 0.3), (ys, ys + my + 1), (z_eixo - 4, z_eixo + 4))
+    # o corpo do servo é preso na parede da frente por quatro parafusos de
+    # 2 mm, que entram pelo lado de fora: os dois de baixo ficam sob o braço
+    # do pente e têm a cabeça embutida. Em volta de cada furo, um pilar
+    # atravessa a folga do bolso e encosta na carcaça
+    eixo_servo = ((x_face, ys, z_eixo), (1, 0, 0), (0, 0, -1))
+    for f in no_servo(*eixo_servo, pilares_do_servo(-sv.apoio_cima, 0.3)):
+        s += f & bolso
+    furos_corpo = no_servo(*eixo_servo, furos_da_carcaca(-sv.apoio_cima, 30.0))
+    s -= furos_corpo
     # batente, quase do diâmetro do prato do punho: é o que apoia no piso do
     # antebraço por baixo. Pescoço: passa pelo furo do piso e é preso no prato
     s += disco((0, ys, z_palma - P.TETO_PALMA), (0, 0, 1), P.BATENTE_MAO, P.TETO_PALMA)
     s += disco((0, ys, z_palma - 1), (0, 0, 1), P.D_PESCOCO_MAO, z_prato - z_palma + 1)
+    # os quatro parafusos do punho sobem de dentro do bolso, pelo teto e pelo
+    # pescoço, até o disco do servo do punho
+    s -= furos_punho(ys, z_palma, z_prato)[0]
     p.append(Peca("Palma", s, "casca", g, chave_massa="garra", impressa=True, elo=4))
     p.append(Peca("Tampa da palma", tampa, "casca", g, chave_massa="garra", impressa=True, elo=4))
-    p += servo("Servo da garra", (x_face, ys, z_eixo), (1, 0, 0), g, ref=(0, 0, -1), elo=4)
-    p.append(Peca("Pino dos dedos", disco((-x_fora, ys, z_eixo), (1, 0, 0), 4.0,
-                                          x_fora - x_face - 0.3), "flange", g, elo=4))
+    p += servo("Servo da garra", *eixo_servo[:2], g, ref=eixo_servo[2], elo=4, tras=True)
 
     # pente: dois braços, a barra e os quatro dedos
     # nem os braços nem a barra passam da face dos dedos do lado do polegar:
@@ -631,7 +732,16 @@ def mao(ys, z_palma, z_prato, g):
     barra = _setor(r1, 270 - frente, 270 + P.BARRA_PENTE[1]) - Circle(r0)
     s = (_perfil_yz(x_braco, x_fora, centro * braco_) + _perfil_yz(-x_fora, -x_braco, centro * braco_)
          + _perfil_yz(-x_fora, x_fora, centro * barra))
-    s -= furo((-(x_braco + x_fora) / 2, ys, z_eixo), (1, 0, 0), 4.2, P.BRACO_PENTE + 2)
+    # cada braço chega ao disco dele por um ressalto, que passa pela janela
+    # da palma: o da frente, no disco de saída; o de trás, no disco de trás,
+    # que gira solto no mesmo eixo. Cada um leva quatro M3 e o furo do centro
+    x_disco = x_face + sv.h_disco                              # face do disco de saída
+    x_tras = -x_face - sv.passa_disco_tras                     # face do disco de trás
+    s += disco((x_disco, ys, z_eixo), (1, 0, 0), sv.d_disco, x_braco - x_disco)
+    s += disco((-x_braco, ys, z_eixo), (1, 0, 0), sv.d_disco, x_braco + x_tras)
+    s -= no_servo(*eixo_servo, furos_do_disco(sv.h_disco, sv.h_disco + P.SOB_CABECA_DISCO, 40.0))
+    z_tras = -sv.altura - sv.passa_disco_tras
+    s -= no_servo(*eixo_servo, furos_do_disco(z_tras, z_tras - P.SOB_CABECA_DISCO_TRAS, -80.0))
     largura, vao, dobra = P.DEDO[0], P.VAO_DEDOS, P.DOBRA_DEDOS
     z_no = z_eixo - P.NO_DEDO                                   # nó do meio de cada dedo
     for i, ponta in enumerate(P.PONTAS_DEDOS):                  # do indicador ao mínimo
@@ -654,6 +764,9 @@ def mao(ys, z_palma, z_prato, g):
     s += caixa((2, x_palma), (ys - my - P.BASE_POLEGAR[0], ys - my + 2),
                (z_eixo - P.BASE_POLEGAR[1], z_palma - 3), raio=2, so_vertical=False)
     s -= bolso
+    s -= furos_corpo
+    # a raiz dele chega à janela do disco de saída: fica com a mesma folga
+    s -= furo((x_face, ys, z_eixo), (1, 0, 0), sv.d_disco + 1.0, 2 * sv.assento + 2)
     p.append(Peca("Polegar", s, "estrutura", g, chave_massa="garra", impressa=True, elo=4))
     return p
 
@@ -897,6 +1010,24 @@ def braco():
     calha -= furo((0, ys, z_piso), (0, 0, 1), P.D_PESCOCO_MAO + 2 * P.FOLGA_PUNHO, 4 * P.PISO_PUNHO)
     calha -= caixa((14, 26), (ys - 8, ys + 8), (z_servo - 1, z_travessa + P.TRAVESSA_PUNHO + 1))
     calha -= furo((-12, ys, z_teto), (0, 0, 1), 12.0, 4 * P.TETO_ANTEBRACO)
+    # o servo é preso na prateleira por dois parafusos de 2 mm, nos furos de
+    # trás da tampa de cima dele, que fica virada para baixo. A cabeça fica
+    # por baixo da prateleira, e a chave entra por dois furos no piso. Em
+    # volta de cada furo, um pilar sobe da prateleira até a carcaça
+    eixo_punho = ((0, ys, z_servo), (0, 0, -1), None)
+    calha += no_servo(*eixo_punho, pilares_do_servo(-sv.apoio_cima, 0.0, quais=(2, 3)))
+    calha -= no_servo(*eixo_punho, furos_da_carcaca(-sv.apoio_cima, P.PRATELEIRA_PUNHO + 1.0,
+                                                    quais=(2, 3)))
+    if FUROS:
+        for lado in (1, -1):
+            calha -= furo((-sv.furos_cima[1], ys + lado * sv.meio_furos, z_piso + P.PISO_PUNHO / 2),
+                          (0, 0, 1), P.ACESSO_PUNHO, P.PISO_PUNHO + 2)
+    # rebaixo na travessa para a ponta do pino de trás do servo, e a janela
+    # por onde os plugues chegam aos conectores, que ficam virados para cima
+    calha -= disco((0, ys, z_travessa - 0.5), (0, 0, 1), P.D_PINO_TRAS_SERVO, 1.5)
+    u0, u1, meia_j = P.JANELA_PLUGUE_SERVO
+    calha -= caixa((-u1, -u0), (ys - meia_j, ys + meia_j),
+                   (z_travessa - 0.5, z_travessa + P.TRAVESSA_PUNHO + 0.5))
     s += calha
     s -= fl_cot
     p.append(Peca("Antebraço", s, "estrutura", g, chave_massa="antebraco",
@@ -908,8 +1039,9 @@ def braco():
                   impressa=True, elo=4))
     p += servo("Servo do punho", (0, ys, z_servo), (0, 0, -1), g, elo=4)
     # prato do punho: preso no disco do servo, por dentro da calha
-    p.append(Peca("Prato do punho", disco((0, ys, z_prato), (0, 0, 1), *P.PRATO_PUNHO),
-                  "estrutura", g, chave_massa="garra", impressa=True, elo=4))
+    s = disco((0, ys, z_prato), (0, 0, 1), *P.PRATO_PUNHO)
+    s -= furos_punho(ys, z_palma, z_prato)[1]
+    p.append(Peca("Prato do punho", s, "estrutura", g, chave_massa="garra", impressa=True, elo=4))
 
     p += mao(ys, z_palma, z_prato, g)
     return p
@@ -1143,6 +1275,17 @@ def estrutura_peito():
     # lugar do servo do pescoço e do pescoço, que gira
     s -= caixa((x_servo - 2.0 - STS3215.comprimento - 1.0, x_servo - 1.0), (-meia, meia),
                (z_servo, 800))
+    # o servo é preso na prateleira por quatro parafusos de 2 mm, de baixo
+    # para cima, nos furos da tampa de baixo dele; em volta de cada furo um
+    # pilar sobe até a carcaça. A prateleira tem um rebaixo para a ponta do
+    # pino de trás e uma janela por onde os plugues entram nos conectores
+    eixo_giro = ((0, 0, P.Z_PESCOCO + 5), (0, 0, 1), None)
+    z_apoio = -STS3215.altura + STS3215.apoio_baixo
+    s += no_servo(*eixo_giro, pilares_do_servo(z_apoio, -STS3215.altura, embaixo=True))
+    s -= no_servo(*eixo_giro, furos_da_carcaca(z_apoio, -STS3215.altura - e - 1.0, embaixo=True))
+    s -= disco((0, 0, z_servo - 1.0), (0, 0, 1), P.D_PINO_TRAS_SERVO, 1.5)
+    u0, u1, meia_j = P.JANELA_PLUGUE_SERVO
+    s -= caixa((-u1, -u0), (-meia_j, meia_j), (z_servo - e - 1.0, z_servo + 0.5))
     s -= Pos(0, 0, P.Z_PESCOCO - 6) * Cylinder(20.0, 60, align=BAIXO)
     # de cada lado a banheira é fechada por uma tampa inteira, da face do
     # atuador para fora; o disco do ombro fica nela
@@ -1229,9 +1372,9 @@ def tronco():
     p.append(Peca("Pescoço", pesc, "estrutura", g, massa=m_pesc, impressa=True, elo=1))
     corpo, saida = servo("Servo do pescoço, giro", (0, 0, P.Z_PESCOCO + 5), (0, 0, 1), g)
     p += [corpo, replace(saida, elo=1)]
-    corpo, saida = servo("Servo do pescoço, inclinação", (0, P.Y_INCLINA, zc), (0, 1, 0), g,
-                         ref=(0, 0, -1))
-    p += [replace(corpo, elo=1), replace(saida, elo=2)]
+    corpo, saida, tras = servo("Servo do pescoço, inclinação", (0, P.Y_INCLINA, zc), (0, 1, 0),
+                               g, ref=(0, 0, -1), tras=True)
+    p += [replace(corpo, elo=1), replace(saida, elo=2), replace(tras, elo=2)]
     est = estrutura_cabeca()
     m_est = est.volume / 1e6 * P.DENSIDADE["PA-CF"]
     p.append(Peca("Estrutura da cabeça", est, "estrutura", g, massa=m_est, impressa=True, elo=2))
@@ -1279,7 +1422,7 @@ def servo_inclinacao():
     """Corpo do servo de inclinação da cabeça, que fica de pé: (x, y, z)."""
     s = STS3215
     return ((-s.largura / 2, s.largura / 2), (P.Y_INCLINA - s.altura, P.Y_INCLINA),
-            (P.Z_INCLINA - s.eixo_do_centro, P.Z_INCLINA + s.comprimento - s.eixo_do_centro))
+            (P.Z_INCLINA - s.frente, P.Z_INCLINA + s.tras))
 
 
 def prato_cabeca():
@@ -1295,9 +1438,10 @@ def pescoco():
     baixo para cima: a coluna, aparafusada no disco do servo de giro e mais
     fina na frente, e a bola, centrada no eixo de inclinação. O servo de inclinação entra por
     cima num bolso da bola, com o disco de saída para a esquerda; desse lado
-    a bola é cortada reta, rente ao servo. Do outro lado ela tem uma parede
-    atrás do servo, onde entra o pino de apoio da cabeça. Atrás, um canal
-    leva os cabos da cabeça para baixo.
+    a bola continua 3 mm além do servo e dela sobe um garfo, em que o servo é
+    aparafusado. Do outro lado ela tem uma parede atrás do servo, com uma
+    janela para o disco de trás dele. Atrás, um canal leva os cabos da cabeça
+    para baixo.
     A bola é o que se vê por baixo da cabeça: como o centro dela é o eixo de
     inclinação, ela fica no lugar quando a cabeça inclina."""
     (x0, x1), (y0, y1), (z0, _) = servo_inclinacao()
@@ -1324,24 +1468,54 @@ def pescoco():
     largura, fundura = P.CANAL_PESCOCO
     s -= caixa((-P.RAIO_PESCOCO - 1.0, max(fundura - P.RAIO_PESCOCO, x0)),
                (-largura / 2, largura / 2), (z_base + 6, 900))
+    # garfo: do lado do disco de saída a bola continua para fora, e dela
+    # sobem dois dentes, um de cada lado do eixo. O servo é preso neles por
+    # quatro parafusos de 2 mm, nos furos da tampa de cima; em volta de cada
+    # furo um pilar vai até a carcaça. Entre os dentes fica o rasgo por onde
+    # o eixo passa quando o servo entra por cima, sem o disco. A tampa de
+    # baixo, do outro lado, fica livre: é nela que estão os conectores
+    sv = STS3215
+    eixo_inclina = ((0, P.Y_INCLINA, zc), (0, 1, 0), (0, 0, -1))
+    alto, esp, rasgo, meia = P.GARFO_PESCOCO
+    ya, yb = y1 + 0.3, y1 + 0.3 + esp
+    garfo = bola & caixa((-100, 100), (y1 - 0.6, yb), (700, zc + 6))
+    dentes = caixa((-meia, meia), (ya, yb), (zc, zc + alto))
+    garfo += fillet(dentes.edges().filter_by(Axis.Y), 3.0)
+    garfo += no_servo(*eixo_inclina, pilares_do_servo(-sv.apoio_cima, 0.5))
+    garfo -= caixa((-rasgo / 2, rasgo / 2), (y1 - 1.0, yb + 1.0), (zc, 900))
+    garfo -= furo((0, (y1 + yb) / 2, zc), (0, 1, 0), sv.d_disco + 1.0, yb - y1 + 2.0)
+    s += garfo
+    s -= no_servo(*eixo_inclina, furos_da_carcaca(-sv.apoio_cima, 30.0))
+    # janela do disco de trás do servo na parede da bola, por onde a chapa da
+    # direita da cabeça chega a ele
+    s -= furo((0, y0 - P.PAREDE_BOLA / 2, zc), (0, 1, 0), sv.d_disco + 1.0, P.PAREDE_BOLA + 2)
+    # a coluna é presa no disco do servo de giro por três M3, apertados por
+    # cima, pelo fundo do bolso do servo de inclinação, antes de ele entrar.
+    # Falta o da frente: o furo dele abriria na garganta
+    z_giro = P.Z_PESCOCO + 5
+    s -= no_servo((0, 0, z_giro), (0, 0, 1), None,
+                  furos_do_disco(sv.h_disco, sv.h_disco + P.SOB_CABECA_DISCO, z0 - z_giro,
+                                 giro=90.0, quais=(0, 1, 2), z_centro=sv.h_disco + 3.5))
     return s
 
 
 def estrutura_cabeca():
     """Peça que inclina com a cabeça. Duas chapas descem até o eixo de
     inclinação, uma de cada lado do pescoço: a da esquerda é aparafusada no
-    disco de saída do servo, a da direita gira num pino preso na bola. Em
+    disco de saída do servo, a da direita no disco de trás dele, que gira
+    solto no mesmo eixo. Em
     cima elas são unidas pelo prato, que passa por cima do servo e vai até a
     casca: é nele que a casca da cabeça, a câmera e o alto-falante são presos."""
     (_, _), (y0, y1), _ = servo_inclinacao()
     zc, e = P.Z_INCLINA, P.CHAPA_CABECA
     z0, z1 = prato_cabeca()
     centro = Pos(*centro_da_cabeca())
-    y_disco = y1 + STS3215.h_disco                       # face de fora do disco de saída
-    y_pino = y0 - P.PAREDE_BOLA - P.FOLGA_BOLA           # face de dentro da chapa do pino
-    s = disco((0, y_disco, zc), (0, 1, 0), STS3215.d_disco + 2, e)
+    sv = STS3215
+    y_disco = y1 + sv.assento                            # face de dentro da chapa da esquerda
+    y_pino = y0 - P.PAREDE_BOLA - P.FOLGA_BOLA           # face de dentro da chapa da direita
+    s = disco((0, y_disco, zc), (0, 1, 0), sv.d_disco + 2, e)
     s += caixa((-10, 10), (y_disco, y_disco + e), (zc, z1))
-    s += disco((0, y_pino, zc), (0, -1, 0), 12, e)
+    s += disco((0, y_pino, zc), (0, -1, 0), sv.d_disco + 2, e)
     s += caixa((-6, 6), (y_pino - e, y_pino), (zc, z1))
     s += (centro * ovo(P.PAREDE_CABECA + 0.5)) & caixa((-200, 200), (-200, 200), (z0, z1))
     s &= centro * ovo(1.0)
@@ -1358,6 +1532,20 @@ def estrutura_cabeca():
     # passagem dos cabos, entre o servo e o alto-falante: vai até a face de
     # dentro da guia
     s -= caixa((-math.sqrt(r * r - (z0 - zc) ** 2), -6), (-8, 8), (z0 - 1, z1 + 1))
+    # cada chapa chega ao disco dela por um ressalto: a da esquerda, ao disco
+    # de saída, por dentro do garfo do pescoço; a da direita, ao disco de
+    # trás, pela janela da parede da bola. Três M3 em cada uma, o de cima e os dois do lado: o de baixo
+    # ficaria com a cabeça para fora da casca da cabeça
+    eixo_inclina = ((0, P.Y_INCLINA, zc), (0, 1, 0), (0, 0, -1))
+    y_saida = y1 + sv.h_disco
+    y_tras = y0 - sv.passa_disco_tras
+    s += disco((0, y_saida, zc), (0, 1, 0), sv.d_disco, y_disco - y_saida)
+    s += disco((0, y_pino, zc), (0, 1, 0), sv.d_disco, y_tras - y_pino)
+    s -= no_servo(*eixo_inclina, furos_do_disco(sv.h_disco, sv.h_disco + P.SOB_CABECA_DISCO, 20.0,
+                                                giro=90.0, quais=(0, 1, 2)))
+    z_tras = -sv.altura - sv.passa_disco_tras
+    s -= no_servo(*eixo_inclina, furos_do_disco(z_tras, z_tras - P.SOB_CABECA_DISCO_TRAS, -60.0,
+                                                giro=90.0, quais=(0, 1, 2)))
     return s
 
 
