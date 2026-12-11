@@ -35,6 +35,10 @@ Gerado por `cad/cabos.py`. Vale para o braço esquerdo; o direito é espelhado. 
 | Derivação do atuador do cotovelo | garfo do cotovelo | 34 mm | não |
 | Garfo: cabo dos servos, por trás do cotovelo | garfo do cotovelo | 31 mm | não |
 | Solto, cotovelo (esticado) | antebraço | 75 mm | não |
+| Antebraço: do furo do teto ao plugue do servo do punho | antebraço | 31 mm | não |
+| Antebraço: do plugue do servo do punho à presilha do punho, ao lado do servo | antebraço | 59 mm | não |
+| Solto, punho (esticado) | antebraço | 5 mm | não |
+| Mão: do rasgo do prato do punho ao plugue do servo dos dedos | mão | 47 mm | não |
 
 ## Trechos presos, com as juntas no curso
 
@@ -52,6 +56,22 @@ O trecho é conferido esticado, que é como ele fica nas pontas do curso. No mei
 | Braço, giro | -90° a 90° | 38 e 39 mm | 41 mm | 2 mm | 3 mm | não |
 | Cotovelo | 0° a 120° | 75 e 133 mm | 138 mm | 60 mm | 63 mm | não |
 
+## Punho: o cabo do servo dos dedos
+
+No modelo o punho não é uma junta que se mexe: aqui a mão foi girada à parte, de 30 em 30°. Giro positivo: para a esquerda, visto de cima. O trecho solto é conferido esticado contra o antebraço e contra a mão girada; o trecho preso na mão gira com ela e é conferido contra o antebraço.
+
+| Giro da mão | Trecho solto, esticado | Atravessa alguma peça? |
+|---|---|---|
+| -90° | 27,1 mm | não |
+| -60° | 18,9 mm | não |
+| -30° | 10,6 mm | não |
+| +0° | 5,0 mm | não |
+| +30° | 10,6 mm | não |
+| +60° | 18,9 mm | não |
+| +90° | 27,1 mm | não |
+
+Cortar o trecho solto com 30 mm. Com a mão no meio do giro sobram 25 mm, que fazem um laço para cima, no vão entre o servo do punho e a tampa do antebraço. O modelo não desenha esse laço.
+
 ## Cabos e cascas
 
 A casca é tratada como uma parede de 1 mm por dentro do contorno de fora. Cada trecho foi conferido contra a casca da própria peça e contra a da peça vizinha, esta com a junta em sete pontos do curso. Onde a casca tem uma abertura, não há parede. As pontas de cada casca ficam de fora: na prévia elas são volumes fechados, e de verdade são abertas para a peça vizinha. É pela ponta de cima do antebraço que o cabo dos servos entra nele.
@@ -64,4 +84,5 @@ Nenhum trecho entra na parede de nenhuma casca.
 - **Giro do braço**: embaixo do cubo do garfo os fios passam deitados, com 3,1 mm de altura, entre o atuador do cotovelo, que chega a 593,5 mm de altura, e o fundo do cubo, a 602,0 mm. Do lado do tronco eles sobem até o rasgo do piso por cima da reserva do plugue do cotovelo.
 - **Plugue do cotovelo**: aponta 36° para trás a partir de cima. Reto para cima ele ficaria no caminho dos fios do giro; mais para trás, a reserva de 12 mm para o plugue e a curva do cabo sai da cotoveleira. Nesta direção ela cabe inteira, sem sobra: a medir com o atuador na mão.
 - **Canaleta da cunha**: curva de 7 mm de raio no meio, fixa, para os fios soltos.
+- **Punho**: quando a mão gira para a esquerda, o cabo enrolado no prato passa entre a borda dele e a aba do piso do lado do tronco, num vão de 2,0 mm, para fios de 1,3 mm, um em cima do outro. No pescoço da mão o cabo fica num rasgo de 3,6 mm de largura, 3,0 mm para os três fios juntos.
 

@@ -1254,14 +1254,21 @@ def conta_braco(c):
     r.append(("Antebraço", f"piso do punho, de {num(P.PISO_PUNHO)} mm, na faixa ao lado do furo do "
               "lado do tronco, com a aba: flexão com a força do prato ou do batente",
               par * 2 * R_FURO_PUNHO / 8 / f["w"], PLANO, "MPa"))
+    # o rasgo do cabo do servo dos dedos corta o prato e o pescoço da mão. Na
+    # conta ele cai sempre no pior lugar: dentro do quarto do anel que apoia
     quarto = math.pi * ((P.PRATO_PUNHO[0] / 2) ** 2 - R_FURO_PUNHO ** 2) / 4
-    r.append(("Prato do punho", "apoio no piso, num quarto do anel: pressão", par / quarto,
-              ESMAGA, "MPa"))
-    r.append(("Prato do punho", "borda além do pescoço da mão: flexão",
+    largura_rasgo, fundo_rasgo = P.RASGO_CABO_PUNHO[1], P.RASGO_CABO_PUNHO[2]
+    rasgo_prato = largura_rasgo * (P.PRATO_PUNHO[0] / 2 - R_FURO_PUNHO) + 2.5 * 2.0   # com a boca
+    r.append(("Prato do punho", "apoio no piso, num quarto do anel, descontado o rasgo do cabo: "
+              "pressão", par / (quarto - rasgo_prato), ESMAGA, "MPa"))
+    r.append(("Prato do punho", "borda além do pescoço da mão, descontado o rasgo do cabo: flexão",
               par * (R_APOIO_PUNHO - P.D_PESCOCO_MAO / 2)
-              / w_ret(math.pi / 2 * P.D_PESCOCO_MAO / 2, P.PRATO_PUNHO[1]), PLANO, "MPa"))
-    r.append(("Mão", "pescoço, descontados quatro furos de parafuso: tração (entre camadas)",
-              par / (math.pi * P.D_PESCOCO_MAO ** 2 / 4 - 4 * math.pi * P.D_FURO_M3 ** 2 / 4),
+              / w_ret(math.pi / 2 * P.D_PESCOCO_MAO / 2 - largura_rasgo, P.PRATO_PUNHO[1]),
+              PLANO, "MPa"))
+    r.append(("Mão", "pescoço, descontados quatro furos de parafuso e o rasgo do cabo: tração "
+              "(entre camadas)",
+              par / (math.pi * P.D_PESCOCO_MAO ** 2 / 4 - 4 * math.pi * P.D_FURO_M3 ** 2 / 4
+                     - largura_rasgo * (P.D_PESCOCO_MAO / 2 - fundo_rasgo)),
               CAMADAS, "MPa"))
     # os quatro M3 que prendem a mão e o prato no disco do servo: os dois do
     # lado para onde a mão é forçada levam a força do batente
@@ -1325,10 +1332,16 @@ def conta_braco(c):
     # a mão forçada de lado: o momento passa das paredes da palma para o
     # pescoço pelo teto, que tem o bolso do servo por baixo
     momento = forca * (m["z_teto"] - Z_MAO)
+    # do lado de trás a passagem do plugue e o rasgo do cabo tiram um canto
+    # dessa faixa: da borda dela até onde o rasgo acaba, na linha em que a
+    # passagem termina. O rasgo só corta 4 dos 6 mm, mas é descontado inteiro
+    x_fim = -(STS3215.altura / 2 + 0.3) - P.CANAL_CABO_MAO[0] + P.PASSAGEM_TETO_MAO[0]
+    tirado = P.D_PESCOCO_MAO / 2 + x_fim + P.RASGO_CABO_PUNHO[1] / 2 * math.sqrt(2)
     r.append(("Palma", f"teto de {num(P.TETO_PALMA)} mm por cima do servo, entre a parede e o "
-              "pescoço da mão, com a mão forçada de lado: flexão",
+              "pescoço da mão, do lado em que passam o plugue e o cabo do servo dos dedos, com a "
+              "mão forçada de lado: flexão",
               momento / (1.178 * P.D_PESCOCO_MAO / 2) * m["vao_teto"]
-              / w_ret(P.D_PESCOCO_MAO, P.TETO_PALMA), PLANO, "MPa"))
+              / w_ret(P.D_PESCOCO_MAO - tirado, P.TETO_PALMA), PLANO, "MPa"))
     # os rebaixos das cabeças dos M3 do punho ficam no teto, mas todos dentro
     # do círculo do pescoço da mão, que é maciço por cima deles: a seção que
     # manda continua sendo a da borda do pescoço, a da linha acima

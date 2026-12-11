@@ -23,7 +23,7 @@ from build123d import (Axis, Box, CenterOf, Circle, Cone, Cylinder, Plane, Polyg
 
 from . import parametros as P
 from .atuadores import (BAIXO, RS00, RS06, STS3215, envelope, furos_carcaca, furos_flange,
-                        furos_pinos, modelo, modelo_servo, zona_plugue)
+                        furos_pinos, modelo, modelo_servo, zona_plugue, zona_plugue_servo)
 from .perfil import (R_PEITO, Z_ALTO_PEITO, Z_PEITO, faixa_cintura, perfil_antebraco,
                      perfil_bacia, perfil_braco, perfil_canela, perfil_coxa, perfil_gola_braco,
                      perfil_peito, secao, z_giro_braco)
@@ -142,9 +142,12 @@ def atuador(nome, a, origem, eixo, grupo, ref=None, elo_corpo=0, elo_flange=0):
     return p
 
 
-def servo(nome, origem, eixo, grupo, ref=None, elo=0, tras=False):
+def servo(nome, origem, eixo, grupo, ref=None, elo=0, tras=False, plugues=()):
     """tras: com o disco de trás. Ele só fica nos servos em que a peça movida
-    é presa dos dois lados (dedos e cabeça); nos outros é tirado."""
+    é presa dos dois lados (dedos e cabeça); nos outros é tirado.
+    plugues: os conectores em que entra um plugue (1: o do lado +Y do servo;
+    -1: o outro). O espaço deles vira uma peça à parte, como nos atuadores,
+    para entrar nos testes de colisão."""
     corpo, disco_saida, disco_tras = modelo_servo()
     p = [
         Peca(nome, colocar(corpo, origem, eixo, ref), "atuador", grupo,
@@ -155,6 +158,9 @@ def servo(nome, origem, eixo, grupo, ref=None, elo=0, tras=False):
     if tras:
         p.append(Peca(nome + " (disco de trás)", colocar(disco_tras, origem, eixo, ref),
                       "flange", grupo, elo=elo))
+    if plugues:
+        p.append(Peca(nome + " (plugue)", colocar(zona_plugue_servo(plugues), origem, eixo, ref),
+                      "atuador", grupo, elo=elo))
     return p
 
 
@@ -275,6 +281,19 @@ def furos_punho(ys, z_palma, z_prato):
         prato.append(Pos(dx, ys + dy, 0) * _cil(0, 0, z_prato - 0.5, z_disco + 0.5, P.D_FURO_M3))
     prato.append(Pos(0, ys, 0) * _cil(0, 0, z_prato - 0.5, z_disco + 0.5, P.D_CENTRO_DISCO))
     return palma, prato
+
+
+def rasgo_cabo_punho(ys, z0, z1, r1, boca=0.0):
+    """Rasgo do cabo do servo dos dedos no punho esquerdo, de z0 a z1: radial,
+    do raio do fundo até r1. Com boca, ele abre esse tanto para cada lado nos
+    últimos 2,5 mm, para o cabo não dobrar na quina quando enrola no prato."""
+    graus, largura, r0 = P.RASGO_CABO_PUNHO
+    m = largura / 2
+    pts = [(r0, -m), (r1, -m), (r1, m), (r0, m)]
+    if boca:
+        pts = [(r0, -m), (r1 - 2.5, -m), (r1, -m - boca), (r1, m + boca), (r1 - 2.5, m), (r0, m)]
+    desenho = Pos(0, ys) * Rot(0, 0, graus) * Polygon(*pts, align=None)
+    return extrude(Plane.XY.offset(z0) * desenho, amount=z1 - z0, dir=(0, 0, 1))
 
 
 def radial_y(centro, graus, r0, r1, largura, y0, y1):
@@ -691,8 +710,25 @@ def mao(ys, z_palma, z_prato, g):
                   (ys - sv.largura / 2 - 0.3, ys + sv.largura / 2 + 0.3), z_bolso)
     # o servo entra pelas costas da mão, e uma tampa fecha
     costas = caixa((-x_face - 0.3, x_face + 0.3), (ys + sv.largura / 2 + 0.3, ys + 30), z_bolso)
+    # cabo do servo dos dedos. O servo entra já com o plugue ligado, no
+    # conector do lado da coxa. Um rebaixo na parede de trás, aberto para as
+    # costas, dá lugar ao plugue e à curva dos fios; a tampa fecha a ponta
+    # dele. Dali os fios sobem ao lado do ressalto de baixo do servo, num
+    # canal raso, e atravessam o teto por uma passagem do tamanho do plugue,
+    # encostada na parede do lado da coxa
+    x_parede, y_parede = -x_face - 0.3, ys - sv.largura / 2 - 0.3
+    fundo, abaixo, acima = P.REBAIXO_PLUGUE_MAO
+    z_rebaixo = (z_eixo + sv.conectores[0] - abaixo, z_eixo + sv.conectores[1] + acima)
+    rebaixo = caixa((x_parede - fundo, x_parede + 0.1), (y_parede, ys + 30), z_rebaixo)
+    costas += rebaixo & caixa((-100, 100), (ys + sv.largura / 2 + 0.3, ys + 30), (0, 900))
+    fundo_canal, largura_canal = P.CANAL_CABO_MAO
+    canal = caixa((x_parede - fundo_canal, x_parede + 0.1), (y_parede, y_parede + largura_canal),
+                  (z_rebaixo[1] - 0.1, z_bolso[1] + 0.1))
+    comprimento_passagem, largura_passagem = P.PASSAGEM_TETO_MAO
+    passagem = caixa((x_parede - fundo_canal, x_parede - fundo_canal + comprimento_passagem),
+                     (y_parede, y_parede + largura_passagem), (z_bolso[1] - 0.1, z_palma + 1))
     tampa = s & costas
-    s = s - bolso - costas
+    s = s - bolso - costas - rebaixo - canal
     # janelas dos dois discos do servo, o de saída e o de trás: é por elas
     # que os braços do pente chegam aos discos
     for lado in (1, -1):
@@ -717,9 +753,15 @@ def mao(ys, z_palma, z_prato, g):
     # os quatro parafusos do punho sobem de dentro do bolso, pelo teto e pelo
     # pescoço, até o disco do servo do punho
     s -= furos_punho(ys, z_palma, z_prato)[0]
+    # passagem do cabo no teto e rasgo no pescoço, por onde ele sobe até o
+    # prato do punho; o rasgo começa dentro do teto, onde encontra a passagem
+    s -= passagem
+    s -= rasgo_cabo_punho(ys, z_palma - P.TETO_PALMA + 2.0, z_prato + 1.0,
+                          P.D_PESCOCO_MAO / 2 + 3.0)
     p.append(Peca("Palma", s, "casca", g, chave_massa="garra", impressa=True, elo=4))
     p.append(Peca("Tampa da palma", tampa, "casca", g, chave_massa="garra", impressa=True, elo=4))
-    p += servo("Servo da garra", *eixo_servo[:2], g, ref=eixo_servo[2], elo=4, tras=True)
+    p += servo("Servo da garra", *eixo_servo[:2], g, ref=eixo_servo[2], elo=4, tras=True,
+               plugues=(-1,))
 
     # pente: dois braços, a barra e os quatro dedos
     # nem os braços nem a barra passam da face dos dedos do lado do polegar:
@@ -994,7 +1036,9 @@ def braco():
     # travessa, em cima; dois colares, um em cada ponta, seguram os lados dele
     r_prato = P.PRATO_PUNHO[0] / 2
     meio = caixa((-200, 200), (y_tampa, ys + 100), (z_piso, z_teto))
-    calha += fora & meio & caixa((-200, -(r_prato + 1.5)), (ys - 100, ys + 100),
+    # (ela começa 2,5 mm atrás do prato: é por ali que o cabo do servo dos
+    # dedos passa quando enrola na borda dele)
+    calha += fora & meio & caixa((-200, -(r_prato + 2.5)), (ys - 100, ys + 100),
                                  (z_servo - P.PRATELEIRA_PUNHO, z_servo))
     calha += fora & meio & caixa((-200, 200), (ys - 100, ys + 100),
                                  (z_servo, z_servo + P.COLAR_PUNHO))
@@ -1037,10 +1081,14 @@ def braco():
          ) - fundo_do_braco
     p.append(Peca("Tampa do antebraço", s, "estrutura", g, chave_massa="antebraco",
                   impressa=True, elo=4))
-    p += servo("Servo do punho", (0, ys, z_servo), (0, 0, -1), g, elo=4)
-    # prato do punho: preso no disco do servo, por dentro da calha
+    p += servo("Servo do punho", (0, ys, z_servo), (0, 0, -1), g, elo=4, plugues=(1, -1))
+    # prato do punho: preso no disco do servo, por dentro da calha. O rasgo é
+    # a continuação do rasgo do pescoço da mão: o cabo do servo dos dedos sai
+    # por ele, de lado, na altura do prato
     s = disco((0, ys, z_prato), (0, 0, 1), *P.PRATO_PUNHO)
     s -= furos_punho(ys, z_palma, z_prato)[1]
+    s -= rasgo_cabo_punho(ys, z_prato - 1.0, z_prato + P.PRATO_PUNHO[1] + 1.0, r_prato + 0.5,
+                          boca=2.0)
     p.append(Peca("Prato do punho", s, "estrutura", g, chave_massa="garra", impressa=True, elo=4))
 
     p += mao(ys, z_palma, z_prato, g)
@@ -1370,11 +1418,15 @@ def tronco():
     pesc = pescoco()
     m_pesc = pesc.volume / 1e6 * P.DENSIDADE["PA-CF"]
     p.append(Peca("Pescoço", pesc, "estrutura", g, massa=m_pesc, impressa=True, elo=1))
-    corpo, saida = servo("Servo do pescoço, giro", (0, 0, P.Z_PESCOCO + 5), (0, 0, 1), g)
-    p += [corpo, replace(saida, elo=1)]
-    corpo, saida, tras = servo("Servo do pescoço, inclinação", (0, P.Y_INCLINA, zc), (0, 1, 0),
-                               g, ref=(0, 0, -1), tras=True)
-    p += [replace(corpo, elo=1), replace(saida, elo=2), replace(tras, elo=2)]
+    # plugues: os dois do servo de giro, que é o primeiro da linha, e um do
+    # servo de inclinação, no conector de trás, do lado do canal dos cabos
+    corpo, saida, plugue = servo("Servo do pescoço, giro", (0, 0, P.Z_PESCOCO + 5), (0, 0, 1), g,
+                                 plugues=(1, -1))
+    p += [corpo, replace(saida, elo=1), plugue]
+    corpo, saida, tras, plugue = servo("Servo do pescoço, inclinação", (0, P.Y_INCLINA, zc),
+                                       (0, 1, 0), g, ref=(0, 0, -1), tras=True, plugues=(1,))
+    p += [replace(corpo, elo=1), replace(saida, elo=2), replace(tras, elo=2),
+          replace(plugue, elo=1)]
     est = estrutura_cabeca()
     m_est = est.volume / 1e6 * P.DENSIDADE["PA-CF"]
     p.append(Peca("Estrutura da cabeça", est, "estrutura", g, massa=m_est, impressa=True, elo=2))
@@ -1651,6 +1703,8 @@ def interferencias_plugues(pecas, minimo_mm3=1.0):
                 continue
             if q.elo == 0 and o.nome in ("Tronco", "Pelve"):
                 continue
+            if q.grupo == "tronco" and q.elo > 0 and o.nome == "Cabeça":
+                continue                # o servo de inclinação fica dentro do volume da cabeça
             if _separadas(caixa_q, o.forma.bounding_box()):
                 continue
             volume = _volume_comum(q.forma, o.forma)

@@ -72,6 +72,23 @@ ACESSO_PUNHO = 5.0           # furos no piso do punho para a chave dos dois para
 # baixo do servo: na prateleira do servo de giro do pescoço e na travessa do
 # punho. (de, até, meia largura), do eixo para trás
 JANELA_PLUGUE_SERVO = (11.2, 17.6, 11.0)
+# cabo do servo dos dedos: três fios de 26 AWG com um plugue em cada ponta.
+# O servo entra pelas costas da mão já com o plugue ligado. Um rebaixo na
+# parede de trás da palma, aberto para as costas,
+# dá lugar ao plugue e à curva dos fios: (fundura, quanto começa abaixo do
+# conector, quanto passa acima dele)
+REBAIXO_PLUGUE_MAO = (2.5, 0.35, 3.3)
+# dali os fios sobem ao lado do ressalto de baixo do servo, num canal raso da
+# mesma parede: (fundura, largura a partir da parede do lado da coxa)
+CANAL_CABO_MAO = (1.2, 5.3)
+# passagem no teto da palma, encostada na parede do lado da coxa. É do
+# tamanho do plugue, que passa por ela uma vez, na montagem: (comprimento, largura)
+PASSAGEM_TETO_MAO = (10.4, 5.0)
+# rasgo do cabo no punho, igual no pescoço da mão e no prato: (direção, em
+# graus a partir da frente, virando para a esquerda; largura; raio do fundo).
+# Fica na diagonal de trás, do lado do tronco, entre dois parafusos do punho.
+# O cabo sai pelo rasgo do prato e enrola na borda dele quando a mão gira
+RASGO_CABO_PUNHO = (225.0, 3.6, 7.6)
 # Pernas, por junta: quadril de lado, quadril da frente, giro, joelho,
 # tornozelo de lado e tornozelo da frente.
 # Plástico sob a cabeça do parafuso da carcaça. O rebaixo é o que sobra da

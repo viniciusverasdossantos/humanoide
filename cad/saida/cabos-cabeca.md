@@ -7,9 +7,9 @@ Gerado por `cad/cabos_cabeca.py`. É o caminho desenhado e conferido no modelo, 
 - Câmera: 4 fios de 26 AWG (1,3 mm), com o par de dados trançado.
 - Microfone: 4 fios iguais.
 - Alto-falante: 2 fios iguais, do amplificador, que fica no peito.
-- Servo de inclinação: 3 fios iguais. Entram no túnel pelo bolso do servo, e por isso só descem do pescoço para baixo.
+- Servo de inclinação: 3 fios iguais. Saem do plugue, do lado direito do servo, dão a volta por trás dele e entram no túnel pela boca de cima; por isso só descem do pescoço para baixo.
 - Os 10 da cabeça, juntos e redondos, com malha: cerca de 5,0 mm. Os 13 do pescoço: cerca de 5,5 mm. Deitados em duas camadas, como passam dentro do peito: 9,1 x 2,6 mm. São estimativas.
-- Fios soltos, e não cabos USB prontos: um cabo USB comum é duro demais para torcer junto com o pescoço neste comprimento. O par de dados de cada USB vai trançado. O caminho desenhado tem cerca de 18 cm, fora as duas pontas que faltam. A câmera a 480 Mbps em fio solto, sem blindagem, é para testar na bancada antes de montar; se não funcionar, a saída é um cabo USB fino e blindado, de 3 mm, e dois deles cabem lado a lado no canal do pescoço.
+- Fios soltos, e não cabos USB prontos: um cabo USB comum é duro demais para torcer junto com o pescoço neste comprimento. O par de dados de cada USB vai trançado. O caminho desenhado tem cerca de 20 cm, fora as duas pontas que faltam. A câmera a 480 Mbps em fio solto, sem blindagem, é para testar na bancada antes de montar; se não funcionar, a saída é um cabo USB fino e blindado, de 3 mm, e dois deles cabem lado a lado no canal do pescoço.
 
 ## Por onde passa
 
@@ -17,7 +17,8 @@ Gerado por `cad/cabos_cabeca.py`. É o caminho desenhado e conferido no modelo, 
 - **Pescoço**: descem pelo túnel da bola e saem atrás do pescoço, no canal que já existia.
 - **Atrás do pescoço**: vão soltos até uma presilha em cima do servo de giro, dentro do peito. A casca do peito ganha ali uma abertura de 15 x 24 mm, encostada no furo do pescoço. Com o pescoço virado o trecho enrola na coluna; com o pescoço reto ele sobra e faz um laço atrás do pescoço, que fica à vista de quem olha por trás.
 - **Dentro do peito**: seguem deitados por cima do servo de giro, por baixo da casca, e passam para as costas por um rasgo novo de 10 x 12 mm na parede de cima do peito, atrás do bolso do servo. Passam por cima da chapa das costas e acabam em cima do mini PC, no meio.
-- **Fios do servo de inclinação**: descem com os outros até a presilha do peito e ali se separam, para o servo de giro, que fica logo embaixo. O trecho da presilha ao servo não foi desenhado.
+- **Fios do servo de inclinação**: o conector fica na tampa de baixo do servo, virada para a direita do robô, e o plugue entra no de trás dos dois. Os fios saem para trás, rentes à tampa, dão a volta pelo canto de trás do servo, por cima da bola, e entram na boca do túnel com os outros. Descem com eles até a presilha do peito e ali se separam, para o servo de giro, que fica logo embaixo. O trecho da presilha ao servo de giro não foi desenhado.
+- **Plugue do servo de inclinação**: pelo modelo do fabricante, a face do conector fica 7 mm para dentro do ressalto da tampa, e o plugue deve ficar mais ou menos rente a ela. O modelo reserva 2,6 mm além do ressalto para o plugue e a curva dos fios; dali à chapa da direita da cabeça, que passa na frente, sobram 3,4 mm. O tamanho do plugue é estimativa: a medir com o cabo na mão.
 
 ## Trechos presos
 
@@ -25,6 +26,7 @@ Gerado por `cad/cabos_cabeca.py`. É o caminho desenhado e conferido no modelo, 
 |---|---|---|---|
 | Cabeça: na guia, da presilha à passagem do prato | cabeça | 39 mm | não |
 | Pescoço: túnel da bola | pescoço | 26 mm | não |
+| Pescoço: do plugue do servo de inclinação à boca do túnel | pescoço | 25 mm | não |
 | Peito: da presilha, por cima do servo e do mini PC | tronco | 36 mm | não |
 
 Cada trecho preso foi conferido contra as peças do corpo em que está preso e, com o pescoço virado 70° para cada lado e a cabeça inclinada 30° para cima e para baixo, contra as dos outros dois corpos. A casca da cabeça e o visor entram ocos, com 2 mm de parede.
@@ -63,6 +65,7 @@ As cascas brancas ainda são volumes fechados no modelo. O trecho de dentro do p
 | Rasgo da parede de cima do peito: largura | 12,0 mm | cabo de 9,1 mm |
 | Da fita ao alto do mini PC | 1,7 mm | folga |
 | Da fita ao servo de giro | 1,1 mm | folga |
+| Da reserva do plugue do servo de inclinação à chapa da direita da cabeça | 3,4 mm | folga |
 
 ## O que não foi desenhado nem conferido
 

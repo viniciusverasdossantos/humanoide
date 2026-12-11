@@ -34,6 +34,7 @@ from .esqueleto import caixa, prato_cabeca
 N_CABECA, N_SERVO = 10, 3
 D_CABECA = 5.0          # os 10 da cabeça juntos, redondos, com malha
 D_PESCOCO = 5.5         # os 13 juntos, redondos, com malha
+D_INCLINA = 3.0         # os três do servo de inclinação juntos, sem malha
 # deitados em duas camadas, como passam dentro do peito: largura e espessura
 FITA = (7 * FIO_FINO, 2 * FIO_FINO)
 
@@ -136,6 +137,24 @@ def tunel():
     return [(X_TUNEL, 0.0, Z_SAIDA), (X_TUNEL, 0.0, Z_BOCA)]
 
 
+def rabicho_inclinacao():
+    """Fios do servo de inclinação, do plugue à boca do túnel. O conector fica
+    na tampa de baixo do servo, virada para a direita do robô: os fios saem
+    do plugue para trás, rentes à tampa, dão a volta pelo canto de trás do
+    servo, por cima da bola, e descem para a boca do túnel."""
+    sv = STS3215
+    y_fio = P.Y_INCLINA - sv.altura - 0.3 - D_INCLINA / 2
+    z_con = ZC + (sv.conectores[0] + sv.conectores[1]) / 2
+    return [(-5.0, y_fio, z_con), (-10.5, y_fio + 0.1, z_con), (-14.3, -17.2, z_con - 0.5),
+            (-14.8, -12.0, z_con - 1.8), (-15.4, -7.0, z_con - 3.8), (X_TUNEL, -3.4, ZC + 8.6)]
+
+
+def folga_plugue_inclinacao():
+    """Da reserva do plugue do servo de inclinação, com os fios dobrados, à
+    chapa da direita da cabeça, que passa na frente dele quando a cabeça inclina."""
+    return P.PAREDE_BOLA + P.FOLGA_BOLA - STS3215.reserva_plugue
+
+
 def fita(folga=0.0):
     """Os cabos deitados em duas camadas, da presilha do peito até em cima do
     mini PC. Com folga, a fita sai engrossada esse tanto para todos os lados."""
@@ -160,10 +179,12 @@ def comprimento_fita():
 def presos():
     """Trechos presos: (nome, corpo, sólido, comprimento). Corpo 0: tronco;
     1: gira com o pescoço; 2: também inclina com a cabeça."""
-    g, t = guia(), tunel()
+    g, t, r = guia(), tunel(), rabicho_inclinacao()
     return [
         ("Cabeça: na guia, da presilha à passagem do prato", 2, tubo(g, D_CABECA), comprimento(g)),
         ("Pescoço: túnel da bola", 1, tubo(t, D_PESCOCO), comprimento(t)),
+        ("Pescoço: do plugue do servo de inclinação à boca do túnel", 1, tubo(r, D_INCLINA),
+         comprimento(r)),
         ("Peito: da presilha, por cima do servo e do mini PC", 0, fita(), comprimento_fita()),
     ]
 
@@ -182,6 +203,6 @@ def fios():
         f"Câmera: 4 fios de 26 AWG ({f} mm), com o par de dados trançado.",
         "Microfone: 4 fios iguais.",
         "Alto-falante: 2 fios iguais, do amplificador, que fica no peito.",
-        "Servo de inclinação: 3 fios iguais. Entram no túnel pelo bolso do servo, e por isso só "
-        "descem do pescoço para baixo.",
+        "Servo de inclinação: 3 fios iguais. Saem do plugue, do lado direito do servo, dão a volta "
+        "por trás dele e entram no túnel pela boca de cima; por isso só descem do pescoço para baixo.",
     ]

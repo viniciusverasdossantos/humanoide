@@ -29,6 +29,16 @@ FALHAS = []         # pares que o núcleo de geometria não conseguiu comparar
 ELOS = ["peito", "suporte do ombro", "braço", "garfo do cotovelo", "antebraço"]
 SOLTOS = {"Solto, lado do ombro": "Ombro, lado", "Solto, giro do braço": "Braço, giro",
           "Solto, cotovelo (esticado)": "Cotovelo"}
+# o que gira com a mão. No modelo o punho não é uma junta: aqui a mão é girada à parte
+MAO = ("Palma", "Tampa da palma", "Dedos", "Polegar", "Prato do punho", "Servo da garra",
+       "Servo da garra (disco)", "Servo da garra (disco de trás)", "Servo da garra (plugue)",
+       "Servo do punho (disco)")
+EIXO_PUNHO = Axis((0, cabos.YS, 0), (0, 0, 1))
+
+
+def sem_plugue(nome):
+    """Um trecho que acaba num plugue não é conferido contra a reserva do plugue."""
+    return ["plugue"] if "Derivação" in nome or "plugue" in nome else []
 
 
 def num(v, casas=1):
@@ -102,11 +112,12 @@ def conferir(pecas):
                "| Trecho | Vai com | Comprimento | Atravessa alguma peça? |", "|---|---|---|---|"]
     formas = []
     for nome, elo, forma, comp in cabos.trechos():
-        fora = ["plugue"] if "Derivação" in nome else []
+        fora = sem_plugue(nome)
         achados = cruza(forma, pecas, fora=fora)
         problemas += len(achados)
         texto = "não" if not achados else "; ".join(f"{n} ({num(v)} mm³)" for n, v in achados)
-        linhas.append(f"| {nome} | {ELOS[elo]} | {num(comp, 0)} mm | {texto} |")
+        onde = "mão" if nome.startswith("Mão") else ELOS[elo]
+        linhas.append(f"| {nome} | {onde} | {num(comp, 0)} mm | {texto} |")
         formas.append((nome, elo, forma))
     # trechos presos, com cada junta no curso dela: o cabo gira com a peça em
     # que está preso e não pode encostar no que fica do outro lado da junta
@@ -114,7 +125,7 @@ def conferir(pecas):
     for nome, elo, forma in formas:
         if "Solto" in nome or "Espiral" in nome:
             continue
-        fora = ["plugue"] if "Derivação" in nome else []
+        fora = sem_plugue(nome)
         for junta in range(4):
             for graus in amostras(junta)[::2]:
                 cabo = forma.rotate(eixo(junta), graus) if elo > junta else forma
@@ -152,6 +163,37 @@ def conferir(pecas):
                       f"{num(max(c['esticado'].values()), 0)} mm | {num(c['cortar'], 0)} mm | "
                       f"{num(c['sobra_repouso'], 0)} mm | {num(c['sobra_maxima'], 0)} mm | {texto} |")
     return linhas, problemas, formas
+
+
+# ---------------------------------------------------------------------- punho
+def conferir_punho(pecas):
+    """O cabo do servo dos dedos com a mão girando no punho. O trecho solto é
+    conferido contra o antebraço e contra a mão girada; o trecho preso na
+    mão gira com ela e é conferido contra o antebraço."""
+    mao = [q for q in pecas if q.nome in MAO]
+    resto = [q for q in pecas if q.nome not in MAO and q.elo == 4]
+    c = cabos.cursos_punho()
+    presos = [(n, f) for n, _, f, _ in cabos.trechos_punho() if n.startswith("Mão")]
+    linhas = ["", "## Punho: o cabo do servo dos dedos", "",
+              "No modelo o punho não é uma junta que se mexe: aqui a mão foi girada à parte, de "
+              "30 em 30°. Giro positivo: para a esquerda, visto de cima. O trecho solto é conferido "
+              "esticado contra o antebraço e contra a mão girada; o trecho preso na mão gira com "
+              "ela e é conferido contra o antebraço.", "",
+              "| Giro da mão | Trecho solto, esticado | Atravessa alguma peça? |", "|---|---|---|"]
+    problemas = 0
+    for graus in sorted(c["esticado"])[::2]:
+        giradas = [replace(q, forma=q.forma.rotate(EIXO_PUNHO, graus)) for q in mao]
+        solto = cabos.solido_punho(graus)
+        achados = cruza(solto, resto) + cruza(solto, giradas)
+        for nome, forma in presos:
+            achados += cruza(forma.rotate(EIXO_PUNHO, graus), resto, fora=sem_plugue(nome))
+        problemas += len(achados)
+        texto = "não" if not achados else "; ".join(f"{n} ({num(v)} mm³)" for n, v in achados)
+        linhas.append(f"| {graus:+.0f}° | {num(c['esticado'][graus])} mm | {texto} |")
+    linhas += ["", f"Cortar o trecho solto com {num(c['cortar'], 0)} mm. Com a mão no meio do giro "
+               f"sobram {num(c['sobra_no_meio'], 0)} mm, que fazem um laço para cima, no vão entre o "
+               "servo do punho e a tampa do antebraço. O modelo não desenha esse laço."]
+    return linhas, problemas
 
 
 # --------------------------------------------------------------------- cascas
@@ -229,6 +271,8 @@ def conferir_cascas(formas):
 def relatorio(pecas):
     e = cabos.espiral_colar()
     linhas, problemas, formas = conferir(pecas)
+    linhas_punho, n = conferir_punho(pecas)
+    problemas += n
     linhas_cascas, n = conferir_cascas(formas)
     problemas += n
     desc = cabos.folga_descida()
@@ -260,6 +304,7 @@ def relatorio(pecas):
          "por um rasgo na aba, encostada no cubo. Nos dois rasgos ela muda de direção com uma "
          "dobra a 45°, como um cabo chato.", ""]
     r += linhas
+    r += linhas_punho
     r += linhas_cascas
     r += ["", "## Pontos apertados", "",
           "- **Descida ao lado do atuador de giro**: do lado do tronco, entre o atuador e a casca "
@@ -278,8 +323,20 @@ def relatorio(pecas):
           "12 mm para o plugue e a curva do cabo sai da cotoveleira. Nesta direção ela cabe "
           "inteira, sem sobra: a medir com o atuador na mão.",
           f"- **Canaleta da cunha**: curva de {num(P.CANALETA_CUNHA[1], 0)} mm de raio no meio, "
-          "fixa, para os fios soltos.", ""]
+          "fixa, para os fios soltos.",
+          f"- **Punho**: quando a mão gira para a esquerda, o cabo enrolado no prato passa entre a "
+          f"borda dele e a aba do piso do lado do tronco, num vão de {num(folga_aba_punho())} mm, "
+          f"para fios de {num(cabos.FIO_FINO)} mm, um em cima do outro. No pescoço da mão o cabo "
+          f"fica num rasgo de {num(P.RASGO_CABO_PUNHO[1])} mm de largura, {num(cabos.D_TRES)} mm "
+          "para os três fios juntos.", ""]
     return r, problemas, formas
+
+
+def folga_aba_punho():
+    """Vão entre a borda do prato do punho e a parede de dentro da calha, do
+    lado do tronco, na altura de baixo do prato, que é onde ele é menor."""
+    cx, cy, ax, ay, n = perfil_antebraco().em(cabos.Z_PRATO)
+    return (ay - P.PELE_COXA - P.PAREDE_ANTEBRACO) - (cy - cabos.YS) - P.PRATO_PUNHO[0] / 2
 
 
 def imagem(pecas, formas):

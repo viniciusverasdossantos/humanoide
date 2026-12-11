@@ -143,11 +143,13 @@ def conferir(pecas, volumes):
     for nome, corpo, forma, comp in cabos.presos():
         # um trecho preso não muda de lugar em relação ao corpo dele: basta a
         # pose reta contra o próprio corpo, e as poses extremas contra os outros
-        achados = cruza(forma, pecas, corpos=(corpo,))
+        # um trecho que acaba num plugue não é conferido contra a reserva do plugue
+        alvo = [q for q in pecas if "(plugue)" not in q.nome] if "plugue" in nome else pecas
+        achados = cruza(forma, alvo, corpos=(corpo,))
         for giro in cabos.GIROS:
             for inclina in cabos.INCLINACOES:
                 cabo = posta(forma, corpo, giro, inclina)
-                for n, v in cruza(cabo, pecas, giro, inclina, corpos=tuple({0, 1, 2} - {corpo})):
+                for n, v in cruza(cabo, alvo, giro, inclina, corpos=tuple({0, 1, 2} - {corpo})):
                     achados.append((f"{n}, com giro de {grau(giro)} e inclinação de {grau(inclina)}", v))
         problemas += len(achados)
         linhas.append(f"| {nome} | {onde[corpo]} | {num(comp, 0)} mm | {texto(achados)} |")
@@ -219,6 +221,8 @@ def folgas():
         ("Rasgo da parede de cima do peito: largura", 2 * P.RASGO_NUCA[2], largura),
         ("Da fita ao alto do mini PC", cabos.FITA_XZ[-1][1] - espessura / 2 - (P.MINI_PC_Z + P.MINI_PC[2]), None),
         ("Da fita ao servo de giro", z_fita - espessura / 2 - cabos.Z_SERVO, None),
+        ("Da reserva do plugue do servo de inclinação à chapa da direita da cabeça",
+         cabos.folga_plugue_inclinacao(), None),
     ]
 
 
@@ -260,9 +264,18 @@ def relatorio(pecas, volumes):
           f"para as costas por um rasgo novo de {num(rb - ra, 0)} x {num(2 * meia_r, 0)} mm na parede de "
           "cima do peito, atrás do bolso do servo. Passam por cima da chapa das costas e acabam em cima "
           "do mini PC, no meio.",
-          "- **Fios do servo de inclinação**: descem com os outros até a presilha do peito e ali se "
-          "separam, para o servo de giro, que fica logo embaixo. O trecho da presilha ao servo não foi "
-          "desenhado.",
+          "- **Fios do servo de inclinação**: o conector fica na tampa de baixo do servo, virada para a "
+          "direita do robô, e o plugue entra no de trás dos dois. Os fios saem para trás, rentes à tampa, "
+          "dão a volta pelo canto de trás do servo, por cima da bola, e entram na boca do túnel com os "
+          "outros. Descem com eles até a presilha do peito e ali se separam, para o servo de giro, que "
+          "fica logo embaixo. O trecho da presilha ao servo de giro não foi desenhado.",
+          f"- **Plugue do servo de inclinação**: pelo modelo do fabricante, a face do conector fica "
+          f"{num(esqueleto.STS3215.altura - esqueleto.STS3215.face_conector, 0)} mm para dentro do "
+          "ressalto da tampa, e o plugue deve ficar mais ou menos rente a ela. O modelo reserva "
+          f"{num(esqueleto.STS3215.reserva_plugue)} mm além do ressalto para o plugue e a curva dos "
+          "fios; dali à chapa da direita da cabeça, que passa na frente, sobram "
+          f"{num(cabos.folga_plugue_inclinacao())} mm. O tamanho do plugue é estimativa: a medir com "
+          "o cabo na mão.",
           ""]
     t += linhas
     t += ["", "## Vãos do caminho", "", "| Onde | Vão | O que passa |", "|---|---|---|"]

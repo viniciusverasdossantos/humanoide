@@ -234,6 +234,12 @@ class Servo:
     # os dois conectores ficam na tampa de baixo, e o plugue entra ao longo
     # do eixo: (de, até, meia largura)
     conectores: tuple = (11.45, 16.45, 10.0)
+    # no modelo do fabricante a face do conector fica a esta altura, 7 mm para
+    # dentro do ressalto de baixo. O plugue (Molex 5264 de 3 vias) deve ficar
+    # mais ou menos rente à tampa; o modelo reserva, além do ressalto, este
+    # tanto para ele e para a curva dos fios (estimativa, a medir com o cabo)
+    face_conector: float = 28.0
+    reserva_plugue: float = 2.6
 
     @property
     def frente(self):
@@ -269,6 +275,21 @@ def furos_carcaca_servo(d, z0, z1, embaixo=False, s=STS3215):
     """Furos dos quatro parafusos de uma tampa do servo, de z0 a z1."""
     return [furo_servo(u, lado * s.meio_furos, z0, z1, d)
             for u in (s.furos_baixo if embaixo else s.furos_cima) for lado in (1, -1)]
+
+
+def zona_plugue_servo(lados=(1, -1), s=STS3215):
+    """Espaço do plugue e da curva dos fios de um ou dos dois conectores do
+    servo, nas coordenadas de modelo_servo(). lados: 1 é o conector do lado
+    +Y, -1 o do lado -Y. Fica 0,1 mm para dentro da cavidade, para não
+    encostar nas paredes dela."""
+    u0, u1, meia = s.conectores
+    zona = None
+    for lado in lados:
+        caixa = (Pos(-(u0 + u1) / 2, lado * meia / 2, 0)
+                 * _bloco_servo(-(u1 - u0) / 2 + 0.1, (u1 - u0) / 2 - 0.1, meia / 2 - 0.1,
+                                -s.altura - s.reserva_plugue, -31.7))
+        zona = caixa if zona is None else zona + caixa
+    return zona
 
 
 def modelo_servo(s=STS3215):

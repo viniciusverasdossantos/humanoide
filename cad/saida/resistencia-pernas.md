@@ -171,9 +171,9 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Antebraço | parede de fora da calha, de 8 mm embaixo do teto: flexão com a mão forçada de lado | 2,4 MPa | 14,7x | 15,08 MPa | 2,3x | 35,0 MPa |
 | Antebraço | colar de cima do servo, na faixa de 14 mm entre o bolso e a parede de fora: flexão no plano dele, com a força que a parede de fora descarrega | 1,3 MPa | mais de 20x | 8,2 MPa | 4,3x | 35,0 MPa |
 | Antebraço | piso do punho, de 5,0 mm, na faixa ao lado do furo do lado do tronco, com a aba: flexão com a força do prato ou do batente | 1,8 MPa | 19,6x | 11,3 MPa | 3,1x | 35,0 MPa |
-| Prato do punho | apoio no piso, num quarto do anel: pressão | 0,4 MPa | mais de 20x | 2,4 MPa | 14,6x | 35,0 MPa |
-| Prato do punho | borda além do pescoço da mão: flexão | 1,3 MPa | mais de 20x | 8,5 MPa | 4,1x | 35,0 MPa |
-| Mão | pescoço, descontados quatro furos de parafuso: tração (entre camadas) | 0,1 MPa | mais de 20x | 0,5 MPa | mais de 20x | 20,0 MPa |
+| Prato do punho | apoio no piso, num quarto do anel, descontado o rasgo do cabo: pressão | 0,5 MPa | mais de 20x | 3,1 MPa | 11,1x | 35,0 MPa |
+| Prato do punho | borda além do pescoço da mão, descontado o rasgo do cabo: flexão | 1,7 MPa | mais de 20x | 10,77 MPa | 3,3x | 35,0 MPa |
+| Mão | pescoço, descontados quatro furos de parafuso e o rasgo do cabo: tração (entre camadas) | 0,1 MPa | mais de 20x | 0,6 MPa | mais de 20x | 20,0 MPa |
 | Mão | cabeça abaulada de 5,7 mm de cada M3 do punho no fundo do rebaixo do teto, dois parafusos levando a força: pressão | 0,9 MPa | mais de 20x | 5,7 MPa | 6,2x | 35,0 MPa |
 | Mão | os mesmos parafusos, M3 8.8: tração | 2,9 MPa | mais de 20x | 18,59 MPa | mais de 20x | 427 MPa |
 | Prato do punho | quatro M3 no círculo de 14 mm, com o torque do servo do punho: pressão nos furos | 8,6 MPa | 4,1x | 8,6 MPa | 4,1x | 35,0 MPa |
@@ -189,7 +189,7 @@ Folga é o admissível dividido pelo valor calculado. Abaixo de 1,0x não passa.
 | Polegar | os dedos apertando a ponta dele: flexão onde ele sai do reforço da palma (entre camadas) | 0,8 MPa | mais de 20x | 5,2 MPa | 3,9x | 20,0 MPa |
 | Palma | parede do lado da coxa com o reforço e o polegar, na altura do eixo dos dedos: flexão com o polegar apertado (entre camadas) | 1,7 MPa | 12,0x | 10,49 MPa | 1,9x | 20,0 MPa |
 | Palma | parede do lado da coxa e tampa das costas, de 3,3 mm, com o corpo do servo empurrando metade da altura: flexão, como faixa apoiada nas duas bordas | 1,6 MPa | mais de 20x | 10,18 MPa | 3,4x | 35,0 MPa |
-| Palma | teto de 6,0 mm por cima do servo, entre a parede e o pescoço da mão, com a mão forçada de lado: flexão | 2,8 MPa | 12,5x | 17,76 MPa | 2,0x | 35,0 MPa |
+| Palma | teto de 6,0 mm por cima do servo, entre a parede e o pescoço da mão, do lado em que passam o plugue e o cabo do servo dos dedos, com a mão forçada de lado: flexão | 3,6 MPa | 9,7x | 22,9 MPa | 1,5x | 35,0 MPa |
 | Suporte do pé | chapa em pé de 10 x 56 mm: flexão | 11,81 MPa | 3,0x | 26,8 MPa | 1,3x | 35,0 MPa |
 | Suporte do pé | 4 parafusos M4 da aba, com porca: plástico sob arruela de 9 mm | 4,0 MPa | 8,7x | 9,1 MPa | 3,8x | 35,0 MPa |
 | Suporte do pé | parafuso M3 do flange mais puxado: plástico sob arruela de 7 mm | 9,3 MPa | 3,8x | 21,0 MPa | 1,7x | 35,0 MPa |

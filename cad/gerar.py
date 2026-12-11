@@ -97,7 +97,8 @@ def relatorio_esqueleto(zero):
     r.append("\n### Espaço para os plugues dos atuadores\n")
     plugues = esqueleto.interferencias_plugues(pecas)
     achados = achados + plugues
-    n = sum(1 for q in pecas if "(plugue)" in q.nome)
+    n_servos = sum(1 for q in pecas if "(plugue)" in q.nome and q.nome.startswith("Servo"))
+    n = sum(1 for q in pecas if "(plugue)" in q.nome) - n_servos
     if plugues:
         r.append(tabela(["Plugue", "Peça", "Volume em comum (cm³)"],
                         [[a, b, f"{v:.2f}"] for a, b, v in plugues]))
@@ -106,6 +107,15 @@ def relatorio_esqueleto(zero):
                  "lateral, perto do fundo, e o do RobStride 06, na parede da tampa de trás: "
                  "nos dois o plugue entra de lado. O modelo reserva 12 mm para o plugue e a "
                  "curva do cabo (estimativa, a medir com o cabo na mão).")
+        sv = esqueleto.STS3215
+        reserva = f"{sv.reserva_plugue:.1f}".replace(".", ",")
+        r.append(f"\nLivre também para os plugues dos {n_servos} servos pequenos. Os dois conectores "
+                 "do STS3215 ficam lado a lado na tampa de baixo; pelo modelo do fabricante a face "
+                 f"deles fica {sv.altura - sv.face_conector:.0f} mm para dentro do ressalto da tampa. "
+                 f"O modelo reserva {reserva} mm além do ressalto para o plugue e a "
+                 "curva dos fios (estimativa, a medir com o cabo na mão): nos dois conectores dos "
+                 "servos do punho e do giro do pescoço, e em um só dos servos dos dedos e da "
+                 "inclinação da cabeça, que são os últimos da linha.")
 
     r.append("\n### Interferência entre chapas de estrutura e atuadores\n")
     chapas = esqueleto.interferencias_chapas(pecas)

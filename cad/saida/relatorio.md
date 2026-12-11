@@ -28,6 +28,8 @@ Nenhuma, entre 24 componentes testados par a par, em pé.
 
 Livre para os 20 plugues, em pé. O conector do RobStride 00 fica na lateral, perto do fundo, e o do RobStride 06, na parede da tampa de trás: nos dois o plugue entra de lado. O modelo reserva 12 mm para o plugue e a curva do cabo (estimativa, a medir com o cabo na mão).
 
+Livre também para os plugues dos 6 servos pequenos. Os dois conectores do STS3215 ficam lado a lado na tampa de baixo; pelo modelo do fabricante a face deles fica 7 mm para dentro do ressalto da tampa. O modelo reserva 2,6 mm além do ressalto para o plugue e a curva dos fios (estimativa, a medir com o cabo na mão): nos dois conectores dos servos do punho e do giro do pescoço, e em um só dos servos dos dedos e da inclinação da cabeça, que são os últimos da linha.
+
 ### Interferência entre chapas de estrutura e atuadores
 
 Nenhuma, na pose neutra. O teste não cobre os servos pequenos.
@@ -76,7 +78,7 @@ Massa se impressas maciças em PA-CF. A estimativa da especificação inclui tam
 | Pé | 3 | 188 | 200 |
 | Ombro e braço | 3 | 297 | 370 |
 | Antebraço | 2 | 150 | 155 |
-| Garra | 5 | 104 | 105 |
+| Garra | 5 | 103 | 105 |
 
 ## Bancada de teste
 

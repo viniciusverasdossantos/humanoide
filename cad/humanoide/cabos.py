@@ -13,7 +13,12 @@ Cada junta é cruzada de um jeito, conforme o espaço que existe em volta dela:
   cubo do garfo e são presos no garfo quase em cima do eixo. É ali que eles
   dobram; o comprimento quase não muda;
 - cotovelo (120°): só o cabo dos servos, com um laço solto no vão entre o
-  atuador do cotovelo e o teto do antebraço.
+  atuador do cotovelo e o teto do antebraço;
+- punho (90° para cada lado): só o cabo do servo dos dedos. Ele sobe da mão
+  por um rasgo no pescoço dela, sai de lado por um rasgo do prato do punho e
+  vai solto até uma presilha no pé do vão ao lado do servo do punho. Quando
+  a mão gira, ele enrola na borda do prato; com a mão no meio, sobra e faz
+  um laço para cima, nesse vão.
 
 Entre as juntas o cabo é preso na peça. As medidas dos fios são estimativas,
 a conferir com os fios comprados.
@@ -23,7 +28,7 @@ import math
 from build123d import Box, Circle, Plane, Polygon, Pos, Rot, Spline, Vector, extrude, sweep
 
 from . import parametros as P
-from .atuadores import RS00
+from .atuadores import RS00, STS3215
 from .esqueleto import ESP, FOLGA, LIMITES_BRACO, REPOUSO_BRACO
 from .perfil import perfil_braco, perfil_gola_braco, z_giro_braco
 
@@ -35,6 +40,7 @@ LARGURA_FITA = N_GROSSOS * FIO_GROSSO + N_FINOS * FIO_FINO      # os sete lado a
 D_FEIXE = 6.5        # os sete juntos, redondos, com malha
 D_ATUADOR = 4.5      # os quatro grossos, até o plugue de um atuador
 D_SERVOS = 4.0       # os três finos
+D_TRES = 3.0         # os três finos juntos, sem malha: do servo do punho ao dos dedos
 # os sete em duas camadas: os grossos embaixo, os finos em cima
 CHATO = (N_GROSSOS * FIO_GROSSO, FIO_GROSSO + FIO_FINO)
 PASSO_ESPIRAL = FIO_GROSSO + 0.3    # de uma volta da espiral para a seguinte
@@ -62,6 +68,20 @@ R_CANALETA = RAIO + 4.0                      # o cabo na canaleta, a partir do e
 # ---- cotovelo: canto de baixo e de trás da chapa de lado do garfo, e o furo do teto do antebraço
 PRESO_GARFO = (-33.5, Y_COT - 3.0, ZC + 3.0)
 FURO_ANTEBRACO = (-12.0, YS, ZC - P.ALTO_ANTEBRACO)
+# ---- punho e mão: alturas, de baixo para cima
+Z_PALMA = P.Z_PUNHO + P.Z_PALMA                              # alto da palma
+Z_PRATO = Z_PALMA + 0.3 + P.PISO_PUNHO + P.FOLGA_PUNHO       # face de baixo do prato
+Z_MEIO_PRATO = Z_PRATO + P.PRATO_PUNHO[1] / 2
+Z_SERVO_PUNHO = Z_PRATO + P.PRATO_PUNHO[1] + STS3215.h_disco
+Z_TRAVESSA = Z_SERVO_PUNHO + STS3215.altura + 0.3 + P.TRAVESSA_PUNHO     # face de cima
+Z_EIXO_DEDOS = Z_PALMA - P.TETO_PALMA - 0.1 - STS3215.tras
+ANG_RASGO = P.RASGO_CABO_PUNHO[0]                            # direção do rasgo do punho
+R_RASGO = P.RASGO_CABO_PUNHO[2] + D_TRES / 2 + 0.2           # o cabo no fundo do rasgo
+R_ENROLA_PUNHO = P.PRATO_PUNHO[0] / 2 + FIO_FINO / 2 + 0.15  # o cabo enrolado na borda do prato
+# presilha do punho, no pé do vão entre o servo do punho e a tampa do
+# antebraço: (x, y) a partir do eixo do punho. Fica na direção do rasgo
+PRESO_PUNHO = (-14.7, -14.7)
+LIMITES_PUNHO = (-90.0, 90.0)        # giro da mão; positivo: para a esquerda, visto de cima
 
 
 def tubo(pontos, d):
@@ -229,6 +249,107 @@ def solido_cotovelo(dobra):
     return tubo(vao_cotovelo(dobra), D_SERVOS)
 
 
+# ---------------------------------------------------------------------- punho
+def em_volta_do_punho(graus, raio, z):
+    a = math.radians(graus)
+    return (raio * math.cos(a), YS + raio * math.sin(a), z)
+
+
+def em_pe(pontos, altura=N_FINOS * FIO_FINO, espessura=FIO_FINO):
+    """Os três fios um em cima do outro, passando pelos pontos, que ficam
+    todos na mesma altura: uma caixa por trecho."""
+    s = None
+    for a, b in zip(pontos, pontos[1:]):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        if d.length < 1e-6:
+            continue
+        caixa = (Plane(origin=(a + b) / 2, x_dir=d.normalized(), z_dir=(0, 0, 1))
+                 * Box(d.length + espessura, espessura, altura))
+        s = caixa if s is None else s + caixa
+    return s
+
+
+def vao_punho(gira):
+    """Fios soltos entre a presilha do punho e a boca do rasgo do prato,
+    esticados, com a mão girada `gira` graus. A boca gira com a mão. Perto do
+    meio do curso o caminho é uma reta; mais longe, o cabo enrola na borda do
+    prato até o ponto de onde enxerga a presilha."""
+    fx, fy = PRESO_PUNHO
+    r_p, a_p = math.hypot(fx, fy), math.degrees(math.atan2(fy, fx)) % 360
+    boca = ANG_RASGO + gira
+    meio = math.degrees(math.acos(R_ENROLA_PUNHO / r_p))   # até onde a presilha enxerga a borda
+    pts = [(fx, YS + fy, Z_MEIO_PRATO)]
+    if abs(boca - a_p) > meio:
+        a0 = a_p + math.copysign(meio, boca - a_p)
+        n = max(2, int(abs(boca - a0) / 8.0) + 1)
+        pts += [em_volta_do_punho(a0 + (boca - a0) * k / n, R_ENROLA_PUNHO, Z_MEIO_PRATO)
+                for k in range(n + 1)]
+    else:
+        pts.append(em_volta_do_punho(boca, R_ENROLA_PUNHO, Z_MEIO_PRATO))
+    return pts
+
+
+def solido_punho(gira):
+    return em_pe(vao_punho(gira))
+
+
+def cursos_punho(extra=3.0):
+    """Trecho solto do punho ao longo do giro da mão: comprimento esticado em
+    cada ângulo, comprimento a cortar e sobra com a mão no meio."""
+    a0, a1 = LIMITES_PUNHO
+    angulos = [a0 + (a1 - a0) * i / 12 for i in range(13)]
+    esticado = {a: comprimento(vao_punho(a)) for a in angulos}
+    cortar = max(esticado.values()) + extra
+    return dict(esticado=esticado, cortar=cortar, sobra_no_meio=cortar - esticado[0.0])
+
+
+def trechos_punho():
+    """Cabos dentro do antebraço e da mão, com a mão no meio do giro:
+    (nome, elo, sólido, comprimento). O cabo do braço acaba num conector do
+    servo do punho; do outro conector sai o cabo do servo dos dedos."""
+    sv = STS3215
+    x_con = -(sv.conectores[0] + sv.conectores[1]) / 2          # meio dos conectores
+    z_plugue = Z_SERVO_PUNHO + sv.altura + sv.reserva_plugue + 0.2    # alto da reserva do plugue
+    fx, fy = PRESO_PUNHO
+    lista = []
+    # cabo do braço: do furo do teto ao conector do lado de fora
+    pts = [FURO_ANTEBRACO, (FURO_ANTEBRACO[0], YS, FURO_ANTEBRACO[2] - 10.0),
+           (x_con + 0.8, YS + 3.0, z_plugue + 12.0), (x_con, YS + 5.0, z_plugue + 4.0),
+           (x_con, YS + 5.0, z_plugue)]
+    lista.append(("Antebraço: do furo do teto ao plugue do servo do punho", 4,
+                  tubo(pts, D_SERVOS), comprimento(pts)))
+    # cabo do servo dos dedos: sai do conector do lado do tronco, passa por
+    # cima da travessa e desce pelo vão entre o servo e a tampa do antebraço
+    pts = [(x_con, YS - 5.0, z_plugue), (x_con, YS - 5.0, z_plugue + 3.5),
+           (x_con - 0.3, YS - 9.5, z_plugue + 5.0), (fx + 0.2, YS - 13.2, Z_TRAVESSA + 3.1),
+           (fx, YS + fy - 0.3, Z_TRAVESSA - 0.4), (fx, YS + fy, Z_TRAVESSA - 8.0),
+           (fx, YS + fy, Z_SERVO_PUNHO + 4.0), (fx, YS + fy, Z_MEIO_PRATO)]
+    lista.append(("Antebraço: do plugue do servo do punho à presilha do punho, ao lado do servo",
+                  4, tubo(pts, D_TRES), comprimento(pts)))
+    pts = vao_punho(0.0)
+    lista.append(("Solto, punho (esticado)", 4, solido_punho(0.0), comprimento(pts)))
+    # mão: do rasgo do prato para dentro, pelo rasgo do pescoço para baixo,
+    # pela passagem do teto, pelo canal ao lado do ressalto de baixo do servo
+    # dos dedos e pelo rebaixo, até o plugue
+    x_can = -sv.altura / 2 + 0.3                 # no vão entre a tampa do servo e a parede
+    y_can = YS - sv.largura / 2 + 1.65
+    z_con = Z_EIXO_DEDOS + sv.conectores[1]      # alto do conector do servo dos dedos
+    z_teto = Z_PALMA - P.TETO_PALMA
+    no_rasgo = [em_volta_do_punho(ANG_RASGO, r, z) for r, z in (
+        (P.PRATO_PUNHO[0] / 2, Z_MEIO_PRATO), (12.0, Z_MEIO_PRATO), (10.0, Z_MEIO_PRATO - 0.6),
+        (R_RASGO, Z_PRATO - 0.5), (R_RASGO, Z_PALMA + 2.5), (R_RASGO + 0.2, Z_PALMA + 0.4),
+        (10.3, Z_PALMA - 1.1), (11.4, Z_PALMA - 1.7))]
+    pts = no_rasgo + [(-10.6, YS - 9.8, z_teto + 3.6), (-13.5, YS - 10.4, z_teto + 1.9),
+                      (-16.6, YS - 10.7, z_teto + 0.6), (x_can, y_can, z_teto - 2.5),
+                      (x_can, y_can, z_con + 6.3), (x_can - 0.1, y_can + 0.1, z_con + 4.4),
+                      (x_can - 0.2, YS - 8.6, z_con + 1.8), (x_can - 0.2, YS - 5.6, z_con + 1.5),
+                      (x_can - 0.2, YS - 5.0, z_con + 0.1)]
+    lista.append(("Mão: do rasgo do prato do punho ao plugue do servo dos dedos", 4,
+                  tubo(pts, D_TRES), comprimento(pts)))
+    return lista
+
+
 VAOS = {"Ombro, lado": (1, vao_ombro, solido_ombro, 3.0),
         "Braço, giro": (2, vao_giro, solido_giro, 2.0),
         "Cotovelo": (3, vao_cotovelo, solido_cotovelo, 5.0)}
@@ -329,7 +450,7 @@ def trechos():
     lista.append(("Garfo: cabo dos servos, por trás do cotovelo", 3, tubo(pts, D_SERVOS), comprimento(pts)))
     pts = vao_cotovelo(0.0)
     lista.append(("Solto, cotovelo (esticado)", 4, solido_cotovelo(0.0), comprimento(pts)))
-    return lista
+    return lista + trechos_punho()
 
 
 def folga_descida():
